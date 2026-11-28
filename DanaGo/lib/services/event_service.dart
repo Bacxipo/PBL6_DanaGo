@@ -22,6 +22,22 @@ class EventService {
     }
   }
 
+  Future<List<EventItem>> getFavoriteEvents() async {
+    try {
+      final data = await ApiClient.instance.get('/events/favorites');
+      if (data is List) {
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map(EventItem.fromJson)
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error getFavoriteEvents: $e');
+      return [];
+    }
+  }
+
   Future<EventItem?> getEventById(int id) async {
     try {
       final data = await ApiClient.instance.get('/events/$id');

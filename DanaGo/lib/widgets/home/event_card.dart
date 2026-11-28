@@ -5,12 +5,14 @@ import 'package:smarttrip/theme/app_colors.dart';
 class EventCard extends StatelessWidget {
   final EventItem event;
   final VoidCallback onTap;
+  final VoidCallback? onFavoriteToggle;
   final double? width;
 
   const EventCard({
     super.key,
     required this.event,
     required this.onTap,
+    this.onFavoriteToggle,
     this.width,
   });
 
@@ -92,7 +94,7 @@ class EventCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (event.isFavorited)
+                    if (event.isFavorited && onFavoriteToggle == null)
                       Positioned(
                         top: 10,
                         right: 10,
@@ -129,6 +131,26 @@ class EventCard extends StatelessWidget {
                         color: isDark ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
+                    if (onFavoriteToggle != null)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: GestureDetector(
+                          onTap: onFavoriteToggle,
+                          child: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.favorite_rounded,
+                              size: 17,
+                              color: Colors.redAccent,
+                            ),
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     _metaRow(
                       Icons.calendar_today_rounded,

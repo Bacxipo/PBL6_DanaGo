@@ -272,6 +272,25 @@ export function createFeedComment(
     );
 }
 
+export function updateFeedComment(
+    commentId: number,
+    content: string,
+    token: string,
+) {
+    return apiRequest<FeedComment>(`/feed/comments/${commentId}`, {
+        method: 'PATCH',
+        body: { content },
+        token,
+    });
+}
+
+export function deleteFeedComment(commentId: number, token: string) {
+    return apiRequest<{ message: string; id: number }>(
+        `/feed/comments/${commentId}`,
+        { method: 'DELETE', token },
+    );
+}
+
 export function updateFeedPost(
     postId: number,
     content: string,

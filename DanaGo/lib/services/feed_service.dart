@@ -95,6 +95,28 @@ class FeedService {
     }
   }
 
+  Future<CommentItem?> updateComment(String commentId, String content) async {
+    try {
+      final res = await ApiClient.instance.patch(
+        '/feed/comments/$commentId',
+        body: {'content': content.trim()},
+      );
+      if (res is Map<String, dynamic>) return CommentItem.fromJson(res);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> deleteComment(String commentId) async {
+    try {
+      final res = await ApiClient.instance.delete('/feed/comments/$commentId');
+      return res != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<FeedPostModel?> updatePost(String postId, String content) async {
     try {
       final res = await ApiClient.instance.patch(

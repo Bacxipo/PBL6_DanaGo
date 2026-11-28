@@ -28,6 +28,10 @@ export function getEvents(token?: string | null): Promise<EventItem[]> {
   return apiRequest<EventItem[]>('/events', { token });
 }
 
+export function getFavoriteEvents(token: string): Promise<EventItem[]> {
+  return apiRequest<EventItem[]>('/events/favorites', { token });
+}
+
 export function getEvent(id: number | string, token?: string | null): Promise<EventItem> {
   return apiRequest<EventItem>(`/events/${id}`, { token });
 }

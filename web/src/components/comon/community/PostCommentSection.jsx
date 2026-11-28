@@ -1,7 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { getFeedComments, createFeedComment } from '@/lib/feed-api';
+import {
+  getFeedComments,
+  createFeedComment,
+  updateFeedComment,
+  deleteFeedComment,
+} from '@/lib/feed-api';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 import { getMyProfile } from '@/lib/feed-api';
 import { useRouter } from 'next/navigation';
@@ -9,6 +14,7 @@ import { useRouter } from 'next/navigation';
 function mapComment(comment) {
   return {
     id: comment.id,
+    userId: comment.userId ?? comment.user?.id,
     user: {
       ...comment.user,
       name: comment.user.fullName || comment.user.username,
@@ -19,7 +25,7 @@ function mapComment(comment) {
   };
 }
 
-export default function PostCommentSection({ post, onCommentAdded }) {
+export default function PostCommentSection({ post, onCommentAdded, onCommentRemoved }) {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
   useEffect(() => {
@@ -52,6 +58,9 @@ export default function PostCommentSection({ post, onCommentAdded }) {
 
   const [loadError, setLoadError] = useState('');
   const [sendError, setSendError] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingText, setEditingText] = useState('');
+  const [isMutatingComment, setIsMutatingComment] = useState(false);
 
   useEffect(() => {
     const clearError = () => setSendError('');
@@ -100,6 +109,56 @@ export default function PostCommentSection({ post, onCommentAdded }) {
       );
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const startEditing = (comment) => {
+    setEditingCommentId(comment.id);
+    setEditingText(comment.text);
+    setSendError('');
+  };
+
+  const cancelEditing = () => {
+    setEditingCommentId(null);
+    setEditingText('');
+  };
+
+  const saveEdit = async (event, commentId) => {
+    event.preventDefault();
+    const content = editingText.trim();
+    const token = sessionStorage.getItem('accessToken');
+    if (!content || !token || isMutatingComment) return;
+
+    setIsMutatingComment(true);
+    setSendError('');
+    try {
+      const updated = await updateFeedComment(commentId, content, token);
+      setComments((previous) => previous.map((comment) => (
+        comment.id === commentId ? mapComment(updated) : comment
+      )));
+      cancelEditing();
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : 'Không thể chỉnh sửa bình luận.');
+    } finally {
+      setIsMutatingComment(false);
+    }
+  };
+
+  const removeComment = async (commentId) => {
+    const token = sessionStorage.getItem('accessToken');
+    if (!token || isMutatingComment) return;
+    if (!window.confirm('Bạn có chắc muốn xóa bình luận này?')) return;
+
+    setIsMutatingComment(true);
+    setSendError('');
+    try {
+      await deleteFeedComment(commentId, token);
+      setComments((previous) => previous.filter((comment) => comment.id !== commentId));
+      onCommentRemoved?.();
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : 'Không thể xóa bình luận.');
+    } finally {
+      setIsMutatingComment(false);
     }
   };
 
@@ -155,17 +214,40 @@ export default function PostCommentSection({ post, onCommentAdded }) {
 
             {/* Khung nội dung bình luận */}
             <div className="flex-1 bg-gray-50/80 hover:bg-gray-50 p-2.5 rounded-2xl border border-gray-100 transition">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-gray-900 text-xs">
                   {cmt.user.name}
                 </span>
-                <span className="text-[10px] text-gray-400 font-normal">
-                  {cmt.timeAgo || '1 ngày'}
-                </span>
+                {profile?.id === cmt.userId && (
+                  <div className="flex items-center gap-2 text-[10px]">
+                    <button type="button" onClick={() => startEditing(cmt)} className="text-[#006971] hover:underline">Sửa</button>
+                    <button type="button" onClick={() => removeComment(cmt.id)} disabled={isMutatingComment} className="text-red-600 hover:underline disabled:opacity-50">Xóa</button>
+                  </div>
+                )}
               </div>
-              <p className="text-gray-700 text-xs leading-relaxed mt-1 font-normal">
-                {cmt.text}
-              </p>
+              {editingCommentId === cmt.id ? (
+                <form onSubmit={(event) => saveEdit(event, cmt.id)} className="mt-2 space-y-2">
+                  <input
+                    type="text"
+                    value={editingText}
+                    onChange={(event) => setEditingText(event.target.value)}
+                    disabled={isMutatingComment}
+                    autoFocus
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#006971]"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={cancelEditing} disabled={isMutatingComment} className="text-xs text-gray-500">Hủy</button>
+                    <button type="submit" disabled={!editingText.trim() || isMutatingComment} className="rounded-full bg-[#006971] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">Lưu</button>
+                  </div>
+                </form>
+              ) : (
+                <p className="text-gray-700 text-xs leading-relaxed mt-1 font-normal">
+                  {cmt.text}
+                </p>
+              )}
+              <span className="mt-1 block text-[10px] text-gray-400 font-normal">
+                {cmt.timeAgo || '1 ngày'}
+              </span>
             </div>
           </div>
         ))}
