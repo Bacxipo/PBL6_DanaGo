@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
+import 'package:smarttrip/models/event_item.dart';
 import 'package:smarttrip/screens/detail_place_screen.dart';
+import 'package:smarttrip/screens/HOME/event_detail_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/favorites/favorite_empty_state.dart';
 import 'package:smarttrip/widgets/favorites/favorite_place_card.dart';
 import 'package:smarttrip/services/favorite_service.dart';
+import 'package:smarttrip/services/event_service.dart';
+import 'package:smarttrip/widgets/home/event_card.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -16,7 +20,9 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   List<DestinationItem> _favorites = [];
+  List<EventItem> _favoriteEvents = [];
   bool _isLoading = true;
+  String _selectedType = 'places';
 
   String _selectedCategory = 'Tất cả';
 
@@ -33,10 +39,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Future<void> _loadFavorites() async {
     setState(() => _isLoading = true);
-    final data = await FavoriteService.instance.getFavorites();
+    final results = await Future.wait([
+      FavoriteService.instance.getFavorites(),
+      EventService.instance.getFavoriteEvents(),
+    ]);
     if (mounted) {
       setState(() {
-        _favorites = data;
+        _favorites = results[0] as List<DestinationItem>;
+        _favoriteEvents = results[1] as List<EventItem>;
         _isLoading = false;
       });
     }
@@ -61,6 +71,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           item.category.toUpperCase().contains(_selectedCategory.toUpperCase());
 
       return matchesQuery && matchesCategory;
+    }).toList();
+  }
+
+  List<EventItem> get _filteredEvents {
+    final query = _searchCtrl.text.trim().toLowerCase();
+    if (query.isEmpty) return _favoriteEvents;
+    return _favoriteEvents.where((event) {
+      return event.name.toLowerCase().contains(query) ||
+          event.locationText.toLowerCase().contains(query);
     }).toList();
   }
 
@@ -89,9 +108,67 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  void _removeEventFavorite(EventItem event, int index) async {
+    setState(() => _favoriteEvents.remove(event));
+    await EventService.instance.toggleFavorite(event.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Đã bỏ lưu "${event.name}"'),
+        action: SnackBarAction(
+          label: 'Hoàn tác',
+          textColor: AppColors.accent,
+          onPressed: () async {
+            await EventService.instance.toggleFavorite(event.id);
+            if (mounted) setState(() => _favoriteEvents.insert(index.clamp(0, _favoriteEvents.length), event));
+          },
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Widget _typeChip(String key, String label, int count, bool isDark) {
+    final selected = _selectedType == key;
+    return GestureDetector(
+      onTap: () => setState(() {
+        _selectedType = key;
+        _searchCtrl.clear();
+      }),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary
+              : (isDark ? const Color(0xFF1E293B) : Colors.white),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? AppColors.primary
+                : (isDark ? Colors.white12 : Colors.grey.shade200),
+          ),
+        ),
+        child: Text(
+          '$label ($count)',
+          style: TextStyle(
+            fontFamily: 'Be Vietnam Pro',
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: selected
+                ? Colors.white
+                : (isDark ? Colors.white70 : AppColors.textSecondary),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _filteredFavorites;
+    final eventList = _filteredEvents;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -108,7 +185,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Địa điểm yêu thích',
+          'Địa điểm và sự kiện yêu thích',
           style: TextStyle(
             fontFamily: 'Be Vietnam Pro',
             fontSize: 18,
@@ -127,6 +204,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              children: [
+                _typeChip('places', 'Địa điểm', _favorites.length, isDark),
+                const SizedBox(width: 8),
+                _typeChip('events', 'Sự kiện', _favoriteEvents.length, isDark),
+              ],
+            ),
+          ),
           // Search & Filter Header Container
           Container(
             color: Theme.of(context).cardColor,
@@ -152,7 +239,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       fontSize: 13,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Tìm kiếm trong mục yêu thích...',
+                      hintText: _selectedType == 'places'
+                          ? 'Tìm kiếm trong địa điểm yêu thích...'
+                          : 'Tìm kiếm trong sự kiện yêu thích...',
                       hintStyle: const TextStyle(
                         fontFamily: 'Be Vietnam Pro',
                         fontSize: 13,
@@ -183,12 +272,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Category Filter Chips
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  child: Row(
-                    children: _categories.map((cat) {
+                if (_selectedType == 'places')
+                  // Category Filter Chips
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: _categories.map((cat) {
                       final isSelected = _selectedCategory == cat;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -228,9 +318,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           ),
                         ),
                       );
-                    }).toList(),
+                      }).toList(),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -242,7 +332,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${list.length} địa điểm đã lưu',
+                  _selectedType == 'places'
+                      ? '${list.length} địa điểm đã lưu'
+                      : '${eventList.length} sự kiện đã lưu',
                   style: const TextStyle(
                     fontFamily: 'Be Vietnam Pro',
                     fontSize: 13,
@@ -260,9 +352,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ? const Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   )
-                : list.isEmpty
-                ? FavoriteEmptyState(onExploreTap: () => Navigator.pop(context))
-                : ListView.builder(
+                : (_selectedType == 'places' ? list.isEmpty : eventList.isEmpty)
+                ? FavoriteEmptyState(
+                    title: _selectedType == 'places'
+                        ? 'Chưa có địa điểm yêu thích'
+                        : 'Chưa có sự kiện yêu thích',
+                    description: _selectedType == 'places'
+                        ? 'Hãy khám phá những địa danh tuyệt vời tại Đà Nẵng rồi lưu lại đây nhé!'
+                        : 'Hãy khám phá các sự kiện và lễ hội thú vị rồi lưu lại đây nhé!',
+                    onExploreTap: () => Navigator.pop(context),
+                  )
+                : _selectedType == 'places'
+                ? ListView.builder(
                     padding: const EdgeInsets.only(top: 4, bottom: 24),
                     physics: const BouncingScrollPhysics(),
                     itemCount: list.length,
@@ -280,6 +381,25 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           _loadFavorites();
                         },
                         onRemoveFavorite: () => _removeFavorite(item, index),
+                      );
+                    },
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(top: 4, bottom: 24),
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: eventList.length,
+                    itemBuilder: (context, index) {
+                      final event = eventList[index];
+                      return EventCard(
+                        event: event,
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => EventDetailScreen(event: event)),
+                          );
+                          _loadFavorites();
+                        },
+                        onFavoriteToggle: () => _removeEventFavorite(event, index),
                       );
                     },
                   ),

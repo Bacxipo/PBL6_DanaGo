@@ -18,7 +18,7 @@ class CommentItem {
   final int? authorId;
   final String authorName;
   final String authorAvatar;
-  final String content;
+  String content;
   final String timeAgo;
   int likes;
   bool isLiked;

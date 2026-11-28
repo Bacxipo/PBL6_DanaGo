@@ -15,6 +15,7 @@ import 'package:smarttrip/widgets/profile/profile_stats_pill.dart';
 import 'package:smarttrip/theme/theme_controller.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/favorite_service.dart';
+import 'package:smarttrip/services/event_service.dart';
 import 'package:smarttrip/services/itinerary_service.dart';
 import 'package:smarttrip/services/notification_service.dart';
 
@@ -26,6 +27,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  int _eventFavoritesCount = 0;
   final Map<String, dynamic> _user = {
     'name': 'Đang tải',
     'email': '...',
@@ -57,7 +59,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _onStatsChanged() {
     if (mounted) {
       setState(() {
-        _user['favoritesCount'] = FavoriteService.instance.favoriteCount;
+        _user['favoritesCount'] = FavoriteService.instance.favoriteCount + _eventFavoritesCount;
         _user['reviewsCount'] = ReviewService.instance.myReviewsCount;
         _user['tripsCount'] = ItineraryService.instance.myItinerariesCount;
       });
@@ -69,6 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       AuthService.instance.getProfile(),
       FavoriteService.instance.getFavorites(),
       ReviewService.instance.getMyReviews(),
+      EventService.instance.getFavoriteEvents(),
     ]);
     final profile = results[0] as Map<String, dynamic>?;
     final userId = (profile?['id'] as num?)?.toInt();
@@ -121,7 +124,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }
           }
         }
-        _user['favoritesCount'] = FavoriteService.instance.favoriteCount;
+        _eventFavoritesCount = (results[3] as List).length;
+        _user['favoritesCount'] = FavoriteService.instance.favoriteCount + _eventFavoritesCount;
         _user['reviewsCount'] = ReviewService.instance.myReviewsCount;
         _user['tripsCount'] = ItineraryService.instance.myItinerariesCount;
       });
@@ -147,11 +151,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(builder: (_) => const FavoritesScreen()),
     );
-    if (mounted) {
-      setState(() {
-        _user['favoritesCount'] = FavoriteService.instance.favoriteCount;
-      });
-    }
+    final eventFavorites = await EventService.instance.getFavoriteEvents();
+    if (!mounted) return;
+    setState(() {
+      _eventFavoritesCount = eventFavorites.length;
+      _user['favoritesCount'] = FavoriteService.instance.favoriteCount + _eventFavoritesCount;
+    });
   }
 
   void _navigateToMyReviews() {
@@ -234,8 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 ProfileMenuItem(
                   icon: Icons.favorite_outline_rounded,
-                  title: 'Địa điểm yêu thích',
-                  subtitle: '${_user['favoritesCount']} địa điểm đã lưu',
+                  title: 'Địa điểm và sự kiện yêu thích',
+                  subtitle: '${_user['favoritesCount']} mục đã lưu',
                   onTap: _navigateToFavorites,
                 ),
                 ProfileMenuItem(

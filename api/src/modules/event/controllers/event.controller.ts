@@ -55,6 +55,12 @@ export class EventController {
     return this.eventService.getAllEvents(targetStatus, currentUserId);
   }
 
+  @Get('favorites')
+  @UseGuards(JwtAuthGuard)
+  async getFavorites(@CurrentUser('sub') userId: number) {
+    return this.eventService.getFavoriteEvents(userId);
+  }
+
   @Get(':id')
   @UseGuards(OptionalJwtAuthGuard)
   async getById(

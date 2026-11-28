@@ -71,6 +71,23 @@ export class EventRepository {
     };
   }
 
+  async findAllFavoritesByUserId(userId: number) {
+    const favorites = await this.prisma.eventFavorite.findMany({
+      where: { userId, event: { status: ContentStatus.APPROVED } },
+      include: {
+        event: {
+          include: {
+            images: true,
+            destination: { select: { id: true, name: true, district: true } },
+          },
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { eventId: 'desc' }],
+    });
+
+    return favorites.map(({ event }) => ({ ...event, isFavorited: true }));
+  }
+
   async update(id: number, dto: UpdateEventDto) {
     return this.prisma.event.update({
       where: { id },

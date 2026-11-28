@@ -229,12 +229,12 @@ export default function AiPlanPage() {
     const nightsCount = Math.max(0, numDays - 1);
 
     return (
-        <div className="w-full min-h-[calc(100vh-70px)] bg-[#f4f7f8] flex flex-col">
+        <div className="w-full min-w-0 min-h-[calc(100vh-70px)] overflow-x-hidden bg-[#f4f7f8] flex flex-col">
             {/* GIAO DIỆN CHÍNH: 2 CỘT FULL SCREEN VIEW NHƯ ẢNH MẪU */}
-            <div className="flex-1 w-full max-w-[1700px] mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-5 items-stretch">
+            <div className="flex-1 w-full min-w-0 max-w-[1700px] mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-5 items-stretch">
                 {/* ================= CỘT TRÁI: PANEL ĐIỀU KHIỂN AI PLAN (SCROLLABLE) ================= */}
-                <aside className="w-full lg:w-[440px] xl:w-[470px] shrink-0 bg-white rounded-2xl shadow-sm border border-teal-100/70 p-6 flex flex-col justify-between space-y-6 overflow-y-auto max-h-[calc(100vh-100px)] lg:sticky lg:top-20">
-                    <div className="space-y-5">
+                <aside className="w-full min-w-0 lg:w-[440px] xl:w-[470px] shrink-0 bg-white rounded-2xl shadow-sm border border-teal-100/70 p-3 sm:p-6 flex flex-col justify-between space-y-6 overflow-x-hidden overflow-y-auto max-h-[calc(100vh-100px)] lg:sticky lg:top-20">
+                    <div className="min-w-0 space-y-5">
                         {/* 1. SLOGAN BANNER DU LỊCH ĐÀ NẴNG */}
                         <div className="px-4 py-3.5 rounded-2xl bg-gradient-to-br from-[#004e54] via-[#006971] to-[#00897b] text-white shadow-sm relative overflow-hidden flex items-center justify-center text-center">
                             <h2 className="text-sm font-black text-white leading-snug tracking-wide">
@@ -244,13 +244,13 @@ export default function AiPlanPage() {
 
                         {/* 2. THỜI GIAN CHUYẾN ĐI */}
                         <div>
-                            <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                                 <label className="block text-sm font-semibold text-slate-700">
                                     Thời Gian Chuyến Đi
                                 </label>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="grid min-w-0 grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]">
                                 <div className="flex-1 relative flex items-center">
                                     <input
                                         type="date"
@@ -260,7 +260,7 @@ export default function AiPlanPage() {
                                         className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:border-[#006971] focus:ring-2 focus:ring-[#006971]/15"
                                     />
                                 </div>
-                                <span className="text-gray-400 font-bold text-xs">-</span>
+                                <span className="hidden text-center text-gray-400 font-bold text-xs sm:block">-</span>
                                 <div className="flex-1 relative flex items-center">
                                     <input
                                         type="date"
@@ -272,7 +272,7 @@ export default function AiPlanPage() {
                                 </div>
 
                                 {/* Badge ngày đêm */}
-                                <div className="px-3 py-2 bg-teal-50 border border-teal-200 rounded-xl text-xs font-extrabold text-[#006971] whitespace-nowrap shrink-0">
+                                <div className="w-full px-3 py-2 text-center bg-teal-50 border border-teal-200 rounded-xl text-xs font-extrabold text-[#006971] sm:w-auto sm:whitespace-nowrap">
                                     {numDays} Ngày {nightsCount > 0 ? `${nightsCount} Đêm` : ''}
                                 </div>
                             </div>
@@ -319,7 +319,7 @@ export default function AiPlanPage() {
 
                         {/* 3. NGÂN SÁCH (BUDGET) */}
                         <div>
-                            <div className="flex items-center justify-between mb-2">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
                                 <label className="block text-sm font-semibold text-slate-700">
                                     Ngân Sách (Budget)
                                 </label>
@@ -379,7 +379,7 @@ export default function AiPlanPage() {
 
                         {/* 4. CẢM XÚC & PHONG CÁCH / SỞ THÍCH (DROPDOWN XỔ XUỐNG) */}
                         <div className="relative">
-                            <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                                 <label className="block text-sm font-semibold text-slate-700">
                                     Cảm Xúc & Phong Cách
                                 </label>
@@ -446,7 +446,7 @@ export default function AiPlanPage() {
 
                         {/* 5. KHU VỰC TRỌNG TÂM (DROPDOWN XỔ XUỐNG) */}
                         <div className="relative">
-                            <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                                 <label className="block text-sm font-semibold text-slate-700">
                                     Khu Vực Trọng Tâm
                                 </label>
@@ -523,8 +523,8 @@ export default function AiPlanPage() {
 
                         {/* 6. ĐỊA ĐIỂM NGƯỜI DÙNG CHỌN THÊM */}
                         <div className="pt-2 border-t border-gray-100">
-                            <div className="flex items-center justify-between mb-2">
-                                <label className="text-sm font-semibold text-slate-700">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                                <label className="min-w-0 text-sm font-semibold text-slate-700">
                                     Điểm Tham Quan Mong Muốn ({selectedPlaces.length})
                                 </label>
                                 <button
@@ -566,7 +566,7 @@ export default function AiPlanPage() {
 
                         {/* 7. NƠI Ở / KHÁCH SẠN */}
                         <div className="pt-2 border-t border-gray-100 space-y-2">
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
                                 <label className="text-sm font-semibold text-slate-700">
                                     Nơi Lưu Trú Mong Muốn
                                 </label>
@@ -582,7 +582,7 @@ export default function AiPlanPage() {
                             </div>
 
                             {/* Checkbox bật/tắt nơi lưu trú */}
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 select-none">
+                            <label className="flex min-w-0 items-start gap-2 cursor-pointer text-xs font-semibold text-gray-700 select-none">
                                 <input
                                     type="checkbox"
                                     checked={includeLodging}
@@ -596,7 +596,7 @@ export default function AiPlanPage() {
                                 <>
                                     {/* Chọn mức độ giá tiền nơi lưu trú: Thấp / Trung bình / Cao */}
                                     <div className="p-2.5 bg-purple-50/50 rounded-xl border border-purple-100 space-y-2">
-                                        <div className="flex items-center justify-between text-xs">
+                                        <div className="flex flex-col items-start gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
                                             <span className="font-bold text-gray-800 flex items-center gap-1.5">
                                                 <Coins size={13} className="text-purple-600" />
                                                 <span>Mức giá phòng:</span>
@@ -634,8 +634,8 @@ export default function AiPlanPage() {
                                     </div>
 
                                     {/* Tuỳ chọn số người / phòng để tính chi phí và chọn loại phòng phù hợp */}
-                                    <div className="flex items-center justify-between p-2.5 bg-purple-50/60 rounded-xl border border-purple-100 text-xs">
-                                        <div className="space-y-0.5">
+                                    <div className="flex flex-col items-start gap-2 p-2.5 bg-purple-50/60 rounded-xl border border-purple-100 text-xs sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="min-w-0 space-y-0.5">
                                             <div className="font-bold text-gray-800 flex items-center gap-1.5">
                                                 <Users size={13} className="text-purple-600" />
                                                 <span>Hình thức lưu trú:</span>
@@ -647,7 +647,7 @@ export default function AiPlanPage() {
                                         <select
                                             value={guestsPerRoom}
                                             onChange={(e) => setGuestsPerRoom(Number(e.target.value))}
-                                            className="px-2.5 py-1.5 bg-white border border-purple-200 rounded-lg text-xs font-bold text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer"
+                                            className="max-w-full px-2.5 py-1.5 bg-white border border-purple-200 rounded-lg text-xs font-bold text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer"
                                         >
                                             <option value={1}>1 người (Phòng riêng/Đơn)</option>
                                             <option value={2}>2 người / phòng (Cặp đôi/Bạn bè)</option>
@@ -695,7 +695,7 @@ export default function AiPlanPage() {
                             <label className="text-sm font-semibold text-slate-700 block">
                                 Dịch Vụ Ăn Uống (Sáng, Trưa, Tối)
                             </label>
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700 select-none">
+                            <label className="flex min-w-0 items-start gap-2 cursor-pointer text-xs font-semibold text-gray-700 select-none">
                                 <input
                                     type="checkbox"
                                     checked={includeMeals}

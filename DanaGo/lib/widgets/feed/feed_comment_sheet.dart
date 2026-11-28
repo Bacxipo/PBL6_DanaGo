@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
 import 'package:smarttrip/services/feed_service.dart';
+import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 class FeedCommentSheet extends StatefulWidget {
@@ -35,11 +36,20 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
   int? _replyToUserId;
   String? _replyToUserName;
   bool _isSubmitting = false;
+  bool _isCommentMutating = false;
+  int? _currentUserId;
 
   @override
   void initState() {
     super.initState();
     _loadComments();
+    _loadCurrentUser();
+  }
+
+  Future<void> _loadCurrentUser() async {
+    final profile = await AuthService.instance.getProfile();
+    final id = (profile?['id'] as num?)?.toInt();
+    if (mounted) setState(() => _currentUserId = id);
   }
 
   @override
@@ -75,6 +85,115 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
       _replyToUserId = null;
       _replyToUserName = null;
     });
+  }
+
+  Future<void> _showCommentActions(CommentItem comment) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              title: const Text('Chỉnh sửa bình luận'),
+              onTap: () => Navigator.pop(sheetContext, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: AppColors.error),
+              title: const Text('Xóa bình luận'),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    if (action == 'edit') await _editComment(comment);
+    if (action == 'delete') await _deleteComment(comment);
+  }
+
+  Future<void> _editComment(CommentItem comment) async {
+    final controller = TextEditingController(text: comment.content);
+    final content = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Chỉnh sửa bình luận'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: 'Nội dung bình luận'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (!mounted || content == null || content.trim().isEmpty) return;
+    setState(() => _isCommentMutating = true);
+    final updated = await FeedService.instance.updateComment(comment.id, content);
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() {
+        comment.content = updated.content;
+        _isCommentMutating = false;
+      });
+    } else {
+      setState(() => _isCommentMutating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể chỉnh sửa bình luận.')),
+      );
+    }
+  }
+
+  Future<void> _deleteComment(CommentItem comment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa bình luận'),
+        content: const Text('Bạn có chắc muốn xóa bình luận này không?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _isCommentMutating = true);
+    final deleted = await FeedService.instance.deleteComment(comment.id);
+    if (!mounted) return;
+    if (deleted) {
+      setState(() {
+        _comments.removeWhere((item) => item.id == comment.id);
+        widget.post.commentsCount = _comments.length;
+        _isCommentMutating = false;
+      });
+    } else {
+      setState(() => _isCommentMutating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể xóa bình luận.')),
+      );
+    }
   }
 
   void _submitComment() async {
@@ -438,6 +557,15 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
                       ),
                     ),
                   ),
+                  if (_currentUserId != null && _currentUserId == cmt.authorId)
+                    PopupMenuButton<String>(
+                      enabled: !_isCommentMutating,
+                      icon: const Icon(Icons.more_horiz, size: 18),
+                      onSelected: (_) => _showCommentActions(cmt),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'actions', child: Text('Tùy chọn')),
+                      ],
+                    ),
                 ],
               ),
             ],

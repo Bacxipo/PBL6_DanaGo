@@ -193,6 +193,15 @@ export class FeedRepository {
     });
   }
 
+  async hasStorageReference(imageUrl: string): Promise<boolean> {
+    const [postImageCount, destinationImageCount] = await Promise.all([
+      this.prisma.feedPostImage.count({ where: { imageUrl } }),
+      this.prisma.destinationImage.count({ where: { imageUrl } }),
+    ]);
+
+    return postImageCount > 0 || destinationImageCount > 0;
+  }
+
   async toggleLike(postId: number, userId: number) {
     const existingLike = await this.prisma.feedLike.findUnique({
       where: { postId_userId: { postId, userId } },
@@ -309,6 +318,42 @@ export class FeedRepository {
       return { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } };
     });
   }
+
+  async findCommentById(id: number) {
+    return this.prisma.feedComment.findUnique({
+      where: { id },
+      select: { id: true, userId: true, postId: true },
+    });
+  }
+
+  async updateComment(id: number, content: string) {
+    const comment = await this.prisma.feedComment.update({
+      where: { id },
+      data: { content },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            fullName: true,
+            avatarUrl: true,
+            supabaseId: true,
+          },
+        },
+      },
+    });
+
+    const { supabaseId, ...user } = comment.user;
+    return {
+      ...comment,
+      user: { ...user, authProvider: supabaseId ? 'google' : 'password' },
+    };
+  }
+
+  async deleteComment(id: number) {
+    return this.prisma.feedComment.delete({ where: { id } });
+  }
+
   async deletePost(id: number) {
     return this.prisma.feedPost.delete({
       where: { id },

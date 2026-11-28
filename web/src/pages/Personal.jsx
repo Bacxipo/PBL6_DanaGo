@@ -51,7 +51,7 @@ export default function Personal() {
                     onClick={() => setActiveButton('favoritePlaces')}
                 >
                     <Map className='w-5 h-5' />
-                    <span>Địa điểm yêu thích</span>
+                    <span>Địa điểm và sự kiện yêu thích</span>
                 </button>
 
                 <button
