@@ -109,7 +109,7 @@ interface PendingUploadFile {
   previewUrl: string;
 }
 
-const PAGE_SIZE = 20; // số nơi lưu trú mỗi trang
+const PAGE_SIZE = 10; // số nơi lưu trú mỗi trang
 
 export default function LodgingsPage() {
   const { data, loading, error, reload, setData } = useApi(lodgingApi.listAll);

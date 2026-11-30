@@ -55,7 +55,7 @@ interface PendingUploadFile {
   previewUrl: string;
 }
 
-const PAGE_SIZE = 20; // số điểm đến mỗi trang
+const PAGE_SIZE = 10; // số điểm đến mỗi trang
 // Trang chủ du khách chỉ lấy tối đa chừng này địa điểm nổi bật (xem web/src/pages/Home.jsx: getFeaturedDestinations(6))
 const HOME_FEATURED_LIMIT = 6;
 
