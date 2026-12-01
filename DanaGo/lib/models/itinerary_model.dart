@@ -24,8 +24,12 @@ class ItineraryChecklistItem {
   }) {
     final item = json['itineraryItem'] as Map<String, dynamic>?;
     final dest = item?['destination'] as Map<String, dynamic>?;
+    final dining = item?['dining'] as Map<String, dynamic>?;
+    final lodging = item?['lodging'] as Map<String, dynamic>?;
     final tag =
         dest?['name']?.toString() ??
+        dining?['name']?.toString() ??
+        lodging?['name']?.toString() ??
         item?['name']?.toString() ??
         fallbackTag;
 
@@ -53,6 +57,7 @@ class ItineraryPlace {
   final int? itemId;
   final int? destinationId;
   final int? lodgingId;
+  final int? diningId;
   final String name;
   final String imageUrl;
   final String startTime;
@@ -74,6 +79,7 @@ class ItineraryPlace {
     this.itemId,
     this.destinationId,
     this.lodgingId,
+    this.diningId,
     required this.name,
     required this.imageUrl,
     this.startTime = '08:00',
@@ -98,6 +104,7 @@ class ItineraryPlace {
   factory ItineraryPlace.fromJson(Map<String, dynamic> json) {
     final dest = json['destination'] as Map<String, dynamic>?;
     final lodging = json['lodging'] as Map<String, dynamic>?;
+    final dining = json['dining'] as Map<String, dynamic>?;
 
     String? img;
     final destImages = dest?['images'] as List<dynamic>?;
@@ -107,6 +114,17 @@ class ItineraryPlace {
         img = (first['imageUrl'] ?? first['image_url'])?.toString();
       } else if (first is String) {
         img = first;
+      }
+    }
+    if (img == null || img.isEmpty) {
+      final diningImages = dining?['images'] as List<dynamic>?;
+      if (diningImages != null && diningImages.isNotEmpty) {
+        final first = diningImages.first;
+        if (first is Map<String, dynamic>) {
+          img = (first['imageUrl'] ?? first['image_url'])?.toString();
+        } else if (first is String) {
+          img = first;
+        }
       }
     }
     if (img == null || img.isEmpty) {
@@ -124,7 +142,11 @@ class ItineraryPlace {
     final start = (json['startTime'] ?? json['start_time'] ?? '08:00').toString();
     final end = (json['endTime'] ?? json['end_time'] ?? '10:00').toString();
     final name =
-        (json['name'] ?? dest?['name'] ?? lodging?['name'] ?? 'Điểm đến')
+        (json['name'] ??
+                dest?['name'] ??
+                dining?['name'] ??
+                lodging?['name'] ??
+                'Điểm đến')
             .toString();
 
     final rawBudget = json['budget'] ?? 0;
@@ -132,7 +154,13 @@ class ItineraryPlace {
         ? rawBudget.toDouble()
         : (double.tryParse(rawBudget.toString()) ?? 0.0);
 
-    final rawRating = dest?['avgRating'] ?? dest?['avg_rating'] ?? lodging?['rating'] ?? 4.5;
+    final rawRating = dest?['avgRating'] ??
+        dest?['avg_rating'] ??
+        dining?['avgRating'] ??
+        dining?['avg_rating'] ??
+        lodging?['avgRating'] ??
+        lodging?['rating'] ??
+        4.5;
     final parsedRating = rawRating is num
         ? rawRating.toDouble()
         : (double.tryParse(rawRating.toString()) ?? 4.5);
@@ -140,7 +168,9 @@ class ItineraryPlace {
     final address =
         (json['location'] ??
                 dest?['address'] ??
+                dining?['address'] ??
                 dest?['district'] ??
+                dining?['district'] ??
                 lodging?['district'] ??
                 'Đà Nẵng')
             .toString();
@@ -149,7 +179,13 @@ class ItineraryPlace {
         (json['notes'] ??
                 json['tag'] ??
                 dest?['description'] ??
-                (lodging != null ? 'Lưu trú & Nghỉ ngơi' : 'Tham quan & Khám phá'))
+                dining?['dishes'] ??
+                dining?['description'] ??
+                (lodging != null
+                    ? 'Lưu trú & Nghỉ ngơi'
+                    : dining != null
+                        ? 'Thưởng thức ẩm thực địa phương'
+                        : 'Tham quan & Khám phá'))
             .toString();
 
     final rawChecklists = json['checklists'] as List<dynamic>? ?? [];
@@ -160,11 +196,13 @@ class ItineraryPlace {
 
     final destIdVal = json['destinationId'] ?? json['destination_id'] ?? dest?['id'];
     final lodgingIdVal = json['lodgingId'] ?? json['lodging_id'] ?? lodging?['id'];
+    final diningIdVal = json['diningId'] ?? json['dining_id'] ?? dining?['id'];
 
     return ItineraryPlace(
       itemId: (json['id'] as num?)?.toInt(),
       destinationId: destIdVal != null ? int.tryParse(destIdVal.toString()) : null,
       lodgingId: lodgingIdVal != null ? int.tryParse(lodgingIdVal.toString()) : null,
+      diningId: diningIdVal != null ? int.tryParse(diningIdVal.toString()) : null,
       name: name,
       imageUrl: (img != null && img.isNotEmpty) ? img : defaultPlaceImage,
       startTime: start,
@@ -187,6 +225,7 @@ class ItineraryPlace {
   Map<String, dynamic> toSaveJson() => {
     if (destinationId != null) 'destinationId': destinationId,
     if (lodgingId != null) 'lodgingId': lodgingId,
+    if (diningId != null) 'diningId': diningId,
     'name': name,
     'itemType': itemType,
     'type': itemType,

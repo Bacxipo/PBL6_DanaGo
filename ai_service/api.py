@@ -31,13 +31,14 @@ LODGING = tp.load_lodging(LODGING_PATH) if os.path.exists(LODGING_PATH) else Non
 DINING = tp.load_dining(DINING_PATH) if os.path.exists(DINING_PATH) else None
 EMB_MODEL = os.environ.get("DANAGO_EMB_MODEL", "thaitoan1908/dana_travel_model")
 _MODEL = None       # giữ instance SentenceTransformer trong RAM để reload nhanh
-EMB = None          # (model, ma trận vector, id -> hàng)
+EMB = None          # (model, ma trận vector, id -> hàng) cho DF
+DINING_EMB = None   # (model, ma trận vector, id -> hàng) cho DINING
 EMB_ERROR = None
 
 
 def _rebuild_embeddings():
-    """Mã hoá lại ma trận vector embedding từ DF hiện tại và tự động cập nhật luôn FAISS vector_db/."""
-    global _MODEL, EMB, EMB_ERROR
+    """Mã hoá lại ma trận vector embedding từ DF & DINING hiện tại và tự động cập nhật luôn FAISS vector_db/."""
+    global _MODEL, EMB, DINING_EMB, EMB_ERROR
     try:
         if _MODEL is None:
             from sentence_transformers import SentenceTransformer
@@ -45,6 +46,12 @@ def _rebuild_embeddings():
         texts = DF["embedding_text"].astype(str).tolist()
         mat = np.asarray(_MODEL.encode(texts, normalize_embeddings=True, batch_size=32), dtype="float32")
         EMB = (_MODEL, mat, {int(i): k for k, i in enumerate(DF["id"])})
+        if DINING is not None and len(DINING) > 0 and "embedding_text" in DINING.columns:
+            d_texts = DINING["embedding_text"].fillna("").astype(str).tolist()
+            d_mat = np.asarray(_MODEL.encode(d_texts, normalize_embeddings=True, batch_size=32), dtype="float32")
+            DINING_EMB = (_MODEL, d_mat, {int(i): k for k, i in enumerate(DINING["id"])})
+        else:
+            DINING_EMB = None
         EMB_ERROR = None
         try:
             import json
@@ -67,6 +74,7 @@ def sync_and_reload_data():
     global DF, LODGING, DINING
     dest_synced, _ = db_sync.sync_destinations_from_backend(DATA_PATH)
     lodg_synced, _ = db_sync.sync_lodgings_from_backend(LODGING_PATH)
+    din_synced, _ = db_sync.sync_dinings_from_backend(DINING_PATH)
     DF = tp.load_places(DATA_PATH)
     LODGING = tp.load_lodging(LODGING_PATH) if os.path.exists(LODGING_PATH) else None
     DINING = tp.load_dining(DINING_PATH) if os.path.exists(DINING_PATH) else None
@@ -78,6 +86,7 @@ def sync_and_reload_data():
         "dinings": int(len(DINING)) if DINING is not None else 0,
         "lodgings": int(len(LODGING)) if LODGING is not None else 0,
         "synced_destinations_from_db": dest_synced,
+        "synced_dinings_from_db": din_synced,
         "synced_lodgings_from_db": lodg_synced,
     }
 
@@ -88,6 +97,7 @@ async def lifespan(app):
     try:
         db_sync.sync_destinations_from_backend(DATA_PATH)
         db_sync.sync_lodgings_from_backend(LODGING_PATH)
+        db_sync.sync_dinings_from_backend(DINING_PATH)
         global DF, LODGING, DINING
         DF = tp.load_places(DATA_PATH)
         LODGING = tp.load_lodging(LODGING_PATH) if os.path.exists(LODGING_PATH) else None
@@ -219,6 +229,88 @@ def lodging(
     cols = ["id", "name", "type", "region", "district", "latitude", "longitude", "price_per_night",
             "price_pp_night", "max_guests", "checkin", "checkout", "avg_rating", "address_url"]
     return {"count": len(d), "items": d[cols].to_dict("records")}
+
+
+class DiningSearchIn(BaseModel):
+    query: Optional[str] = Field(default=None, max_length=300, description="Tên quán, món ăn đặc sản hoặc mô tả quán")
+    type: Optional[str] = Field(default=None, description="quan_an | nha_hang | ca_phe")
+    district: Optional[str] = Field(default=None, description="Quận / Huyện cụ thể")
+    region: Optional[str] = Field(default=None, description="Khu vực địa lý")
+    price_max: Optional[int] = Field(default=None, gt=0, description="Mức giá tối đa mỗi người (VND)")
+    top_k: int = Field(default=5, ge=1, le=100)
+
+
+@app.post("/dining", dependencies=[Depends(require_key)])
+def search_dining(body: DiningSearchIn = DiningSearchIn()):
+    """Tìm kiếm quán ăn địa phương, nhà hàng, cà phê (khớp tool search_dining của Qwen v6)."""
+    if DINING is None or len(DINING) == 0:
+        raise HTTPException(status_code=503, detail="Chưa có dữ liệu ẩm thực")
+    d = DINING.copy()
+
+    reg_list = tp._normalize_regions(body.region)
+    if reg_list:
+        d = d[d["region"].isin(reg_list)]
+
+    if body.district and body.district.strip():
+        dist_q = body.district.strip().lower()
+        sub = d[d["district"].astype(str).str.lower().str.contains(dist_q, na=False)]
+        if not sub.empty:
+            d = sub
+
+    if body.type and body.type.strip():
+        t_q = body.type.strip()
+        if "type" in d.columns:
+            sub = d[d["type"].astype(str) == t_q]
+            if not sub.empty:
+                d = sub
+
+    if body.price_max is not None and body.price_max > 0:
+        price_col = "price_min" if "price_min" in d.columns else "price_est"
+        sub = d[d[price_col].fillna(0).astype(float) <= float(body.price_max)]
+        if not sub.empty:
+            d = sub
+
+    q = (body.query or "").strip()
+    if q and len(d) > 0:
+        expanded_q = normalize_query(q).lower()
+        sem_map = {}
+        if DINING_EMB is not None:
+            model, d_mat, id_to_idx = DINING_EMB
+            q_vec = model.encode([expanded_q], normalize_embeddings=True)[0]
+            sims = d_mat @ q_vec
+            sem_map = {did: float(sims[idx]) for did, idx in id_to_idx.items()}
+
+        def _score_row(r):
+            did = int(r["id"])
+            sem = sem_map.get(did, 0.0)
+            name_l = str(r.get("name", "")).lower()
+            dishes_l = str(r.get("dishes", "")).lower()
+            desc_l = str(r.get("description", "")).lower()
+            lex = 0.0
+            if expanded_q in name_l:
+                lex += 0.45
+            if expanded_q in dishes_l:
+                lex += 0.35
+            elif expanded_q in desc_l:
+                lex += 0.15
+            return sem + lex + float(r.get("avg_rating", 4.3)) * 0.05
+
+        d = d.assign(_score=[_score_row(r) for _, r in d.iterrows()])
+        d = d.sort_values(["_score", "avg_rating", "id"], ascending=[False, False, True])
+    else:
+        d = d.sort_values(["avg_rating", "id"], ascending=[False, True])
+
+    if body.top_k and body.top_k > 0:
+        d = d.head(body.top_k)
+
+    desired_cols = [
+        "id", "name", "type", "category", "region", "district", "address",
+        "dishes", "latitude", "longitude", "open_hm", "close_hm",
+        "price_min", "price_max", "price_est", "price_text", "avg_rating", "address_url"
+    ]
+    avail_cols = [c for c in desired_cols if c in d.columns]
+    clean_df = d[avail_cols].where(d[avail_cols].notna(), None)
+    return {"count": len(clean_df), "items": clean_df.to_dict("records")}
 
 
 @app.post("/candidates", dependencies=[Depends(require_key)])

@@ -196,6 +196,7 @@ model ItineraryItem {
   itineraryId   Int      @map("itinerary_id")
   destinationId Int?     @map("destination_id")
   lodgingId     BigInt?  @map("lodging_id")
+  diningId      BigInt?  @map("dining_id")
   dayIndex      Int      @map("day_index")
   orderIndex    Int      @default(0) @map("order_index")
   budget        Decimal? @default(0) @db.Decimal(12, 0)
@@ -210,6 +211,7 @@ model ItineraryItem {
   itinerary   Itinerary       @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
   destination Destination?    @relation(fields: [destinationId], references: [id])
   lodging     Lodging?        @relation(fields: [lodgingId], references: [id])
+  dining      Dining?         @relation(fields: [diningId], references: [id], onDelete: SetNull)
   checklists  ChecklistItem[]
 
   @@map("itinerary_item")
@@ -494,8 +496,9 @@ model Dining {
   createdBy   Int?          @map("created_by")
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
 
-  creator     User?         @relation("CreatedDinings", fields: [createdBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  images      DiningImage[]
+  creator        User?           @relation("CreatedDinings", fields: [createdBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  images         DiningImage[]
+  itineraryItems ItineraryItem[]
 
   @@index([district], map: "idx_dining_district")
   @@index([type], map: "idx_dining_type")
@@ -511,6 +514,8 @@ model DiningImage {
 
   @@index([diningId], map: "idx_dining_image_dining_id")
   @@map("dining_image")
+}
+
 model UserFollow {
   followerId  Int      @map("follower_id")
   followingId Int      @map("following_id")

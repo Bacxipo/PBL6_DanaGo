@@ -13,6 +13,7 @@ import { AiModule } from './modules/ai/ai.module';
 import { EventModule } from './modules/event/event.module';
 import { FavoriteModule } from './modules/favorite/favorite.module';
 import { LodgingModule } from './modules/lodging/lodging.module';
+import { DiningModule } from './modules/dining/dining.module';
 import { StatisticsModule } from './modules/statistics/statistics.module';
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { StatisticsModule } from './modules/statistics/statistics.module';
     EventModule,
     FavoriteModule,
     LodgingModule,
+    DiningModule,
     StatisticsModule,
   ],
   controllers: [AppController],
