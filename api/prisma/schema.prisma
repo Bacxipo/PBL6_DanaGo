@@ -86,6 +86,7 @@ model User {
   createdEvents        Event[]            @relation("CreatedEvents")
   uploadedEventImages  EventImage[]
   eventFavorites       EventFavorite[]
+  createdDinings       Dining[]           @relation("CreatedDinings")
   following            UserFollow[]       @relation("UserFollowing")
   followers            UserFollow[]       @relation("UserFollowers")     
   @@map("user")
@@ -472,6 +473,44 @@ model LodgingAmenity {
   @@map("lodging_amenity")
 }
 
+model Dining {
+  id          BigInt        @id @default(autoincrement())
+  name        String        @db.Text
+  type        String        @db.Text
+  address     String        @db.Text
+  district    String        @db.Text
+  latitude    Decimal       @db.Decimal(9, 6)
+  longitude   Decimal       @db.Decimal(9, 6)
+  dishes      String?       @db.Text
+  priceMin    Int?          @map("price_min")
+  priceMax    Int?          @map("price_max")
+  priceUnit   String        @default("per_person") @map("price_unit") @db.Text
+  description String?       @db.Text
+  addressUrl  String?       @map("address_url") @db.Text
+  openTime    DateTime      @default(dbgenerated("'06:00:00'::time without time zone")) @map("open_time") @db.Time(6)
+  closeTime   DateTime      @default(dbgenerated("'22:00:00'::time without time zone")) @map("close_time") @db.Time(6)
+  avgRating   Decimal?      @map("avg_rating") @db.Decimal(2, 1)
+  status      ContentStatus @default(APPROVED)
+  createdBy   Int?          @map("created_by")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
+
+  creator     User?         @relation("CreatedDinings", fields: [createdBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  images      DiningImage[]
+
+  @@index([district], map: "idx_dining_district")
+  @@index([type], map: "idx_dining_type")
+  @@map("dining")
+}
+
+model DiningImage {
+  id       Int    @id @default(autoincrement())
+  diningId BigInt @map("dining_id")
+  imageUrl String @map("image_url") @db.VarChar(255)
+
+  dining   Dining @relation(fields: [diningId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([diningId], map: "idx_dining_image_dining_id")
+  @@map("dining_image")
 model UserFollow {
   followerId  Int      @map("follower_id")
   followingId Int      @map("following_id")

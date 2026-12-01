@@ -35,6 +35,7 @@ def load_places(csv_path):
     if "status" in df.columns:
         df = df[df["status"].eq("APPROVED")]
     df = df.reset_index(drop=True)
+    df["avg_rating"] = df["avg_rating"].fillna(4.4).astype(float)
     df["price_est"] = df["price_est"].fillna(0).astype(float)
     df["visit_duration_min"] = df["visit_duration_min"].fillna(90).astype(int)
     df["open_time"] = df["open_time"].astype(int)
@@ -58,6 +59,25 @@ def load_lodging(csv_path):
     lo["checkin_min"] = lo["checkin_min"].astype(int)
     lo["checkout_min"] = lo["checkout_min"].astype(int)
     return lo
+
+
+def load_dining(csv_path):
+    di = pd.read_csv(csv_path, encoding="utf-8-sig")
+    if "status" in di.columns:
+        di = di[di["status"].eq("APPROVED")]
+    di = di.reset_index(drop=True)
+    di["avg_rating"] = di["avg_rating"].fillna(4.4).astype(float)
+    di["price_est"] = di["price_est"].fillna(50000).astype(float)
+    di["visit_duration_min"] = di["visit_duration_min"].fillna(60).astype(int)
+    di["open_time"] = di["open_time"].fillna(360).astype(int)
+    di["close_time"] = di["close_time"].fillna(1320).astype(int)
+    di["is_food"] = True
+    if "type" in di.columns:
+        di["is_cafe"] = di["type"].astype(str).eq("ca_phe") | di["category"].astype(str).str.contains("Cà phê|Tiệm trà", case=False, na=False)
+    else:
+        di["is_cafe"] = di["category"].astype(str).str.contains("Cà phê|Tiệm trà", case=False, na=False)
+    di["is_meal"] = ~di["is_cafe"]
+    return di
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -137,9 +157,13 @@ def _pool(df, interests, budget_pp=None, region=None, include_food=False, premiu
     else:
         d["_score"] = base_score
     d = d.sort_values(["_score", "id"], ascending=[False, True])
-    has = d[d["site_group"].notna()].drop_duplicates(subset=["site_group"], keep="first") if "site_group" in d.columns else d.iloc[0:0]
-    rest = d[d["site_group"].isna()] if "site_group" in d.columns else d
-    result = pd.concat([has, rest]).sort_values(["_score", "id"], ascending=[False, True])
+    if "site_group" in d.columns:
+        non_food_grouped = d["site_group"].notna() & (~d["is_food"])
+        has = d[non_food_grouped].drop_duplicates(subset=["site_group"], keep="first")
+        rest = d[~non_food_grouped]
+        result = pd.concat([has, rest]).sort_values(["_score", "id"], ascending=[False, True])
+    else:
+        result = d
     if "_score" in result.columns:
         result = result.drop(columns=["_score"])
     return result
@@ -567,7 +591,7 @@ LODGING_TIERS = {
 def make_plan(df, num_days, budget_pp, interests=None, region=None, selected_ids=None,
               lodging_df=None, lodging_ids=None, max_lodging_tries=8,
               include_meals=True, include_lodging=True, guests_per_room=2,
-              lodging_price_tier="auto", places_per_day=3, randomize=True):
+              lodging_price_tier="auto", places_per_day=3, randomize=True, dining_df=None):
     """
     df: điểm tham quan + quán ăn (đã APPROVED)
     lodging_df: nơi nghỉ (đã APPROVED); None thì không có nghỉ đêm
@@ -617,8 +641,8 @@ def make_plan(df, num_days, budget_pp, interests=None, region=None, selected_ids
             lodging_df["price_pp_night"] = lodging_df.apply(calc_pp, axis=1)
 
     by_id = {int(r["id"]): r for _, r in df.iterrows()}
-    # Ăn uống không tính vào ngân sách nên không lọc quán theo giá
-    foods_all = df[df["is_food"]]
+    # Lấy nguồn quán ăn từ bảng dining_df (dining_AI.csv); nếu không truyền thì fallback sang df[df["is_food"]]
+    foods_all = dining_df if (dining_df is not None and len(dining_df) > 0) else df[df["is_food"]]
 
     # Trần ngân sách tối đa cho mỗi đêm nghỉ/người để luôn giữ lại 40% - 68% ngân sách cho vé tham quan & vui chơi
     max_lodging_total_pp = budget_pp * tier_cfg["max_budget_share"] if nights > 0 else 0.0

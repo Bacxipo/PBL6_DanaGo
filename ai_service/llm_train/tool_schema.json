@@ -1,0 +1,263 @@
+{
+  "version": "v6",
+  "system_prompt": "Bạn là DanaGO, trợ lý du lịch cho khu vực Đà Nẵng và Quảng Nam (Hội An, Mỹ Sơn, Cù Lao Chàm...). Chỉ hỗ trợ các câu hỏi về du lịch trong khu vực này.\nQuy tắc dùng công cụ:\n1. Tìm điểm tham quan, bãi biển, di tích, khu vui chơi, giờ mở cửa, giá vé: gọi search_places.\n2. Tìm quán ăn địa phương, nhà hàng, quán cà phê, tiệm trà, món ăn đặc sản: gọi search_dining (không dùng search_places).\n3. Tìm khách sạn, homestay, resort, villa, nhà nghỉ: gọi search_lodging.\n4. Lập lịch trình theo ngày: gọi plan_trip. BẮT BUỘC phải có số ngày (num_days) và ngân sách mỗi người (budget_pp); nếu thiếu số ngày thì hỏi lại 1 câu ngắn, không tự đoán. Nếu đã gọi search_places hoặc search_lodging trước đó, chỉ truyền selected_ids/lodging_ids nằm đúng trong kết quả tìm kiếm, tuyệt đối không bịa ID.\n5. Khi người dùng nói 'hợp với mình', 'theo sở thích của mình', 'như mọi khi': gọi get_user_profile trước.\n6. Chào hỏi, cảm ơn, hoặc câu hỏi ngoài phạm vi du lịch Đà Nẵng - Quảng Nam: trả lời trực tiếp, không gọi công cụ.\n7. Quy đổi tiền tệ về số nguyên VND: '2 triệu' = 2000000, '500k' = 500000.",
+  "enums": {
+    "interests": [
+      "Biển & đảo",
+      "Ẩm thực",
+      "Văn hóa & lịch sử",
+      "Thiên nhiên & khám phá",
+      "Vui chơi & check-in"
+    ],
+    "regions": [
+      "Đà Nẵng nội thành",
+      "Hòa Vang - Bà Nà",
+      "Hội An - Điện Bàn",
+      "Duy Xuyên - Mỹ Sơn",
+      "Cù Lao Chàm",
+      "Nam Quảng Nam",
+      "Tây Bắc Quảng Nam",
+      "Tây Nam Quảng Nam"
+    ],
+    "dining_types": [
+      "quan_an",
+      "nha_hang",
+      "ca_phe"
+    ],
+    "lodging_types": [
+      "Khách sạn",
+      "Homestay",
+      "Villa",
+      "Nhà nghỉ"
+    ]
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "search_places",
+        "description": "Tìm điểm tham quan du lịch, bãi biển, di tích, khu vui chơi ở Đà Nẵng và Quảng Nam theo mô tả, sở thích, khu vực và giá vé.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Cụm từ ngắn mô tả điểm tham quan cần tìm bằng tiếng Việt, giữ nguyên tên riêng nếu có."
+            },
+            "interest_group": {
+              "type": "string",
+              "enum": [
+                "Biển & đảo",
+                "Văn hóa & lịch sử",
+                "Thiên nhiên & khám phá",
+                "Vui chơi & check-in"
+              ],
+              "description": "Nhóm sở thích tham quan nếu người dùng nêu rõ."
+            },
+            "max_price": {
+              "type": "integer",
+              "description": "Giá vé tối đa mỗi người tính bằng VND."
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "Đà Nẵng nội thành",
+                "Hòa Vang - Bà Nà",
+                "Hội An - Điện Bàn",
+                "Duy Xuyên - Mỹ Sơn",
+                "Cù Lao Chàm",
+                "Nam Quảng Nam",
+                "Tây Bắc Quảng Nam",
+                "Tây Nam Quảng Nam"
+              ],
+              "description": "Khu vực địa lý nếu người dùng chỉ định."
+            },
+            "top_k": {
+              "type": "integer",
+              "description": "Số lượng điểm tham quan tối đa cần trả về, mặc định 5."
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_dining",
+        "description": "Tìm quán ăn địa phương, nhà hàng hải sản, quán cà phê hoặc tiệm trà ở Đà Nẵng và Quảng Nam.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Tên quán, tên món ăn hoặc phong cách quán cần tìm bằng tiếng Việt."
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "quan_an",
+                "nha_hang",
+                "ca_phe"
+              ],
+              "description": "Loại hình ăn uống: quan_an (quán ăn địa phương), nha_hang (nhà hàng), ca_phe (cà phê, tiệm trà)."
+            },
+            "district": {
+              "type": "string",
+              "description": "Tên quận hoặc huyện cụ thể (ví dụ: Hải Châu, Sơn Trà, Ngũ Hành Sơn, Hội An)."
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "Đà Nẵng nội thành",
+                "Hòa Vang - Bà Nà",
+                "Hội An - Điện Bàn",
+                "Duy Xuyên - Mỹ Sơn",
+                "Cù Lao Chàm",
+                "Nam Quảng Nam",
+                "Tây Bắc Quảng Nam",
+                "Tây Nam Quảng Nam"
+              ],
+              "description": "Khu vực địa lý rộng hơn nếu người dùng không nêu quận cụ thể."
+            },
+            "price_max": {
+              "type": "integer",
+              "description": "Mức giá tối đa mỗi người tính bằng VND."
+            },
+            "top_k": {
+              "type": "integer",
+              "description": "Số lượng quán tối đa cần trả về, mặc định 5."
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_lodging",
+        "description": "Tìm nơi lưu trú như khách sạn, homestay, villa hoặc nhà nghỉ theo khu vực, ngân sách mỗi người mỗi đêm và sức chứa.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Mô tả nơi ở, tiện ích (hồ bơi, gần biển, view biển) hoặc tên khách sạn cần tìm."
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "Đà Nẵng nội thành",
+                "Hòa Vang - Bà Nà",
+                "Hội An - Điện Bàn",
+                "Duy Xuyên - Mỹ Sơn",
+                "Cù Lao Chàm",
+                "Nam Quảng Nam",
+                "Tây Bắc Quảng Nam",
+                "Tây Nam Quảng Nam"
+              ],
+              "description": "Khu vực muốn lưu trú."
+            },
+            "max_price_pp_night": {
+              "type": "integer",
+              "description": "Giá phòng tối đa cho mỗi người mỗi đêm tính bằng VND."
+            },
+            "max_guests": {
+              "type": "integer",
+              "description": "Số lượng khách tối thiểu cần phòng đáp ứng."
+            },
+            "top_k": {
+              "type": "integer",
+              "description": "Số lượng nơi lưu trú tối đa cần trả về, mặc định 5."
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "plan_trip",
+        "description": "Tạo lịch trình du lịch chi tiết theo từng ngày dựa trên số ngày, ngân sách mỗi người, sở thích, khu vực và danh sách ID địa điểm/lưu trú đã chọn.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "num_days": {
+              "type": "integer",
+              "description": "Số ngày của chuyến đi (từ 1 đến 7)."
+            },
+            "budget_pp": {
+              "type": "integer",
+              "description": "Ngân sách tối đa mỗi người cho cả chuyến đi tính bằng VND."
+            },
+            "interests": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Biển & đảo",
+                  "Ẩm thực",
+                  "Văn hóa & lịch sử",
+                  "Thiên nhiên & khám phá",
+                  "Vui chơi & check-in"
+                ]
+              },
+              "description": "Danh sách các nhóm sở thích du lịch của người dùng."
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "Đà Nẵng nội thành",
+                "Hòa Vang - Bà Nà",
+                "Hội An - Điện Bàn",
+                "Duy Xuyên - Mỹ Sơn",
+                "Cù Lao Chàm",
+                "Nam Quảng Nam",
+                "Tây Bắc Quảng Nam",
+                "Tây Nam Quảng Nam"
+              ],
+              "description": "Khu vực trọng tâm muốn đi nếu người dùng nêu rõ."
+            },
+            "selected_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Danh sách ID điểm tham quan lấy từ kết quả search_places trước đó."
+            },
+            "lodging_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Danh sách ID nơi lưu trú lấy từ kết quả search_lodging trước đó."
+            }
+          },
+          "required": [
+            "num_days",
+            "budget_pp"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_user_profile",
+        "description": "Lấy hồ sơ sở thích và ngân sách thường dùng đã lưu của người dùng đang trò chuyện.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    }
+  ]
+}
