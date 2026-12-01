@@ -25,8 +25,10 @@ DATA_PATH = os.environ.get("DANAGO_DATA", "data/destination_AI.csv")
 API_KEY = os.environ.get("DANAGO_API_KEY")
 
 LODGING_PATH = os.environ.get("DANAGO_LODGING", "data/lodging_AI.csv")
+DINING_PATH = os.environ.get("DANAGO_DINING", "data/dining_AI.csv")
 DF = tp.load_places(DATA_PATH)
 LODGING = tp.load_lodging(LODGING_PATH) if os.path.exists(LODGING_PATH) else None
+DINING = tp.load_dining(DINING_PATH) if os.path.exists(DINING_PATH) else None
 EMB_MODEL = os.environ.get("DANAGO_EMB_MODEL", "thaitoan1908/dana_travel_model")
 _MODEL = None       # giữ instance SentenceTransformer trong RAM để reload nhanh
 EMB = None          # (model, ma trận vector, id -> hàng)
@@ -34,32 +36,46 @@ EMB_ERROR = None
 
 
 def _rebuild_embeddings():
-    """Mã hoá lại ma trận vector embedding từ DF hiện tại mà không cần tải lại model."""
+    """Mã hoá lại ma trận vector embedding từ DF hiện tại và tự động cập nhật luôn FAISS vector_db/."""
     global _MODEL, EMB, EMB_ERROR
     try:
         if _MODEL is None:
             from sentence_transformers import SentenceTransformer
             _MODEL = SentenceTransformer(EMB_MODEL)
         texts = DF["embedding_text"].astype(str).tolist()
-        mat = np.asarray(_MODEL.encode(texts, normalize_embeddings=True, batch_size=32))
+        mat = np.asarray(_MODEL.encode(texts, normalize_embeddings=True, batch_size=32), dtype="float32")
         EMB = (_MODEL, mat, {int(i): k for k, i in enumerate(DF["id"])})
         EMB_ERROR = None
+        try:
+            import json
+            import faiss
+            os.makedirs("vector_db", exist_ok=True)
+            index = faiss.IndexFlatIP(mat.shape[1])
+            index.add(mat)
+            faiss.write_index(index, os.path.join("vector_db", "places.index"))
+            meta = json.loads(DF.to_json(orient="records", force_ascii=False))
+            with open(os.path.join("vector_db", "metadata.json"), "w", encoding="utf-8") as f:
+                json.dump(meta, f, ensure_ascii=False, indent=1)
+        except Exception:
+            pass
     except Exception as e:
         EMB_ERROR = str(e)
 
 
 def sync_and_reload_data():
-    """Đồng bộ từ Backend API (nếu đang chạy) vào CSV rồi nạp lại DF, LODGING và vector embedding."""
-    global DF, LODGING
+    """Đồng bộ từ Backend API (nếu đang chạy) vào CSV rồi nạp lại DF, LODGING, DINING và vector embedding."""
+    global DF, LODGING, DINING
     dest_synced, _ = db_sync.sync_destinations_from_backend(DATA_PATH)
     lodg_synced, _ = db_sync.sync_lodgings_from_backend(LODGING_PATH)
     DF = tp.load_places(DATA_PATH)
     LODGING = tp.load_lodging(LODGING_PATH) if os.path.exists(LODGING_PATH) else None
+    DINING = tp.load_dining(DINING_PATH) if os.path.exists(DINING_PATH) else None
     if _MODEL is not None:
         _rebuild_embeddings()
     return {
         "status": "reloaded",
         "places": int(len(DF)),
+        "dinings": int(len(DINING)) if DINING is not None else 0,
         "lodgings": int(len(LODGING)) if LODGING is not None else 0,
         "synced_destinations_from_db": dest_synced,
         "synced_lodgings_from_db": lodg_synced,
@@ -72,9 +88,10 @@ async def lifespan(app):
     try:
         db_sync.sync_destinations_from_backend(DATA_PATH)
         db_sync.sync_lodgings_from_backend(LODGING_PATH)
-        global DF, LODGING
+        global DF, LODGING, DINING
         DF = tp.load_places(DATA_PATH)
         LODGING = tp.load_lodging(LODGING_PATH) if os.path.exists(LODGING_PATH) else None
+        DINING = tp.load_dining(DINING_PATH) if os.path.exists(DINING_PATH) else None
     except Exception:
         pass
     _rebuild_embeddings()
@@ -158,6 +175,7 @@ def health():
     return {
         "status": "ok",
         "places": int(len(DF)),
+        "dinings": int(len(DINING)) if DINING is not None else 0,
         "lodgings": int(len(LODGING)) if LODGING is not None else 0,
         "embedding_loaded": EMB is not None,
         "embedding_error": EMB_ERROR,
@@ -245,6 +263,7 @@ def plan(body: PlanIn):
             lodging_price_tier=body.lodging_price_tier or "auto",
             places_per_day=body.places_per_day,
             randomize=body.randomize,
+            dining_df=DINING,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
