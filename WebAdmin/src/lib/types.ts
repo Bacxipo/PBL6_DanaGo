@@ -16,6 +16,58 @@ export const CONTENT_STATUS_LABEL: Record<ContentStatus, string> = {
 export const DISTRICTS = ['Hải Châu', 'Sơn Trà', 'Ngũ Hành Sơn', 'Thanh Khê', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang', 'Hội An', 'Điện Bàn', 'Duy Xuyên', 'Tam Kỳ', 'Núi Thành'];
 export const LODGING_TYPES = ['Khách sạn', 'Homestay', 'Villa', 'Nhà nghỉ', 'Resort'];
 
+export type DiningType = 'quan_an' | 'nha_hang' | 'ca_phe';
+export const DINING_TYPES: DiningType[] = ['quan_an', 'nha_hang', 'ca_phe'];
+export const DINING_TYPE_LABEL: Record<string, string> = {
+  quan_an: 'Quán ăn địa phương',
+  nha_hang: 'Nhà hàng',
+  ca_phe: 'Cà phê & Tiệm trà',
+};
+
+// ───────── dining ─────────
+export interface Dining {
+  id: number;
+  name: string;
+  type: string;
+  address: string;
+  district: string;
+  region?: string;
+  latitude: number;
+  longitude: number;
+  dishes?: string;
+  priceMin?: number;
+  priceMax?: number;
+  priceUnit?: string;
+  openTime: string;
+  closeTime: string;
+  avgRating: number;
+  description?: string;
+  addressUrl?: string;
+  status: ContentStatus;
+  createdBy?: number;
+  createdAt: string;
+  images?: (string | DestinationImage)[];
+}
+
+export interface DiningInput {
+  name: string;
+  type: string;
+  address?: string;
+  district?: string;
+  latitude?: number;
+  longitude?: number;
+  dishes?: string;
+  priceMin?: number;
+  priceMax?: number;
+  priceUnit?: string;
+  openTime?: string;
+  closeTime?: string;
+  avgRating?: number;
+  description?: string;
+  addressUrl?: string;
+  status?: ContentStatus;
+}
+
 // ───────── lodging ─────────
 export interface AmenityItem {
   id: number;

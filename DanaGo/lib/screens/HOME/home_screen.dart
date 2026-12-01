@@ -6,6 +6,7 @@ import 'package:smarttrip/models/event_item.dart';
 import 'package:smarttrip/screens/detail_place_screen.dart';
 import 'package:smarttrip/screens/HOME/event_detail_screen.dart';
 import 'package:smarttrip/screens/HOME/events_screen.dart';
+import 'package:smarttrip/screens/dining_screen.dart';
 import 'package:smarttrip/screens/lodging_screen.dart';
 import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
@@ -553,6 +554,53 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: false,
         actions: [
           Padding(
+            padding: const EdgeInsets.only(right: 8, top: 8, bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const DiningScreen(),
+                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.restaurant_rounded,
+                      size: 15,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'Ẩm thực',
+                      style: TextStyle(
+                        fontFamily: 'Be Vietnam Pro',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
@@ -566,7 +614,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 10,
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
@@ -581,12 +629,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Icon(
                       Icons.hotel_rounded,
-                      size: 16,
+                      size: 15,
                       color: AppColors.primary,
                     ),
-                    SizedBox(width: 6),
+                    SizedBox(width: 5),
                     Text(
-                      'Nơi lưu trú',
+                      'Lưu trú',
                       style: TextStyle(
                         fontFamily: 'Be Vietnam Pro',
                         fontSize: 12,

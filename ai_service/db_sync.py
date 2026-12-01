@@ -33,6 +33,21 @@ LODGING_COLS = [
     "website", "embedding_text_v2", "region", "province", "status", "checkout_min"
 ]
 
+DINING_COLS = [
+    "id", "name", "type", "category", "interest_group", "is_food", "address",
+    "district", "province", "region", "latitude", "longitude", "dishes",
+    "open_time", "close_time", "open_hm", "close_hm", "visit_duration_min",
+    "best_time", "avg_rating", "price_text", "price_type", "price_min",
+    "price_max", "price_est", "price_unit", "description", "address_url",
+    "status", "embedding_text"
+]
+
+DINING_TYPE_TO_CATEGORY = {
+    "ca_phe": "Cà phê, Tiệm trà",
+    "nha_hang": "Nhà hàng, Quán ăn nổi tiếng",
+    "quan_an": "Ẩm thực địa phương, Chợ",
+}
+
 DISTRICT_TO_REGION = {
     "Hải Châu": ("Đà Nẵng nội thành", "Đà Nẵng"),
     "Thanh Khê": ("Đà Nẵng nội thành", "Đà Nẵng"),
@@ -420,4 +435,119 @@ def sync_lodgings_from_backend(csv_path: str, api_base: Optional[str] = None) ->
     os.makedirs(os.path.dirname(os.path.abspath(csv_path)), exist_ok=True)
     new_df.to_csv(csv_path, index=False, encoding="utf-8-sig")
     return True, len(new_df)
+
+
+def sync_dinings_from_backend(csv_path: str, api_base: Optional[str] = None) -> Tuple[bool, int]:
+    """Đồng bộ bảng dining (APPROVED) từ Backend API vào dining_AI.csv."""
+    base = (api_base or BACKEND_API_URL).rstrip("/")
+    existing_df = pd.read_csv(csv_path, encoding="utf-8-sig") if os.path.exists(csv_path) else pd.DataFrame(columns=DINING_COLS)
+    existing_by_id = {int(r["id"]): r.to_dict() for _, r in existing_df.iterrows() if pd.notna(r.get("id"))}
+
+    try:
+        items = _fetch_json(f"{base}/dinings?status=APPROVED")
+        if not isinstance(items, list) or len(items) == 0:
+            return False, len(existing_df)
+    except Exception:
+        return False, len(existing_df)
+
+    rows = []
+    seen_ids = set()
+    for item in items:
+        if item.get("status") and item.get("status") != "APPROVED":
+            continue
+        did = int(item["id"])
+        seen_ids.add(did)
+        old = existing_by_id.get(did, {})
+
+        name = str(item.get("name") or old.get("name") or "").strip()
+        dtype = str(item.get("type") or old.get("type") or "quan_an").strip()
+        cat = DINING_TYPE_TO_CATEGORY.get(dtype, str(old.get("category") or "Ẩm thực địa phương, Chợ"))
+        district = str(item.get("district") or old.get("district") or "Hải Châu").strip()
+        address = str(item.get("address") or old.get("address") or f"{district}, Đà Nẵng").strip()
+        dishes_raw = item.get("dishes") if item.get("dishes") is not None else old.get("dishes")
+        dishes = str(dishes_raw).strip() if pd.notna(dishes_raw) and str(dishes_raw).strip() != "nan" else ""
+
+        region, province = infer_region_province(district, name)
+        if item.get("region"):
+            region = str(item["region"])
+        elif old.get("region") and old.get("district") == district:
+            region = str(old["region"])
+            province = str(old.get("province") or province)
+
+        lat = float(item.get("latitude") or old.get("latitude") or 16.0600)
+        lon = float(item.get("longitude") or old.get("longitude") or 108.2200)
+        rating = float(item.get("avgRating") or old.get("avg_rating") or 4.4)
+        if rating <= 0:
+            rating = 4.4
+
+        open_hm, open_min = parse_hm_to_min(item.get("openTime") or old.get("open_hm") or "06:00", 360)
+        close_hm, close_min = parse_hm_to_min(item.get("closeTime") or old.get("close_hm") or "22:00", 1320)
+        if close_min <= open_min:
+            close_min = 1380
+
+        p_min_raw = item.get("priceMin") if item.get("priceMin") is not None else old.get("price_min")
+        p_max_raw = item.get("priceMax") if item.get("priceMax") is not None else old.get("price_max")
+        p_min = int(float(p_min_raw)) if pd.notna(p_min_raw) and str(p_min_raw) != "" else 35000
+        p_max = int(float(p_max_raw)) if pd.notna(p_max_raw) and str(p_max_raw) != "" else max(p_min, 80000)
+        if p_max < p_min:
+            p_max = p_min
+        p_est = int(round((p_min + p_max) / 2.0))
+        p_text = f"Khoảng giá: {p_min:,} - {p_max:,}đ".replace(",", ".")
+        p_unit = str(item.get("priceUnit") or old.get("price_unit") or "per_person")
+
+        desc_raw = item.get("description") if item.get("description") is not None else old.get("description")
+        desc = str(desc_raw or f"Địa điểm ẩm thực tại {district}.").strip()
+        addr_url_raw = item.get("addressUrl") if item.get("addressUrl") is not None else old.get("address_url")
+        addr_url = str(addr_url_raw).strip() if pd.notna(addr_url_raw) and str(addr_url_raw).strip() != "nan" else ""
+
+        visit_dur = int(old.get("visit_duration_min") or (75 if dtype == "nha_hang" else 60))
+        dishes_part = f" Món nổi bật: {dishes}." if dishes else ""
+        emb_text = f"{name}. Loại: {cat}. Khu vực: {district}, {province}.{dishes_part} {desc}"
+
+        rows.append({
+            "id": did,
+            "name": name,
+            "type": dtype,
+            "category": cat,
+            "interest_group": "Ẩm thực",
+            "is_food": True,
+            "address": address,
+            "district": district,
+            "province": province,
+            "region": region,
+            "latitude": lat,
+            "longitude": lon,
+            "dishes": dishes,
+            "open_time": open_min,
+            "close_time": close_min,
+            "open_hm": open_hm,
+            "close_hm": close_hm,
+            "visit_duration_min": visit_dur,
+            "best_time": "any",
+            "avg_rating": rating,
+            "price_text": p_text,
+            "price_type": "meal",
+            "price_min": p_min,
+            "price_max": p_max,
+            "price_est": p_est,
+            "price_unit": p_unit,
+            "description": desc,
+            "address_url": addr_url,
+            "status": "APPROVED",
+            "embedding_text": emb_text,
+        })
+
+    for old_id, old_row in existing_by_id.items():
+        if old_id not in seen_ids:
+            rows.append(old_row)
+
+    new_df = pd.DataFrame(rows)
+    for col in DINING_COLS:
+        if col not in new_df.columns:
+            new_df[col] = ""
+    new_df = new_df[DINING_COLS].sort_values("id").reset_index(drop=True)
+    os.makedirs(os.path.dirname(os.path.abspath(csv_path)), exist_ok=True)
+    new_df.to_csv(csv_path, index=False, encoding="utf-8-sig")
+    return True, len(new_df)
+
 

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, MapPin, Hotel, ShieldCheck, Users, BarChart3, Calendar, Tags, LogOut, Compass, ExternalLink, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, MapPin, Utensils, Hotel, ShieldCheck, Users, BarChart3, Calendar, Tags, LogOut, Compass, ExternalLink, type LucideIcon } from 'lucide-react';
 import { useAuth, usePending } from '@/lib/context';
 import { ROLE_LABEL } from '@/lib/types';
 import Avatar from '@/components/Avatar';
@@ -28,6 +28,7 @@ export default function Sidebar() {
   const navItems: NavItem[] = [
     { to: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
     { to: '/destinations', label: 'Điểm đến du lịch', icon: MapPin },
+    { to: '/dinings', label: 'Ẩm thực', icon: Utensils },
     { to: '/lodgings', label: 'Nơi lưu trú', icon: Hotel },
     { to: '/categories', label: 'Danh mục', icon: Tags },
     { to: '/moderation', label: 'Kiểm duyệt nội dung', icon: ShieldCheck, badge: moderation },
@@ -61,9 +62,8 @@ export default function Sidebar() {
               <Link
                 key={to}
                 href={to}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
-                  active ? 'bg-[#006971] text-white shadow-sm shadow-[#006971]/25 font-semibold' : 'text-gray-600 hover:bg-[#f1f5f9] hover:text-[#006971]'
-                }`}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${active ? 'bg-[#006971] text-white shadow-sm shadow-[#006971]/25 font-semibold' : 'text-gray-600 hover:bg-[#f1f5f9] hover:text-[#006971]'
+                  }`}
               >
                 <span className="flex items-center gap-3">
                   <Icon className={`w-5 h-5 ${active ? 'text-white' : 'text-gray-400'}`} />

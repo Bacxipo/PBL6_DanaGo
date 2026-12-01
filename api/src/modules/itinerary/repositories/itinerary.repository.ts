@@ -22,6 +22,11 @@ export class ItineraryRepository {
                 images: true,
               },
             },
+            dining: {
+              include: {
+                images: true,
+              },
+            },
             checklists: true,
           },
           orderBy: { orderIndex: 'asc' },
@@ -47,6 +52,11 @@ export class ItineraryRepository {
                 images: true,
               },
             },
+            dining: {
+              include: {
+                images: true,
+              },
+            },
             checklists: true,
           },
           orderBy: { orderIndex: 'asc' },
@@ -61,6 +71,8 @@ export class ItineraryRepository {
         itineraryItem: {
           include: {
             destination: { select: { id: true, name: true } },
+            lodging: { select: { id: true, name: true } },
+            dining: { select: { id: true, name: true } },
             itinerary: { select: { id: true, title: true } },
           },
         },
@@ -80,6 +92,8 @@ export class ItineraryRepository {
         itineraryItem: {
           include: {
             destination: { select: { id: true, name: true } },
+            lodging: { select: { id: true, name: true } },
+            dining: { select: { id: true, name: true } },
           },
         },
       },
@@ -186,20 +200,38 @@ export class ItineraryRepository {
             const act = activities[orderIndex];
             const itemType = act.tag || act.type || act.itemType || 'attraction';
 
-            // Phân biệt destinationId vs lodgingId
+            // Phân biệt destinationId vs lodgingId vs diningId
             let validDestId: number | null = null;
             let validLodgingId: bigint | null = null;
+            let validDiningId: bigint | null = null;
+
+            const rawType = String(act.type || act.itemType || '').toLowerCase();
+            const rawLabel = String(act.label || act.tag || '').toLowerCase();
 
             const isLodgingType =
-              ['checkin', 'checkout', 'return', 'lodging'].includes(itemType) ||
-              act.type === 'checkin' ||
-              act.type === 'checkout' ||
-              act.type === 'return' ||
-              Boolean(act.label && act.label.toLowerCase().includes('khách sạn'));
+              Boolean(act.lodgingId) ||
+              ['checkin', 'checkout', 'return', 'lodging'].includes(String(itemType).toLowerCase()) ||
+              ['checkin', 'checkout', 'return', 'lodging'].includes(rawType) ||
+              rawLabel.includes('khách sạn') ||
+              rawLabel.includes('nhận phòng') ||
+              rawLabel.includes('trả phòng');
+
+            const isDiningType =
+              !isLodgingType &&
+              (Boolean(act.diningId) ||
+                ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(String(itemType).toLowerCase()) ||
+                ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(rawType) ||
+                rawLabel.includes('bữa sáng') ||
+                rawLabel.includes('bữa trưa') ||
+                rawLabel.includes('bữa tối') ||
+                rawLabel.includes('ẩm thực') ||
+                rawLabel.includes('quán ăn') ||
+                rawLabel.includes('nhà hàng') ||
+                rawLabel.includes('cà phê'));
 
             if (isLodgingType) {
               const loId = act.lodgingId || act.placeId || act.id;
-              if (loId && !isNaN(Number(loId))) {
+              if (loId && !isNaN(Number(loId)) && Number(loId) > 0 && Number(loId) < 1000000000) {
                 const loExists = await this.prisma.lodging.findUnique({
                   where: { id: BigInt(loId) },
                   select: { id: true },
@@ -208,9 +240,20 @@ export class ItineraryRepository {
                   validLodgingId = loExists.id;
                 }
               }
+            } else if (isDiningType) {
+              const dinId = act.diningId || act.placeId || act.id;
+              if (dinId && !isNaN(Number(dinId)) && Number(dinId) > 0 && Number(dinId) < 1000000000) {
+                const dinExists = await this.prisma.dining.findUnique({
+                  where: { id: BigInt(dinId) },
+                  select: { id: true },
+                });
+                if (dinExists) {
+                  validDiningId = dinExists.id;
+                }
+              }
             } else {
               const destId = act.destinationId || act.placeId || act.id;
-              if (destId && !isNaN(Number(destId))) {
+              if (destId && !isNaN(Number(destId)) && Number(destId) > 0 && Number(destId) < 1000000000) {
                 const destExists = await this.prisma.destination.findUnique({
                   where: { id: Number(destId) },
                   select: { id: true },
@@ -226,6 +269,7 @@ export class ItineraryRepository {
                 itineraryId: itinerary.id,
                 destinationId: validDestId,
                 lodgingId: validLodgingId,
+                diningId: validDiningId,
                 dayIndex: dayIndex,
                 orderIndex: orderIndex,
                 budget: act.budget || act.priceEst ? Number(act.budget || act.priceEst) : 0,
@@ -270,6 +314,11 @@ export class ItineraryRepository {
               },
             },
             lodging: {
+              include: {
+                images: true,
+              },
+            },
+            dining: {
               include: {
                 images: true,
               },

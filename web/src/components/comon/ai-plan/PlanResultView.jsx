@@ -76,6 +76,9 @@ export default function PlanResultView({
                     const isLodgingItem =
                         ['checkin', 'checkout', 'return', 'lodging'].includes(it.type) ||
                         Boolean(it.label && it.label.toLowerCase().includes('khách sạn'));
+                    const isDiningItem =
+                        !isLodgingItem &&
+                        ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(it.type);
 
                     const checklists = [];
                     if (it.type === 'attraction') {
@@ -99,8 +102,9 @@ export default function PlanResultView({
                     itemsList.push({
                         id: it.id || Date.now() + idx,
                         placeId: it.id || null,
-                        destinationId: !isLodgingItem ? (it.id || null) : null,
-                        lodgingId: isLodgingItem ? (it.id || null) : null,
+                        destinationId: !isLodgingItem && !isDiningItem && it.id > 0 ? it.id : null,
+                        lodgingId: isLodgingItem && it.id > 0 ? it.id : null,
+                        diningId: isDiningItem && it.id > 0 ? it.id : null,
                         name: it.name,
                         location: it.district ? `${it.district}, ${it.region || 'Đà Nẵng'}` : 'Đà Nẵng',
                         time: it.start || '08:00',

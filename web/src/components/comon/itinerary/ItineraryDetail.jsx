@@ -111,25 +111,45 @@ export default function ItineraryDetail({ isStandalone = false }) {
                             const dayIndex = item.dayIndex || 1;
                             if (!daysMap[dayIndex]) daysMap[dayIndex] = [];
 
-                            // Ảnh đại diện lấy từ destination.images hoặc lodging.images
+                            // Ảnh đại diện lấy từ destination.images, dining.images hoặc lodging.images
                             let imgUrl = 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=600&q=80';
                             if (item.destination && item.destination.images && item.destination.images.length > 0) {
                                 imgUrl = item.destination.images[0].imageUrl || imgUrl;
+                            } else if (item.dining && item.dining.images && item.dining.images.length > 0) {
+                                imgUrl = item.dining.images[0].imageUrl || imgUrl;
                             } else if (item.lodging && item.lodging.images && item.lodging.images.length > 0) {
                                 imgUrl = item.lodging.images[0].imageUrl || imgUrl;
                             }
 
-                            // Tọa độ latitude/longitude lấy từ destination hoặc lodging
-                            const lat = item.destination?.latitude ?? item.lodging?.latitude ?? null;
-                            const lng = item.destination?.longitude ?? item.lodging?.longitude ?? null;
-                            const loc = item.location || (item.destination?.district ? `${item.destination.district}, Đà Nẵng` : item.lodging?.district ? `${item.lodging.district}, Đà Nẵng` : 'Đà Nẵng');
-                            const titleName = item.name || item.destination?.name || item.lodging?.name || 'Hoạt động / Điểm đến';
+                            // Tọa độ latitude/longitude lấy từ destination, dining hoặc lodging
+                            const lat = item.destination?.latitude ?? item.dining?.latitude ?? item.lodging?.latitude ?? null;
+                            const lng = item.destination?.longitude ?? item.dining?.longitude ?? item.lodging?.longitude ?? null;
+                            const loc =
+                                item.location ||
+                                (item.destination?.district
+                                    ? `${item.destination.district}, Đà Nẵng`
+                                    : item.dining?.address ||
+                                      (item.dining?.district
+                                          ? `${item.dining.district}, Đà Nẵng`
+                                          : item.lodging?.district
+                                            ? `${item.lodging.district}, Đà Nẵng`
+                                            : 'Đà Nẵng'));
+                            const titleName =
+                                item.name ||
+                                item.destination?.name ||
+                                item.dining?.name ||
+                                item.lodging?.name ||
+                                'Hoạt động / Điểm đến';
 
                             daysMap[dayIndex].push({
                                 id: item.id,
                                 destinationId: item.destinationId,
                                 lodgingId: item.lodgingId ? Number(item.lodgingId) : null,
-                                placeId: item.destinationId || (item.lodgingId ? Number(item.lodgingId) : null),
+                                diningId: item.diningId ? Number(item.diningId) : null,
+                                placeId:
+                                    item.destinationId ||
+                                    (item.diningId ? Number(item.diningId) : null) ||
+                                    (item.lodgingId ? Number(item.lodgingId) : null),
                                 name: titleName,
                                 location: loc,
                                 time: item.startTime || '08:00',
@@ -195,23 +215,31 @@ export default function ItineraryDetail({ isStandalone = false }) {
         }
     }, [toastMessage]);
 
-    // Tải danh sách địa điểm thật từ Backend API
+    // Tải danh sách địa điểm tham quan + ẩm thực thật từ Backend API
     useEffect(() => {
         const loadRealDestinations = async () => {
             try {
-                const res = await fetch(`${BACKEND_API_URL}/destinations?limit=300`);
-                if (res.ok) {
-                    const list = await res.json();
-                    if (Array.isArray(list) && list.length > 0) {
-                        const mapped = list.map((item) => {
+                const [destRes, dinRes] = await Promise.allSettled([
+                    fetch(`${BACKEND_API_URL}/destinations?limit=300`),
+                    fetch(`${BACKEND_API_URL}/dinings?status=APPROVED`),
+                ]);
+
+                const combined = [];
+
+                if (destRes.status === 'fulfilled' && destRes.value.ok) {
+                    const list = await destRes.value.json();
+                    if (Array.isArray(list)) {
+                        list.forEach((item) => {
                             let imgUrl = 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=600&q=80';
                             if (item.images && item.images.length > 0) {
                                 imgUrl = typeof item.images[0] === 'string' ? item.images[0] : item.images[0]?.imageUrl || imgUrl;
                             }
-                            return {
-                                id: item.id,
+                            combined.push({
+                                id: `dest-${item.id}`,
+                                rawId: item.id,
+                                entityKind: 'destination',
                                 name: item.name,
-                                rating: item.avgRating ? Number(item.avgRating).toFixed(1) : '4.8',
+                                rating: item.avgRating ? Number(item.avgRating).toFixed(1) : '4.6',
                                 reviews: '100+',
                                 category: item.categoryName || 'Địa điểm du lịch',
                                 categoryType: mapCategoryToType(item.categoryName),
@@ -222,10 +250,55 @@ export default function ItineraryDetail({ isStandalone = false }) {
                                 des: item.description || '',
                                 infor: item.description || '',
                                 img: imgUrl,
-                            };
+                            });
                         });
-                        setSearchPlaces(mapped);
                     }
+                }
+
+                if (dinRes.status === 'fulfilled' && dinRes.value.ok) {
+                    const dinList = await dinRes.value.json();
+                    if (Array.isArray(dinList)) {
+                        const typeLabels = {
+                            quan_an: 'Ẩm thực địa phương',
+                            nha_hang: 'Nhà hàng',
+                            ca_phe: 'Cà phê & Tiệm trà',
+                        };
+                        dinList.forEach((item) => {
+                            let imgUrl = 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&q=80';
+                            if (item.images && item.images.length > 0) {
+                                imgUrl = typeof item.images[0] === 'string' ? item.images[0] : item.images[0]?.imageUrl || imgUrl;
+                            }
+                            const pMin = Number(item.priceMin || 0);
+                            const pMax = Number(item.priceMax || 0);
+                            const priceStr =
+                                pMin > 0 && pMax > pMin
+                                    ? `${pMin.toLocaleString('vi-VN')} - ${pMax.toLocaleString('vi-VN')}đ`
+                                    : pMin > 0
+                                      ? `Từ ${pMin.toLocaleString('vi-VN')}đ`
+                                      : 'Tùy món';
+                            combined.push({
+                                id: `din-${item.id}`,
+                                rawId: item.id,
+                                entityKind: 'dining',
+                                name: item.name,
+                                rating: item.avgRating ? Number(item.avgRating).toFixed(1) : '4.4',
+                                reviews: '100+',
+                                category: typeLabels[item.type] || 'Ẩm thực',
+                                categoryType: 'food',
+                                address: item.address || (item.district ? `${item.district}, Đà Nẵng` : 'Đà Nẵng'),
+                                district: item.district || '',
+                                ticketPrice: priceStr,
+                                openHours: item.openTime && item.closeTime ? `${item.openTime} - ${item.closeTime}` : '',
+                                des: item.dishes ? `${item.dishes}. ${item.description || ''}` : item.description || '',
+                                infor: item.description || '',
+                                img: imgUrl,
+                            });
+                        });
+                    }
+                }
+
+                if (combined.length > 0) {
+                    setSearchPlaces(combined);
                 }
             } catch (err) {
                 console.warn('Sử dụng dữ liệu tìm kiếm địa điểm mẫu:', err);
@@ -392,18 +465,21 @@ export default function ItineraryDetail({ isStandalone = false }) {
         setHasUnsavedChanges(true);
     };
 
-    // Thêm địa điểm tham quan vào ngày đang chọn
+    // Thêm địa điểm tham quan hoặc ẩm thực vào ngày đang chọn
     const handleAddPlaceToItinerary = (place, targetDayId, startTime = '08:00') => {
         if (!workingItinerary) return;
+        const isDining = place.entityKind === 'dining' || place.categoryType === 'food';
+        const resolvedId = place.rawId ?? (typeof place.id === 'number' ? place.id : null);
         const newPlaceItem = {
             id: Date.now(),
-            placeId: place.id,
-            destinationId: place.id,
-            type: 'destination',
+            placeId: resolvedId,
+            destinationId: !isDining ? resolvedId : null,
+            diningId: isDining ? resolvedId : null,
+            type: isDining ? 'dining' : 'destination',
             name: place.name,
             location: place.address || place.location || 'Đà Nẵng',
             time: startTime,
-            tag: place.category || 'Địa điểm tham quan',
+            tag: place.category || (isDining ? 'Ẩm thực' : 'Địa điểm tham quan'),
             img: place.img || '',
             checklists: [],
         };

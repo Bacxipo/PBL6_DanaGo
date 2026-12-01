@@ -93,6 +93,9 @@ export default function Header() {
                     <Link href="/explore" className={getLinkClass('/explore')}>
                         Khám phá
                     </Link>
+                    <Link href="/dining" className={getLinkClass('/dining')}>
+                        Ẩm thực
+                    </Link>
                     <Link href="/lodging" className={getLinkClass('/lodging')}>
                         Nơi lưu trú
                     </Link>
@@ -166,6 +169,7 @@ export default function Header() {
                         <nav aria-label="Điều hướng di động" className="grid gap-1">
                             <Link href="/" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/')}>Trang chủ</Link>
                             <Link href="/explore" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/explore')}>Khám phá</Link>
+                            <Link href="/dining" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/dining')}>Ẩm thực</Link>
                             <Link href="/lodging" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/lodging')}>Nơi lưu trú</Link>
                             {authReady && isLoggedIn && <Link href="/itinerary" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/itinerary')}>Lịch trình</Link>}
                             <Link href="/community" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/community')}>Cộng đồng</Link>

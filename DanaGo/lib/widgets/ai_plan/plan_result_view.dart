@@ -66,6 +66,16 @@ class _PlanResultViewState extends State<PlanResultView> {
                 'lodging'
               ].contains(it.type) ||
               (it.label != null && it.label!.toLowerCase().contains('khách sạn'));
+          final isDiningItem = !isLodgingItem &&
+              [
+                'breakfast',
+                'lunch',
+                'dinner',
+                'meal',
+                'food',
+                'dining',
+                'cafe'
+              ].contains(it.type);
 
           final checklists = <Map<String, dynamic>>[];
           if (it.type == 'attraction') {
@@ -89,8 +99,9 @@ class _PlanResultViewState extends State<PlanResultView> {
           itemsList.add({
             'id': it.id > 0 ? it.id : DateTime.now().millisecondsSinceEpoch + idx,
             'placeId': it.id > 0 ? it.id : null,
-            'destinationId': !isLodgingItem && it.id > 0 ? it.id : null,
+            'destinationId': !isLodgingItem && !isDiningItem && it.id > 0 ? it.id : null,
             'lodgingId': isLodgingItem && it.id > 0 ? it.id : null,
+            'diningId': isDiningItem && it.id > 0 ? it.id : null,
             'name': it.name,
             'location': it.district != null
                 ? '${it.district}, ${it.region ?? "Đà Nẵng"}'
