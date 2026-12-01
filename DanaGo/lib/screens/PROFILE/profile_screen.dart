@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/services/google_auth_service.dart';
-import 'package:smarttrip/screens/edit_profile_screen.dart';
-import 'package:smarttrip/screens/favorites_screen.dart';
-import 'package:smarttrip/screens/login_screen.dart';
-import 'package:smarttrip/screens/main_screen.dart';
-import 'package:smarttrip/screens/my_reviews_screen.dart';
-import 'package:smarttrip/screens/notifications_screen.dart';
-import 'package:smarttrip/screens/user_profile_posts_screen.dart';
+import 'package:smarttrip/screens/PROFILE/edit_profile_screen.dart';
+import 'package:smarttrip/screens/PROFILE/favorites_screen.dart';
+import 'package:smarttrip/screens/HOME/login_screen.dart';
+import 'package:smarttrip/screens/HOME/main_screen.dart';
+import 'package:smarttrip/screens/PROFILE/my_reviews_screen.dart';
+import 'package:smarttrip/screens/FEED/notifications_screen.dart';
+import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
 import 'package:smarttrip/services/review_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/profile/profile_header.dart';
@@ -15,6 +15,9 @@ import 'package:smarttrip/widgets/profile/profile_stats_pill.dart';
 import 'package:smarttrip/theme/theme_controller.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/favorite_service.dart';
+import 'package:smarttrip/services/event_service.dart';
+import 'package:smarttrip/services/itinerary_service.dart';
+import 'package:smarttrip/services/notification_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -24,6 +27,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  int _eventFavoritesCount = 0;
   final Map<String, dynamic> _user = {
     'name': 'Đang tải',
     'email': '...',
@@ -39,30 +43,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadUserProfile();
-    FavoriteService.instance.addListener(_onFavoritesChanged);
-    ReviewService.instance.addListener(_onFavoritesChanged);
+    FavoriteService.instance.addListener(_onStatsChanged);
+    ReviewService.instance.addListener(_onStatsChanged);
+    ItineraryService.instance.addListener(_onStatsChanged);
   }
 
   @override
   void dispose() {
-    FavoriteService.instance.removeListener(_onFavoritesChanged);
-    ReviewService.instance.removeListener(_onFavoritesChanged);
+    FavoriteService.instance.removeListener(_onStatsChanged);
+    ReviewService.instance.removeListener(_onStatsChanged);
+    ItineraryService.instance.removeListener(_onStatsChanged);
     super.dispose();
   }
 
-  void _onFavoritesChanged() {
+  void _onStatsChanged() {
     if (mounted) {
       setState(() {
-        _user['favoritesCount'] = FavoriteService.instance.favoriteCount;
+        _user['favoritesCount'] = FavoriteService.instance.favoriteCount + _eventFavoritesCount;
         _user['reviewsCount'] = ReviewService.instance.myReviewsCount;
+        _user['tripsCount'] = ItineraryService.instance.myItinerariesCount;
       });
     }
   }
 
   Future<void> _loadUserProfile() async {
-    final profile = await AuthService.instance.getProfile();
-    await FavoriteService.instance.getFavorites();
-    await ReviewService.instance.getMyReviews();
+    final results = await Future.wait<dynamic>([
+      AuthService.instance.getProfile(),
+      FavoriteService.instance.getFavorites(),
+      ReviewService.instance.getMyReviews(),
+      EventService.instance.getFavoriteEvents(),
+    ]);
+    final profile = results[0] as Map<String, dynamic>?;
+    final userId = (profile?['id'] as num?)?.toInt();
+    if (userId != null) {
+      await Future.wait([
+        ItineraryService.instance.getUserItineraries(userId),
+        NotificationService.instance.refreshUnreadCount(userId: userId),
+      ]);
+    }
     if (mounted) {
       setState(() {
         if (profile != null) {
@@ -72,6 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (profile['email'] != null) {
             _user['email'] = profile['email'];
           }
+          _user['phone'] = (profile['phoneNumber'] as String?) ?? '';
           if (profile['avatarUrl'] != null &&
               (profile['avatarUrl'] as String).isNotEmpty) {
             _user['avatar'] = profile['avatarUrl'];
@@ -105,8 +124,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }
           }
         }
-        _user['favoritesCount'] = FavoriteService.instance.favoriteCount;
+        _eventFavoritesCount = (results[3] as List).length;
+        _user['favoritesCount'] = FavoriteService.instance.favoriteCount + _eventFavoritesCount;
         _user['reviewsCount'] = ReviewService.instance.myReviewsCount;
+        _user['tripsCount'] = ItineraryService.instance.myItinerariesCount;
       });
     }
   }
@@ -130,11 +151,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(builder: (_) => const FavoritesScreen()),
     );
-    if (mounted) {
-      setState(() {
-        _user['favoritesCount'] = FavoriteService.instance.favoriteCount;
-      });
-    }
+    final eventFavorites = await EventService.instance.getFavoriteEvents();
+    if (!mounted) return;
+    setState(() {
+      _eventFavoritesCount = eventFavorites.length;
+      _user['favoritesCount'] = FavoriteService.instance.favoriteCount + _eventFavoritesCount;
+    });
   }
 
   void _navigateToMyReviews() {
@@ -164,9 +186,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => UserProfilePostsScreen(
-          authorName: _user['name'] ?? 'Nguyễn Văn A',
-          authorAvatar:
-              _user['avatar'] ?? 'https://i.postimg.cc/X7QYBdY8/avt2.jpg',
+          authorName: _user['name'] ?? 'Bạn',
+          authorAvatar: _user['avatar'] ?? 'assets/images/default-avatar.svg',
           isVerified: true,
           isCurrentUser: true,
         ),
@@ -218,8 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 ProfileMenuItem(
                   icon: Icons.favorite_outline_rounded,
-                  title: 'Địa điểm yêu thích',
-                  subtitle: '${_user['favoritesCount']} địa điểm đã lưu',
+                  title: 'Địa điểm và sự kiện yêu thích',
+                  subtitle: '${_user['favoritesCount']} mục đã lưu',
                   onTap: _navigateToFavorites,
                 ),
                 ProfileMenuItem(
@@ -250,6 +271,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: Icons.notifications_none_rounded,
                       title: 'Thông báo',
                       subtitle: 'Quản lý thông báo',
+                      trailing: ListenableBuilder(
+                        listenable: NotificationService.instance,
+                        builder: (context, _) {
+                          final unread =
+                              NotificationService.instance.unreadCount;
+                          if (unread <= 0) {
+                            return const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textTertiary,
+                            );
+                          }
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.error,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              unread > 99 ? '99+' : '$unread',
+                              style: const TextStyle(
+                                fontFamily: 'Be Vietnam Pro',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                       onTap: _navigateToNotifications,
                     ),
                     ProfileMenuItem(
@@ -288,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           : 'Đang dùng giao diện sáng',
                       trailing: Switch(
                         value: isDark,
-                        activeColor: AppColors.primary,
+                        activeThumbColor: AppColors.primary,
                         onChanged: (val) {
                           ThemeController.toggleTheme(val);
                         },
@@ -377,15 +430,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildSectionLabel(String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Be Vietnam Pro',
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: AppColors.textTertiary,
+          color: isDark ? const Color(0xFF94A3B8) : AppColors.textTertiary,
           letterSpacing: 0.5,
         ),
       ),
@@ -393,75 +447,90 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showLogoutDialog() {
+    bool isLoggingOut = false;
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Đăng xuất',
-          style: TextStyle(
-            fontFamily: 'Be Vietnam Pro',
-            fontWeight: FontWeight.w700,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
+          title: const Text(
+            'Đăng xuất',
+            style: TextStyle(
+              fontFamily: 'Be Vietnam Pro',
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: const Text(
+            'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản không?',
+            style: TextStyle(
+              fontFamily: 'Be Vietnam Pro',
+              color: AppColors.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isLoggingOut
+                  ? null
+                  : () => Navigator.pop(dialogContext),
+              child: const Text(
+                'Hủy',
+                style: TextStyle(
+                  fontFamily: 'Be Vietnam Pro',
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: isLoggingOut
+                  ? null
+                  : () async {
+                      setDialogState(() => isLoggingOut = true);
+                      try {
+                        await AuthService.instance.logout();
+                      } catch (_) {}
+                      try {
+                        await GoogleAuthService.instance.signOut();
+                      } catch (_) {}
+
+                      if (!mounted) return;
+                      Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        (route) => false,
+                      );
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: isLoggingOut
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Đăng xuất',
+                      style: TextStyle(
+                        fontFamily: 'Be Vietnam Pro',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+            ),
+          ],
         ),
-        content: const Text(
-          'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản không?',
-          style: TextStyle(
-            fontFamily: 'Be Vietnam Pro',
-            color: AppColors.textSecondary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Hủy',
-              style: TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                color: AppColors.textTertiary,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              try {
-                await AuthService.instance.logout();
-                await GoogleAuthService.instance.signOut();
-
-                if (!context.mounted) return;
-                Navigator.pop(context);
-
-                if (!mounted) return;
-
-                Navigator.of(this.context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                );
-              } catch (_) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Chưa thể đăng xuất. Vui lòng thử lại.'),
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text(
-              'Đăng xuất',
-              style: TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

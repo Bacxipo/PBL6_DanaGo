@@ -196,7 +196,8 @@ export const statsApi = {
 
 export const feedApi = {
   listByStatus: (status: ContentStatus) => api.get<FeedPost[]>('/feed/posts', { status }),
-  setStatus: (id: number, status: ContentStatus) => setStatus<FeedPost>('/feed/posts', id, status)
+  setStatus: (id: number, status: ContentStatus) => setStatus<FeedPost>('/feed/posts', id, status),
+  remove: (id: number) => api.delete<{ message: string; id: number }>(`/feed/posts/${id}`)
 };
 
 export const lodgingApi = {

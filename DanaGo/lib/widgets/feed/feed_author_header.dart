@@ -1,26 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
-import 'package:smarttrip/screens/user_profile_posts_screen.dart';
+import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
+import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class FeedAuthorHeader extends StatelessWidget {
   final FeedPostModel post;
   final VoidCallback? onMorePressed;
 
-  const FeedAuthorHeader({
-    super.key,
-    required this.post,
-    this.onMorePressed,
-  });
+  const FeedAuthorHeader({super.key, required this.post, this.onMorePressed});
 
-  void _navigateToAuthorProfile(BuildContext context) {
+  void _navigateToAuthorProfile(BuildContext context) async {
+    final profile = await AuthService.instance.getProfile();
+    final myId = profile?['id'];
+    final isMe = myId != null && post.authorId != null
+        ? myId == post.authorId
+        : (profile?['fullName'] != null &&
+              profile!['fullName'].toString().toLowerCase() ==
+                  post.authorName.toLowerCase());
+    if (!context.mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => UserProfilePostsScreen(
+          authorId: post.authorId,
           authorName: post.authorName,
           authorAvatar: post.authorAvatar,
           isVerified: post.isVerified,
+          isCurrentUser: isMe,
         ),
       ),
     );
@@ -39,18 +47,19 @@ class FeedAuthorHeader extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               ClipOval(
-                child: Image.network(
-                  post.authorAvatar,
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    width: 40,
-                    height: 40,
-                    color: AppColors.primaryLight,
-                    child: const Icon(Icons.person, color: AppColors.primary, size: 22),
-                  ),
-                ),
+                child: post.authorAvatar.endsWith('.svg')
+                    ? SvgPicture.asset(
+                        post.authorAvatar,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                      )
+                    : Image.network(
+                        post.authorAvatar,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                      ),
               ),
               if (post.isVerified)
                 Positioned(
@@ -116,10 +125,7 @@ class FeedAuthorHeader extends StatelessWidget {
                   const SizedBox(width: 4),
                   const Text(
                     '•',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.neutral,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.neutral),
                   ),
                   const SizedBox(width: 4),
                   const Icon(
@@ -135,7 +141,8 @@ class FeedAuthorHeader extends StatelessWidget {
         // More options button
         IconButton(
           icon: const Icon(Icons.more_horiz_rounded, color: AppColors.neutral),
-          onPressed: onMorePressed ??
+          onPressed:
+              onMorePressed ??
               () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -189,4 +196,3 @@ class FeedAuthorHeader extends StatelessWidget {
     );
   }
 }
-

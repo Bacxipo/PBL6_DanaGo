@@ -351,6 +351,9 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
           onCommentAdded={() =>
             setCommentsCount((previous) => previous + 1)
           }
+            onCommentRemoved={() =>
+              setCommentsCount((previous) => Math.max(0, previous - 1))
+            }
         />
       )}
 

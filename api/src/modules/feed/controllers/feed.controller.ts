@@ -9,6 +9,7 @@ import { UserRole, ContentStatus } from '@prisma/client';
 import { OptionalJwtAuthGuard } from '../../../shared/guards/optional-jwt-auth.guard';
 import { ModerateFeedPostDto } from '../dto/moderate-feed-post.dto';
 import { UpdateFeedPostDto } from '../dto/update-feed-post.dto';
+import { UpdateFeedCommentDto } from '../dto/update-feed-comment.dto';
 import { BadRequestException, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { plainToInstance } from 'class-transformer';
@@ -22,7 +23,7 @@ export class FeedController {
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       limits: {
-        fileSize: 5 * 1024 * 1024,
+        fileSize: 15 * 1024 * 1024,
       },
       fileFilter: (_request, file, callback) => {
         const allowedTypes = [
@@ -168,13 +169,34 @@ export class FeedController {
   async getComments(@Param('id', ParseIntPipe) postId: number) {
     return this.feedService.getComments(postId);
   }
+
+  @Patch('comments/:id')
+  @UseGuards(JwtAuthGuard)
+  async updateComment(
+    @Param('id', ParseIntPipe) commentId: number,
+    @CurrentUser('sub') userId: number,
+    @Body() dto: UpdateFeedCommentDto,
+  ) {
+    return this.feedService.updateComment(commentId, userId, dto);
+  }
+
+  @Delete('comments/:id')
+  @UseGuards(JwtAuthGuard)
+  async deleteComment(
+    @Param('id', ParseIntPipe) commentId: number,
+    @CurrentUser('sub') userId: number,
+  ) {
+    return this.feedService.deleteComment(commentId, userId);
+  }
+
   @Delete('posts/:id')
   @UseGuards(JwtAuthGuard)
   async deletePost(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser('sub') userId: number,
+    @CurrentUser('role') role?: UserRole,
   ) {
-    return this.feedService.deletePost(id, userId);
+    return this.feedService.deletePost(id, userId, role);
   }
 
   @Patch('posts/:id')

@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
+import 'package:smarttrip/services/feed_service.dart';
+import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 class FeedCommentSheet extends StatefulWidget {
   final FeedPostModel post;
   final Function(CommentItem newComment)? onCommentAdded;
 
-  const FeedCommentSheet({
-    super.key,
-    required this.post,
-    this.onCommentAdded,
-  });
+  const FeedCommentSheet({super.key, required this.post, this.onCommentAdded});
 
   static Future<void> show(
     BuildContext context, {
@@ -21,10 +20,8 @@ class FeedCommentSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => FeedCommentSheet(
-        post: post,
-        onCommentAdded: onCommentAdded,
-      ),
+      builder: (_) =>
+          FeedCommentSheet(post: post, onCommentAdded: onCommentAdded),
     );
   }
 
@@ -34,59 +31,217 @@ class FeedCommentSheet extends StatefulWidget {
 
 class _FeedCommentSheetState extends State<FeedCommentSheet> {
   final TextEditingController _commentController = TextEditingController();
-  late List<CommentItem> _comments;
+  final FocusNode _focusNode = FocusNode();
+  List<CommentItem> _comments = [];
+  int? _replyToUserId;
+  String? _replyToUserName;
+  bool _isSubmitting = false;
+  bool _isCommentMutating = false;
+  int? _currentUserId;
 
   @override
   void initState() {
     super.initState();
-    _comments = List.from(widget.post.comments);
+    _loadComments();
+    _loadCurrentUser();
+  }
+
+  Future<void> _loadCurrentUser() async {
+    final profile = await AuthService.instance.getProfile();
+    final id = (profile?['id'] as num?)?.toInt();
+    if (mounted) setState(() => _currentUserId = id);
   }
 
   @override
   void dispose() {
     _commentController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
-  void _submitComment() {
+  Future<void> _loadComments() async {
+    final data = await FeedService.instance.getComments(widget.post.id);
+    if (mounted) setState(() => _comments = data);
+  }
+
+  void _startReply(CommentItem cmt) {
+    setState(() {
+      _replyToUserId = cmt.authorId;
+      _replyToUserName = cmt.authorName;
+    });
+    final prefix = '@${cmt.authorName} ';
+    final current = _commentController.text;
+    if (!current.startsWith(prefix)) {
+      _commentController.text = prefix;
+      _commentController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _commentController.text.length),
+      );
+    }
+    _focusNode.requestFocus();
+  }
+
+  void _cancelReply() {
+    setState(() {
+      _replyToUserId = null;
+      _replyToUserName = null;
+    });
+  }
+
+  Future<void> _showCommentActions(CommentItem comment) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              title: const Text('Chỉnh sửa bình luận'),
+              onTap: () => Navigator.pop(sheetContext, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: AppColors.error),
+              title: const Text('Xóa bình luận'),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    if (action == 'edit') await _editComment(comment);
+    if (action == 'delete') await _deleteComment(comment);
+  }
+
+  Future<void> _editComment(CommentItem comment) async {
+    final controller = TextEditingController(text: comment.content);
+    final content = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Chỉnh sửa bình luận'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: 'Nội dung bình luận'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (!mounted || content == null || content.trim().isEmpty) return;
+    setState(() => _isCommentMutating = true);
+    final updated = await FeedService.instance.updateComment(comment.id, content);
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() {
+        comment.content = updated.content;
+        _isCommentMutating = false;
+      });
+    } else {
+      setState(() => _isCommentMutating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể chỉnh sửa bình luận.')),
+      );
+    }
+  }
+
+  Future<void> _deleteComment(CommentItem comment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa bình luận'),
+        content: const Text('Bạn có chắc muốn xóa bình luận này không?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _isCommentMutating = true);
+    final deleted = await FeedService.instance.deleteComment(comment.id);
+    if (!mounted) return;
+    if (deleted) {
+      setState(() {
+        _comments.removeWhere((item) => item.id == comment.id);
+        widget.post.commentsCount = _comments.length;
+        _isCommentMutating = false;
+      });
+    } else {
+      setState(() => _isCommentMutating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể xóa bình luận.')),
+      );
+    }
+  }
+
+  void _submitComment() async {
+    if (_isSubmitting) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
-    final newComment = CommentItem(
-      id: 'cmt_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: 'Bạn (Người dùng)',
-      authorAvatar: FeedPostModel.userDefaultAvatar,
-      content: text,
-      timeAgo: 'Vừa xong',
-    );
-
+    final replyTargetId = _replyToUserId;
     setState(() {
-      _comments.insert(0, newComment);
-      widget.post.commentsCount++;
+      _isSubmitting = true;
+      _replyToUserId = null;
+      _replyToUserName = null;
     });
-
-    widget.onCommentAdded?.call(newComment);
     _commentController.clear();
     FocusScope.of(context).unfocus();
+
+    final created = await FeedService.instance.addComment(
+      widget.post.id,
+      text,
+      replyToUserId: replyTargetId,
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (created != null) {
+      setState(() {
+        _comments.add(created);
+        widget.post.commentsCount = _comments.length;
+      });
+      widget.onCommentAdded?.call(created);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.8,
+        maxHeight: MediaQuery.of(context).size.height * 0.82,
       ),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          // Drag handle
           Center(
             child: Container(
               margin: const EdgeInsets.only(top: 10, bottom: 6),
@@ -148,22 +303,26 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     itemCount: _comments.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 16),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 16),
                     itemBuilder: (context, index) {
                       final cmt = _comments[index];
                       return _buildCommentItem(cmt, isDark);
                     },
                   ),
           ),
-          // Input field row at bottom with keyboard safe insets
+          // Input field area with reply indicator & keyboard/nav-bar safe insets
           Container(
             padding: EdgeInsets.only(
               left: 16,
               right: 16,
-              top: 10,
-              bottom: bottomInset + 12,
+              top: _replyToUserName != null ? 8 : 10,
+              bottom: (bottomInset > 0 ? bottomInset : safeBottom) + 12,
             ),
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
@@ -175,57 +334,117 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
                 ),
               ],
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ClipOval(
-                  child: Image.network(
-                    'https://i.postimg.cc/tC24nW4N/avt1.jpg',
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 32,
-                      height: 32,
-                      color: AppColors.primaryLight,
-                      child: const Icon(Icons.person, color: AppColors.primary, size: 16),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF5F5),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: TextField(
-                      controller: _commentController,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : AppColors.textPrimary,
-                        fontSize: 13,
-                      ),
-                      decoration: const InputDecoration(
-                        hintText: 'Thêm bình luận...',
-                        hintStyle: TextStyle(
-                          fontFamily: 'Be Vietnam Pro',
-                          fontSize: 13,
-                          color: AppColors.textHint,
+                if (_replyToUserName != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.reply_rounded,
+                          size: 15,
+                          color: AppColors.primary,
                         ),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 10),
-                      ),
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _submitComment(),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Đang trả lời $_replyToUserName',
+                            style: TextStyle(
+                              fontFamily: 'Be Vietnam Pro',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: _cancelReply,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: isDark
+                                  ? Colors.white60
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: _submitComment,
-                  icon: const Icon(Icons.send_rounded, color: AppColors.primary),
-                  visualDensity: VisualDensity.compact,
+                Row(
+                  children: [
+                    ClipOval(
+                      child: SvgPicture.asset(
+                        'assets/images/default-avatar.svg',
+                        width: 32,
+                        height: 32,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF0F172A)
+                              : const Color(0xFFEFF5F5),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: TextField(
+                          controller: _commentController,
+                          focusNode: _focusNode,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : AppColors.textPrimary,
+                            fontSize: 13,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: _replyToUserName != null
+                                ? 'Trả lời $_replyToUserName...'
+                                : 'Thêm bình luận...',
+                            hintStyle: const TextStyle(
+                              fontFamily: 'Be Vietnam Pro',
+                              fontSize: 13,
+                              color: AppColors.textHint,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 10),
+                          ),
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _submitComment(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: _isSubmitting ? null : _submitComment,
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.send_rounded,
+                              color: AppColors.primary,
+                            ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -240,18 +459,26 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ClipOval(
-          child: Image.network(
-            cmt.authorAvatar,
-            width: 32,
-            height: 32,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              width: 32,
-              height: 32,
-              color: AppColors.primaryLight,
-              child: const Icon(Icons.person, color: AppColors.primary, size: 16),
-            ),
-          ),
+          child: cmt.authorAvatar.endsWith('.svg')
+              ? SvgPicture.asset(
+                  cmt.authorAvatar,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                )
+              : Image.network(
+                  cmt.authorAvatar,
+                  width: 40,
+                  height: 40,
+                  cacheWidth: 96,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => SvgPicture.asset(
+                    'assets/images/default-avatar.svg',
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                  ),
+                ),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -259,9 +486,14 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F6F6),
+                  color: isDark
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFFF3F6F6),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
@@ -283,7 +515,9 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
                         fontFamily: 'Be Vietnam Pro',
                         fontSize: 13,
                         height: 1.35,
-                        color: isDark ? Colors.white70 : AppColors.textSecondary,
+                        color: isDark
+                            ? Colors.white70
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -301,53 +535,37 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
                       color: AppColors.neutral,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   InkWell(
-                    onTap: () {
-                      setState(() {
-                        cmt.isLiked = !cmt.isLiked;
-                        cmt.likes += cmt.isLiked ? 1 : -1;
-                      });
-                    },
-                    child: Text(
-                      cmt.isLiked ? 'Đã thích' : 'Thích',
-                      style: TextStyle(
-                        fontFamily: 'Be Vietnam Pro',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: cmt.isLiked ? const Color(0xFFEF4444) : AppColors.textSecondary,
+                    onTap: () => _startReply(cmt),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        'Trả lời',
+                        style: TextStyle(
+                          fontFamily: 'Be Vietnam Pro',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? Colors.white70
+                              : AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
-                  if (cmt.likes > 0) ...[
-                    const SizedBox(width: 4),
-                    Text(
-                      '• ${cmt.likes}',
-                      style: const TextStyle(
-                        fontFamily: 'Be Vietnam Pro',
-                        fontSize: 11,
-                        color: AppColors.neutral,
-                      ),
+                  if (_currentUserId != null && _currentUserId == cmt.authorId)
+                    PopupMenuButton<String>(
+                      enabled: !_isCommentMutating,
+                      icon: const Icon(Icons.more_horiz, size: 18),
+                      onSelected: (_) => _showCommentActions(cmt),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'actions', child: Text('Tùy chọn')),
+                      ],
                     ),
-                  ],
-                  const SizedBox(width: 12),
-                  InkWell(
-                    onTap: () {
-                      _commentController.text = '@${cmt.authorName} ';
-                      _commentController.selection = TextSelection.fromPosition(
-                        TextPosition(offset: _commentController.text.length),
-                      );
-                    },
-                    child: const Text(
-                      'Trả lời',
-                      style: TextStyle(
-                        fontFamily: 'Be Vietnam Pro',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ],

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:smarttrip/screens/interest_screen.dart';
+import 'package:smarttrip/screens/HOME/interest_screen.dart';
 import 'package:smarttrip/services/google_auth_service.dart';
-import 'package:smarttrip/screens/register_screen.dart';
-import 'package:smarttrip/screens/forgot_password_screen.dart';
-import 'package:smarttrip/screens/main_screen.dart';
+import 'package:smarttrip/screens/HOME/register_screen.dart';
+import 'package:smarttrip/screens/HOME/forgot_password_screen.dart';
+import 'package:smarttrip/screens/HOME/main_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/theme/app_styles.dart';
 import 'package:smarttrip/utils/ui_helpers.dart';
 import 'package:smarttrip/widgets/common/custom_text_field.dart';
+import 'package:smarttrip/widgets/common/danago_logo.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/api_client.dart';
 
@@ -107,12 +108,25 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
       );
       if (!mounted) return;
-      UiHelpers.showSuccess(context, 'Đăng nhập thành công! Chào mừng bạn');
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const MainScreen()),
-        (route) => false,
-      );
+      final prefs = await AuthService.instance.getPreferences();
+      if (!mounted) return;
+      if (prefs.isEmpty) {
+        UiHelpers.showSuccess(
+          context,
+          'Chào mừng bạn đến với DanaGo! Hãy chọn sở thích của bạn',
+        );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const InterestScreen()),
+        );
+      } else {
+        UiHelpers.showSuccess(context, 'Đăng nhập thành công! Chào mừng bạn');
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+          (route) => false,
+        );
+      }
     } on ApiException catch (e) {
       if (mounted) {
         UiHelpers.showError(context, e.message);
@@ -143,26 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const SizedBox(height: 20),
               // 1. logo
-              Container(
-                width: 120,
-                height: 120,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Image.asset(
-                  'assets/images/Logo.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
+              const DanaGoLogo.vertical(markSize: 68, fontSize: 26),
               const SizedBox(height: 24),
               const Text('Xin chào!', style: AppTextStyles.titleBold),
               const SizedBox(height: 8),
