@@ -166,32 +166,32 @@ export default function PlanResultView({
             setSavedSuccess(true);
             setTimeout(() => {
                 router.push('/itinerary');
-        }, 1200);
-    } catch (err) {
-        console.error('Lỗi khi lưu lịch trình sang Itinerary:', err);
-        savingRef.current = false;
-        setIsSaving(false);
-    }
-};
+            }, 1200);
+        } catch (err) {
+            console.error('Lỗi khi lưu lịch trình sang Itinerary:', err);
+            savingRef.current = false;
+            setIsSaving(false);
+        }
+    };
 
-const daysToDisplay = activeDayTab === 0
-    ? plan.days
-    : plan.days.filter((d) => d.day === activeDayTab);
+    const daysToDisplay = activeDayTab === 0
+        ? plan.days
+        : plan.days.filter((d) => d.day === activeDayTab);
 
-// Kiểm tra xem có ngày nào không xếp được điểm tham quan do ngân sách / tiêu chí không
-const hasEmptyDays = plan.days.some(
-    (d) => !d.items || d.items.length === 0 || d.items.filter((it) => it.type === 'attraction').length === 0
-);
+    // Kiểm tra xem có ngày nào không xếp được điểm tham quan do ngân sách / tiêu chí không
+    const hasEmptyDays = plan.days.some(
+        (d) => !d.items || d.items.length === 0 || d.items.filter((it) => it.type === 'attraction').length === 0
+    );
 
-return (
+    return (
         <div className="space-y-6 relative">
             {/* THÔNG BÁO NỔI (TOAST) KHI ĐANG LƯU HOẶC ĐÃ LƯU THÀNH CÔNG */}
             {(isSaving || savedSuccess) && (
                 <div className="fixed top-20 right-6 z-50 animate-in fade-in slide-in-from-top-3 duration-200">
                     <div
                         className={`px-4 py-3 rounded-2xl shadow-xl border flex items-center gap-3 text-xs sm:text-sm font-bold ${savedSuccess
-                                ? 'bg-emerald-600 border-emerald-500 text-white'
-                                : 'bg-[#006971] border-teal-500 text-white'
+                            ? 'bg-emerald-600 border-emerald-500 text-white'
+                            : 'bg-[#006971] border-teal-500 text-white'
                             }`}
                     >
                         {savedSuccess ? (
@@ -265,10 +265,10 @@ return (
                             onClick={handleSaveToItinerary}
                             disabled={isSaving || savedSuccess}
                             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 ${savedSuccess
-                                    ? 'bg-emerald-600 text-white cursor-not-allowed'
-                                    : isSaving
-                                        ? 'bg-[#006971]/80 text-white cursor-wait'
-                                        : 'bg-[#006971] hover:bg-[#00555c] text-white active:scale-95 cursor-pointer'
+                                ? 'bg-emerald-600 text-white cursor-not-allowed'
+                                : isSaving
+                                    ? 'bg-[#006971]/80 text-white cursor-wait'
+                                    : 'bg-[#006971] hover:bg-[#00555c] text-white active:scale-95 cursor-pointer'
                                 }`}
                         >
                             {isSaving ? (
@@ -574,10 +574,10 @@ return (
                     onClick={handleSaveToItinerary}
                     disabled={isSaving || savedSuccess}
                     className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 ${savedSuccess
-                            ? 'bg-emerald-600 text-white cursor-not-allowed'
-                            : isSaving
-                                ? 'bg-[#006971]/80 text-white cursor-wait'
-                                : 'bg-[#006971] hover:bg-[#00555c] text-white active:scale-95 cursor-pointer'
+                        ? 'bg-emerald-600 text-white cursor-not-allowed'
+                        : isSaving
+                            ? 'bg-[#006971]/80 text-white cursor-wait'
+                            : 'bg-[#006971] hover:bg-[#00555c] text-white active:scale-95 cursor-pointer'
                         }`}
                 >
                     {isSaving ? (
@@ -596,6 +596,6 @@ return (
                 </button>
             </div>
         </div>
-        );
+    );
 }
 

@@ -1,6 +1,7 @@
 import '@/app/globals.css';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import AiChatWidget from '@/components/chat/AiChatWidget';
 
 export const metadata = {
   title: 'DanaGo - Du lịch Đà Nẵng',
@@ -18,6 +19,7 @@ export default function RootLayout({
         <Header />
         <main className="flex-1 w-full">{children}</main>
         <Footer />
+        <AiChatWidget />
       </body>
     </html>
   );

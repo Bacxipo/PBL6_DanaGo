@@ -5,8 +5,12 @@ import 'package:smarttrip/screens/Itinerary/explore_map_screen.dart';
 import 'package:smarttrip/screens/Itinerary/itinerary_screen.dart';
 import 'package:smarttrip/screens/FEED/feed_screen.dart';
 import 'package:smarttrip/screens/PROFILE/profile_screen.dart';
+import 'package:smarttrip/screens/ai_chat_screen.dart';
 import 'package:smarttrip/screens/suggest_itinerary_screen.dart';
+import 'package:smarttrip/services/api_client.dart';
+import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/notification_service.dart';
+import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/home/custom_bottom_nav_bar.dart';
 
 class MainScreen extends StatefulWidget {
@@ -27,6 +31,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   late int _currentIndex;
   final List<Widget?> _pages = List<Widget?>.filled(6, null);
   Timer? _notifTimer;
+  bool _isLoggedIn = false;
+
+  Future<void> _syncAuthState() async {
+    final token = await ApiClient.instance.token;
+    if (!mounted) return;
+    final authed = token != null && token.isNotEmpty;
+    if (_isLoggedIn != authed) {
+      setState(() => _isLoggedIn = authed);
+    }
+  }
 
   Widget _buildPage(int index) {
     switch (index) {
@@ -67,6 +81,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AuthService.instance.addListener(_syncAuthState);
+    _syncAuthState();
     _currentIndex = widget.initialIndex.clamp(0, _pages.length - 1);
     // Chỉ khởi tạo duy nhất tab đang mở ban đầu (lazy-load các tab khác khi bấm)
     _ensureTabBuilt(_currentIndex);
@@ -80,6 +96,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _notifTimer?.cancel();
+    AuthService.instance.removeListener(_syncAuthState);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -97,9 +114,31 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       extendBody: true,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages.map((p) => p ?? const SizedBox.shrink()).toList(),
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: _pages.map((p) => p ?? const SizedBox.shrink()).toList(),
+          ),
+          if (_isLoggedIn)
+            Positioned(
+              right: 16,
+              bottom: 92,
+              child: FloatingActionButton.small(
+                heroTag: 'danago_ai_chat_fab',
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                tooltip: 'Trợ lý AI DanaGO',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AiChatScreen()),
+                  );
+                },
+                child: const Icon(Icons.smart_toy_rounded, size: 20),
+              ),
+            ),
+        ],
       ),
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: _currentIndex,

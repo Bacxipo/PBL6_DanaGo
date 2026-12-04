@@ -9,17 +9,21 @@ Biến môi trường (tuỳ chọn):
   DANAGO_API_KEY  nếu đặt, mọi request phải gửi header X-API-Key trùng khớp
 """
 import os
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from contextlib import asynccontextmanager
 
 import numpy as np
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+load_dotenv()
+
 import trip_planner as tp
 import db_sync
+import chatbot
 
 DATA_PATH = os.environ.get("DANAGO_DATA", "data/destination_AI.csv")
 API_KEY = os.environ.get("DANAGO_API_KEY")
@@ -189,6 +193,7 @@ def health():
         "lodgings": int(len(LODGING)) if LODGING is not None else 0,
         "embedding_loaded": EMB is not None,
         "embedding_error": EMB_ERROR,
+        "modal_llm_configured": bool(os.environ.get("DANAGO_MODAL_LLM_URL", "").strip()),
     }
 
 
@@ -359,3 +364,35 @@ def plan(body: PlanIn):
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+class ChatHistoryItem(BaseModel):
+    role: str = Field(description="user | assistant")
+    content: str
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=2000, description="Tin nhắn của người dùng")
+    history: List[ChatHistoryItem] = Field(default_factory=list, description="Lịch sử hội thoại trước đó")
+    user_profile: Optional[Dict[str, Any]] = Field(default=None, description="Sở thích & ngân sách của người dùng")
+
+
+@app.post("/chat", dependencies=[Depends(require_key)])
+def chat_assistant(body: ChatIn):
+    """Trợ lý AI DanaGO (gọi Qwen2.5-3B-LoRA-v6 trên Modal + thực thi 5 công cụ thật)."""
+    try:
+        return chatbot.run_chat_turn(
+            body.message,
+            history=[h.model_dump() for h in body.history],
+            user_profile=body.user_profile,
+            df_places=DF,
+            df_dining=DINING,
+            df_lodging=LODGING,
+            query_scores_fn=query_scores if EMB is not None else None,
+            dining_emb_tuple=DINING_EMB,
+            normalize_query_fn=normalize_query,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi xử lý chat AI: {e}")
