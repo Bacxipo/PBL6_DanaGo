@@ -230,5 +230,54 @@ class AiService {
       return false;
     }
   }
+
+  /// Gửi tin nhắn tới Trợ lý AI Qwen-v6 (CHỈ dành cho người dùng đã đăng nhập qua Backend /ai/chat)
+  Future<Map<String, dynamic>> sendChatMessage({
+    required String message,
+    int? sessionId,
+  }) async {
+    final token = await ApiClient.instance.token;
+    if (token == null || token.isEmpty) {
+      throw Exception('Vui lòng đăng nhập để sử dụng Trợ lý AI DanaGO.');
+    }
+
+    final body = <String, dynamic>{
+      'message': message,
+      if (sessionId != null) 'sessionId': sessionId,
+    };
+
+    final res = await ApiClient.instance.post('/ai/chat', body: body);
+    if (res is Map<String, dynamic>) {
+      return res;
+    }
+    throw Exception('Không thể kết nối tới Trợ lý AI DanaGO lúc này.');
+  }
+
+  Future<List<Map<String, dynamic>>> getChatSessions() async {
+    try {
+      final res = await ApiClient.instance.get('/ai/sessions');
+      if (res is List) {
+        return res.whereType<Map<String, dynamic>>().toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<Map<String, dynamic>?> getChatSessionDetail(int sessionId) async {
+    try {
+      final res = await ApiClient.instance.get('/ai/sessions/$sessionId');
+      if (res is Map<String, dynamic>) return res;
+    } catch (_) {}
+    return null;
+  }
+
+  Future<bool> deleteChatSession(int sessionId) async {
+    try {
+      await ApiClient.instance.delete('/ai/sessions/$sessionId');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 

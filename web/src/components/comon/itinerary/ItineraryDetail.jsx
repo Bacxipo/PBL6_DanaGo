@@ -129,9 +129,9 @@ export default function ItineraryDetail({ isStandalone = false }) {
                                 (item.destination?.district
                                     ? `${item.destination.district}, Đà Nẵng`
                                     : item.dining?.address ||
-                                      (item.dining?.district
-                                          ? `${item.dining.district}, Đà Nẵng`
-                                          : item.lodging?.district
+                                    (item.dining?.district
+                                        ? `${item.dining.district}, Đà Nẵng`
+                                        : item.lodging?.district
                                             ? `${item.lodging.district}, Đà Nẵng`
                                             : 'Đà Nẵng'));
                             const titleName =
@@ -274,8 +274,8 @@ export default function ItineraryDetail({ isStandalone = false }) {
                                 pMin > 0 && pMax > pMin
                                     ? `${pMin.toLocaleString('vi-VN')} - ${pMax.toLocaleString('vi-VN')}đ`
                                     : pMin > 0
-                                      ? `Từ ${pMin.toLocaleString('vi-VN')}đ`
-                                      : 'Tùy món';
+                                        ? `Từ ${pMin.toLocaleString('vi-VN')}đ`
+                                        : 'Tùy món';
                             combined.push({
                                 id: `din-${item.id}`,
                                 rawId: item.id,

@@ -223,13 +223,27 @@ def _food_choice(foods, loc, t, kind, exclude_ids=None, randomize=True):
         else:
             return None, None
     elif kind == "breakfast":
-        # Bữa sáng: Ưu tiên quán ăn sáng truyền thống
-        if len(meals_only):
-            early_meals = meals_only[meals_only["open_time"] <= ws + 60]
+        # Bữa sáng: Ưu tiên quán ăn sáng truyền thống, loại bỏ quán hải sản / lẩu / nướng / nhậu tối
+        non_heavy = meals_only[
+            ~meals_only["name"].astype(str).str.contains(
+                r"hải sản|seafood|lẩu|nướng|bbq|nhậu|bia|ốc\b|bê thui", case=False, na=False
+            )
+        ] if len(meals_only) else meals_only
+        base_meals = non_heavy if len(non_heavy) else meals_only
+        if len(base_meals):
+            early_meals = base_meals[base_meals["open_time"] <= ws + 60]
             if len(early_meals):
-                cands = early_meals
+                # Ưu tiên thêm các món ăn sáng đặc trưng xứ Quảng nếu có
+                morning_dishes = early_meals[
+                    early_meals["name"].astype(str).str.contains(
+                        r"mì quảng|bún|phở|bánh mì|cháo|xôi|bò né|bánh cuốn|hủ tiếu|cao lầu",
+                        case=False,
+                        na=False,
+                    )
+                ]
+                cands = morning_dishes if len(morning_dishes) >= 2 else early_meals
             else:
-                cands = meals_only
+                cands = base_meals
         else:
             early = cands[cands["open_time"] <= ws + 60]
             if len(early):
