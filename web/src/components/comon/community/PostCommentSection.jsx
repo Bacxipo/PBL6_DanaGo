@@ -9,7 +9,7 @@ import {
   deleteFeedComment,
 } from '@/lib/feed-api';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import { getMyProfile } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { useRouter } from 'next/navigation';
 
 function mapComment(comment) {

@@ -1,4 +1,4 @@
-import { apiRequest } from './feed-api';
+import { apiRequest } from './api-client';
 
 export interface UserPreferences { categoryIds: number[] }
 

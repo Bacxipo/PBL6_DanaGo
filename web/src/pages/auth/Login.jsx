@@ -5,7 +5,7 @@ import { Mail, Lock } from 'lucide-react';
 import imgLogin from '@/assets/images/imgLogin.jpg';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { apiRequest } from '@/lib/feed-api';
+import { login } from '@/lib/identity-api';
 import { startGoogleLogin } from '@/lib/google-auth';
 import { getPostLoginPath } from '@/lib/preference-api';
 export default function Login() {
@@ -25,10 +25,7 @@ export default function Login() {
     setIsSubmitting(true);
 
     try {
-      const result = await apiRequest('/identity/auth/login', {
-        method: 'POST',
-        body: { emailOrUsername, password },
-      });
+      const result = await login({ emailOrUsername, password });
 
       sessionStorage.setItem('accessToken', result.accessToken);
       if (result.passwordResetRequired) sessionStorage.setItem('passwordResetRequired', 'true');

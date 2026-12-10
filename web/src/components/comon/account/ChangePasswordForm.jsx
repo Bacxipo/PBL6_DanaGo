@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { changeMyPassword } from '@/lib/feed-api';
+import { changeMyPassword } from '@/lib/identity-api';
 
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 

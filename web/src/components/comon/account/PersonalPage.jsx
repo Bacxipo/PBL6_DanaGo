@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Grid3X3, Plus } from 'lucide-react';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import { getMyFeedPosts, getMyProfile } from '@/lib/feed-api';
+import { getMyFeedPosts } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { mapFeedPost, updatePostInList } from '@/lib/feed-utils';
 import StandardPostCard from '../community/StandardPostCard';
 

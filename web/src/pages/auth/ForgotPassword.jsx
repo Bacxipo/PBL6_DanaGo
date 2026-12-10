@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import imgForget from '@/assets/images/forget.jpg';
 import { useState } from 'react';
-import { requestPasswordReset } from '@/lib/feed-api';
+import { requestPasswordReset } from '@/lib/identity-api';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');

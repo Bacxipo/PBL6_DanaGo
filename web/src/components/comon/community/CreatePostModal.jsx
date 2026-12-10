@@ -9,7 +9,8 @@ import PostAuthorInfo from './PostAuthorInfo';
 import PostTypeSelector from './PostTypeSelector';
 import PostImagePicker from './PostImagePicker';
 
-import { createFeedPost, getFeedCategories, getMyProfile } from '@/lib/feed-api';
+import { createFeedPost, getFeedCategories } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { getDestinations } from '@/lib/destination-api';
 
 const INITIAL_PLACE_DATA = {

@@ -1,26 +1,34 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { X } from 'lucide-react';
 
 export function PhotoPreview({ file, index, onRemove, disabled }) {
-  const imageRef = useRef(null);
+  const [src, setSrc] = useState(null);
 
   useEffect(() => {
     if (typeof file === 'string') {
-      imageRef.current.src = file;
+      setSrc(file);
       return;
     }
     const url = URL.createObjectURL(file);
-    imageRef.current.src = url;
+    setSrc(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
   return (
     <div className="relative h-24 w-24 overflow-hidden rounded-xl border border-gray-200">
-      {/* Local file previews use a browser object URL. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={imageRef} alt={`Ảnh bài viết ${index + 1}${typeof file === 'string' ? '' : `: ${file.name}`}`} className="h-full w-full object-cover" />
+      {src && (
+        <Image
+          src={src}
+          alt={`Ảnh bài viết ${index + 1}${typeof file === 'string' ? '' : `: ${file.name}`}`}
+          fill
+          unoptimized
+          sizes="96px"
+          className="object-cover"
+        />
+      )}
       {onRemove && <button
         type="button"
         aria-label={`Xóa ảnh ${index + 1}: ${file.name}`}

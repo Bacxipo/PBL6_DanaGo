@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import AvatarEditor from '@/components/comon/account/AvatarEditor';
 import ChangePasswordForm from '@/components/comon/account/ChangePasswordForm';
-import { getMyProfile, getFeedCategories, updateMyProfile } from '@/lib/feed-api';
+import { getFeedCategories } from '@/lib/feed-api';
+import { getMyProfile, updateMyProfile } from '@/lib/identity-api';
 import { getMyPreferences } from '@/lib/preference-api';
 export default function SettingInfo({ mustChangePassword = false, onPasswordChanged }) {
     const [form, setForm] = useState({

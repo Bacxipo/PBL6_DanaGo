@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import Image from 'next/image';
 import {
     Utensils,
     Coffee,
@@ -487,10 +488,13 @@ export default function DiningPage() {
                                         >
                                             <div>
                                                 <div className="relative h-48 overflow-hidden bg-gray-100">
-                                                    <img
+                                                    <Image
                                                         src={cover}
                                                         alt={item.name}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                        fill
+                                                        unoptimized
+                                                        sizes="(max-width: 768px) 100vw, 33vw"
+                                                        className="object-cover group-hover:scale-105 transition-transform duration-300"
                                                     />
                                                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-2xs font-extrabold bg-black/65 text-white backdrop-blur-xs flex items-center gap-1">
                                                         {item.type === 'ca_phe' ? <Coffee size={11} /> : <Utensils size={11} />}
@@ -602,14 +606,17 @@ export default function DiningPage() {
                         className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-100"
                     >
                         <div className="relative h-64 sm:h-72 bg-gray-100">
-                            <img
+                            <Image
                                 src={
                                     activeDining.images && activeDining.images[activeImgIdx]
                                         ? activeDining.images[activeImgIdx].imageUrl
                                         : getCoverImage(activeDining)
                                 }
                                 alt={activeDining.name}
-                                className="w-full h-full object-cover"
+                                fill
+                                unoptimized
+                                sizes="(max-width: 640px) 100vw, 672px"
+                                className="object-cover"
                             />
                             <button
                                 onClick={() => setActiveDining(null)}
@@ -626,10 +633,13 @@ export default function DiningPage() {
                         {activeDining.images && activeDining.images.length > 1 && (
                             <div className="flex gap-2 px-6 pt-3 overflow-x-auto">
                                 {activeDining.images.map((img, idx) => (
-                                    <img
+                                    <Image
                                         key={img.id || idx}
                                         src={img.imageUrl}
                                         alt=""
+                                        width={64}
+                                        height={64}
+                                        unoptimized
                                         onClick={() => setActiveImgIdx(idx)}
                                         className={`w-16 h-16 rounded-xl object-cover cursor-pointer border-2 ${
                                             activeImgIdx === idx ? 'border-[#006971]' : 'border-transparent opacity-70'
