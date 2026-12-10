@@ -5,12 +5,13 @@ import { changeMyPassword } from '@/lib/feed-api';
 
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-export default function ChangePasswordForm({ profile, loading, onPasswordSet }) {
+export default function ChangePasswordForm({ profile, loading, mustChangePassword = false, onPasswordChanged, onPasswordSet }) {
   const [values, setValues] = useState(EMPTY_PASSWORDS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const isSettingPassword = Boolean(profile && profile.hasPassword === false);
+  const isResettingPassword = !isSettingPassword && mustChangePassword;
 
   function reset() {
     setValues({ ...EMPTY_PASSWORDS });
@@ -26,11 +27,11 @@ export default function ChangePasswordForm({ profile, loading, onPasswordSet }) 
     const token = sessionStorage.getItem('accessToken');
     if (!token) { setError('Vui lòng đăng nhập để đổi mật khẩu.'); return; }
     if (values.newPassword !== values.confirmPassword) { setError('Xác nhận mật khẩu mới không khớp.'); return; }
-    if (!isSettingPassword && values.newPassword === values.currentPassword) { setError('Mật khẩu mới phải khác mật khẩu hiện tại.'); return; }
+    if (!isSettingPassword && !isResettingPassword && values.newPassword === values.currentPassword) { setError('Mật khẩu mới phải khác mật khẩu hiện tại.'); return; }
     if (new TextEncoder().encode(values.newPassword).length > 72) { setError('Mật khẩu mới vượt quá giới hạn 72 byte.'); return; }
     setSaving(true);
     try {
-      const payload = isSettingPassword
+      const payload = isSettingPassword || isResettingPassword
         ? { newPassword: values.newPassword, confirmPassword: values.confirmPassword }
         : values;
       const result = await changeMyPassword(payload, token);
@@ -38,6 +39,7 @@ export default function ChangePasswordForm({ profile, loading, onPasswordSet }) 
       setValues({ ...EMPTY_PASSWORDS });
       setMessage(result.message);
       if (isSettingPassword) onPasswordSet?.();
+      if (isResettingPassword) onPasswordChanged?.();
     } catch (cause) {
       if (token === sessionStorage.getItem('accessToken')) setError(cause instanceof Error ? cause.message : 'Không thể đổi mật khẩu.');
     } finally {
@@ -45,7 +47,7 @@ export default function ChangePasswordForm({ profile, loading, onPasswordSet }) 
     }
   }
 
-  const fields = isSettingPassword
+  const fields = isSettingPassword || isResettingPassword
     ? [
         ['newPassword', 'Mật khẩu mới', 'new-password'],
         ['confirmPassword', 'Xác nhận mật khẩu mới', 'new-password'],
@@ -58,7 +60,12 @@ export default function ChangePasswordForm({ profile, loading, onPasswordSet }) 
 
   return (
     <section>
-      <h3 className="text-lg font-semibold text-gray-800">{isSettingPassword ? 'Thiết lập mật khẩu' : 'Thay đổi mật khẩu'}</h3>
+      <h3 className="text-lg font-semibold text-gray-800">{isResettingPassword ? 'Đặt mật khẩu mới' : isSettingPassword ? 'Thiết lập mật khẩu' : 'Thay đổi mật khẩu'}</h3>
+      {isResettingPassword && (
+        <p className="mt-2 text-sm text-gray-500">
+          Mật khẩu tạm thời đã được xác nhận. Hãy đặt mật khẩu mới để tiếp tục sử dụng tài khoản.
+        </p>
+      )}
       {isSettingPassword && (
         <p className="mt-2 text-sm text-gray-500">
           Tài khoản Google của bạn chưa có mật khẩu riêng. Thiết lập mật khẩu để có thể đăng nhập bằng email và mật khẩu.

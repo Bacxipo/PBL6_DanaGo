@@ -31,9 +31,13 @@ export default function Login() {
       });
 
       sessionStorage.setItem('accessToken', result.accessToken);
+      if (result.passwordResetRequired) sessionStorage.setItem('passwordResetRequired', 'true');
+      else sessionStorage.removeItem('passwordResetRequired');
       window.dispatchEvent(new Event('auth-changed'));
 
-      router.replace(await getPostLoginPath(result.accessToken));
+      router.replace(result.passwordResetRequired
+        ? '/personal?tab=accountSettings'
+        : await getPostLoginPath(result.accessToken));
     } catch (error) {
       setError(error.message);
     } finally {

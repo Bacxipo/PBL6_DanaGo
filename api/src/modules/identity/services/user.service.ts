@@ -10,6 +10,7 @@ import { UpdateUserRoleDto, UpdateUserStatusDto } from '../dto/update-user.dto';
 import { UserNotFoundException } from '../exceptions/user-not-found.exception';
 import { UserAlreadyExistsException } from '../exceptions/user-already-exists.exception';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
+import { PasswordResetService } from './password-reset.service';
 
 @Injectable()
 export class UserService {
@@ -35,7 +36,7 @@ export class UserService {
     }
   }
 
-  async changePassword(userId: number, dto: ChangePasswordDto) {
+  async changePassword(userId: number, dto: ChangePasswordDto, passwordResetRequired = false) {
     const user = await this.userRepository.findById(userId);
     if (!user) throw new UserNotFoundException(userId);
     if (user.status !== 'ACTIVE') throw new ForbiddenException('Tài khoản chưa hoạt động hoặc đã bị khóa.');
@@ -47,6 +48,21 @@ export class UserService {
       const created = await this.userRepository.setInitialPassword(userId, hash);
       if (!created) throw new BadRequestException('Không thể thiết lập mật khẩu. Vui lòng thử lại.');
       return { message: 'Thiết lập mật khẩu thành công. Bạn có thể đăng nhập bằng email và mật khẩu.' };
+    }
+
+    if (passwordResetRequired) {
+      if (!this.passwordResetService.hasAuthenticatedReset(userId)) {
+        throw new BadRequestException('Phiên đặt lại mật khẩu không còn hợp lệ. Vui lòng yêu cầu mật khẩu tạm thời mới.');
+      }
+      if (await this.passwordResetService.matchesAuthenticatedPassword(userId, dto.newPassword)
+        || await bcrypt.compare(dto.newPassword, user.passwordHash)) {
+        throw new BadRequestException('Mật khẩu mới phải khác mật khẩu hiện tại và mật khẩu tạm thời.');
+      }
+      const hash = await bcrypt.hash(dto.newPassword, 10);
+      const updated = await this.userRepository.changePassword(userId, user.passwordHash, hash);
+      if (!updated) throw new BadRequestException('Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.');
+      this.passwordResetService.clearReset(userId);
+      return { message: 'Đổi mật khẩu thành công.' };
     }
 
     if (!dto.currentPassword) throw new BadRequestException('Vui lòng nhập mật khẩu hiện tại.');
@@ -74,7 +90,11 @@ export class UserService {
   private validatePreferenceUser(userId: number) {
     if (!Number.isSafeInteger(userId) || userId <= 0) throw new BadRequestException('Người dùng không hợp lệ.');
   }
-  constructor(private readonly userRepository: UserRepository, private readonly storageService: SupabaseStorageService) { }
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly storageService: SupabaseStorageService,
+    private readonly passwordResetService: PasswordResetService,
+  ) { }
 
   async getUserProfile(id: number): Promise<UserResponseDto> {
     const user = await this.userRepository.findById(id);

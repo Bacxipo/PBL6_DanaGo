@@ -7,6 +7,13 @@ export function changeMyPassword(body: { currentPassword?: string; newPassword: 
     return apiRequest<{ message: string }>('/identity/users/me/password', { method: 'PATCH', body, token });
 }
 
+export function requestPasswordReset(email: string) {
+    return apiRequest<{ message: string }>('/identity/auth/forgot-password', {
+        method: 'POST',
+        body: { email },
+    });
+}
+
 export function getFeedCategories(): Promise<FeedCategory[]> {
     return apiRequest<FeedCategory[]>('/destinations/categories');
 }

@@ -4,7 +4,7 @@ import AvatarEditor from '@/components/comon/account/AvatarEditor';
 import ChangePasswordForm from '@/components/comon/account/ChangePasswordForm';
 import { getMyProfile, getFeedCategories, updateMyProfile } from '@/lib/feed-api';
 import { getMyPreferences } from '@/lib/preference-api';
-export default function SettingInfo() {
+export default function SettingInfo({ mustChangePassword = false, onPasswordChanged }) {
     const [form, setForm] = useState({
         fullName: '',
         phoneNumber: '',
@@ -163,6 +163,8 @@ export default function SettingInfo() {
                 key={profile?.id || 'signed-out'}
                 profile={profile}
                 loading={loading}
+                mustChangePassword={mustChangePassword}
+                onPasswordChanged={onPasswordChanged}
                 onPasswordSet={() => setProfile((previous) => (previous ? { ...previous, hasPassword: true } : previous))}
             />
         </div>

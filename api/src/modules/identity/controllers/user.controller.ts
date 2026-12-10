@@ -49,8 +49,11 @@ export class UserController {
 
   @Patch('me/password')
   @UseGuards(JwtAuthGuard)
-  changeMyPassword(@CurrentUser('sub') userId: number, @Body() dto: ChangePasswordDto) {
-    return this.userService.changePassword(userId, dto);
+  changeMyPassword(
+    @CurrentUser() user: { sub: number; passwordResetRequired?: boolean },
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.userService.changePassword(user.sub, dto, user.passwordResetRequired === true);
   }
 
   @Patch('me/avatar')
