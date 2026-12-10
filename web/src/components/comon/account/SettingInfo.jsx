@@ -159,7 +159,12 @@ export default function SettingInfo() {
             </form>
 
             <hr className="my-8 border-gray-100" />
-            <ChangePasswordForm key={profile?.id || 'signed-out'} profile={profile} loading={loading} />
+            <ChangePasswordForm
+                key={profile?.id || 'signed-out'}
+                profile={profile}
+                loading={loading}
+                onPasswordSet={() => setProfile((previous) => (previous ? { ...previous, hasPassword: true } : previous))}
+            />
         </div>
     );
 }

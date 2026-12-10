@@ -3,7 +3,7 @@ export interface FeedCategory {
     name: string;
 }
 
-export function changeMyPassword(body: { currentPassword: string; newPassword: string; confirmPassword: string }, token: string) {
+export function changeMyPassword(body: { currentPassword?: string; newPassword: string; confirmPassword: string }, token: string) {
     return apiRequest<{ message: string }>('/identity/users/me/password', { method: 'PATCH', body, token });
 }
 
@@ -208,6 +208,7 @@ export interface UserProfile {
     bio?: string | null;
     avatarUrl?: string | null;
     authProvider: 'google' | 'password';
+    hasPassword?: boolean;
     followersCount?: number;
     followingCount?: number;
 }

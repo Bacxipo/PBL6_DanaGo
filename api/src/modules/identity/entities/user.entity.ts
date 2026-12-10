@@ -5,6 +5,7 @@ export class UserEntity {
   fullName: string;
   email: string;
   passwordHash: string;
+  hasPassword: boolean;
   avatarUrl?: string;
   bio?: string;
   role: 'ADMIN' | 'STAFF' | 'USER';

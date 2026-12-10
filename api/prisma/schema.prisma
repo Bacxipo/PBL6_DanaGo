@@ -63,6 +63,7 @@ model User {
   fullName     String     @map("full_name") @db.VarChar(100)
   email        String     @unique @db.VarChar(150)
   supabaseId   String?    @unique @map("supabase_id") @db.Uuid
+  hasPassword  Boolean    @default(true) @map("has_password")
   passwordHash String     @map("password_hash") @db.VarChar(255)
   avatarUrl    String?    @map("avatar_url") @db.VarChar(255)
   bio          String?    @db.Text

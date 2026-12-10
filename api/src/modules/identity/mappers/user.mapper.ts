@@ -10,6 +10,7 @@ export class UserMapper {
       email: entity.email,
       avatarUrl: entity.avatarUrl,
       authProvider: entity.supabaseId ? 'google' : 'password',
+      hasPassword: entity.hasPassword,
       bio: entity.bio,
       role: entity.role,
       status: entity.status,

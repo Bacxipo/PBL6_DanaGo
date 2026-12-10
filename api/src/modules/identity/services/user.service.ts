@@ -39,9 +39,17 @@ export class UserService {
     const user = await this.userRepository.findById(userId);
     if (!user) throw new UserNotFoundException(userId);
     if (user.status !== 'ACTIVE') throw new ForbiddenException('Tài khoản chưa hoạt động hoặc đã bị khóa.');
-    if (user.supabaseId) throw new BadRequestException('Tài khoản Google cần đổi mật khẩu trong tài khoản Google.');
     if (dto.newPassword !== dto.confirmPassword) throw new BadRequestException('Xác nhận mật khẩu mới không khớp.');
     if (Buffer.byteLength(dto.newPassword, 'utf8') > 72) throw new BadRequestException('Mật khẩu mới vượt quá giới hạn 72 byte.');
+
+    if (!user.hasPassword) {
+      const hash = await bcrypt.hash(dto.newPassword, 10);
+      const created = await this.userRepository.setInitialPassword(userId, hash);
+      if (!created) throw new BadRequestException('Không thể thiết lập mật khẩu. Vui lòng thử lại.');
+      return { message: 'Thiết lập mật khẩu thành công. Bạn có thể đăng nhập bằng email và mật khẩu.' };
+    }
+
+    if (!dto.currentPassword) throw new BadRequestException('Vui lòng nhập mật khẩu hiện tại.');
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) throw new BadRequestException('Mật khẩu hiện tại không đúng.');
     if (await bcrypt.compare(dto.newPassword, user.passwordHash)) throw new BadRequestException('Mật khẩu mới phải khác mật khẩu hiện tại.');
     const hash = await bcrypt.hash(dto.newPassword, 10);
@@ -82,18 +90,21 @@ export class UserService {
   }
 
   async createUser(dto: CreateUserDto): Promise<UserResponseDto> {
-    if (await this.userRepository.findByEmail(dto.email)) {
-      throw new UserAlreadyExistsException('Email', dto.email);
+    const email = dto.email.trim().toLowerCase();
+    const username = dto.username.trim();
+    if (await this.userRepository.findByEmail(email)) {
+      throw new UserAlreadyExistsException('Email', email);
     }
-    if (await this.userRepository.findByUsername(dto.username)) {
-      throw new UserAlreadyExistsException('Tên đăng nhập', dto.username);
+    if (await this.userRepository.findByUsername(username)) {
+      throw new UserAlreadyExistsException('Tên đăng nhập', username);
     }
 
     const created = await this.userRepository.create({
-      username: dto.username,
-      fullName: dto.fullName,
-      email: dto.email,
+      username,
+      fullName: dto.fullName.trim(),
+      email,
       passwordHash: await bcrypt.hash(dto.password, 10),
+      hasPassword: true,
       role: dto.role,
       status: 'ACTIVE',
     });
