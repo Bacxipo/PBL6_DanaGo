@@ -1,11 +1,35 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, Sparkles, MapPin, Compass } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Calendar, Sparkles, Compass } from 'lucide-react';
 import ItineraryDetail from '@/components/comon/itinerary/ItineraryDetail';
 
 export default function ItineraryPage() {
+    const router = useRouter();
+    const [authorized, setAuthorized] = useState(false);
+
+    useEffect(() => {
+        const checkAuth = () => {
+            const token = sessionStorage.getItem('accessToken');
+            if (!token) {
+                setAuthorized(false);
+                router.replace('/login');
+                return;
+            }
+            setAuthorized(true);
+        };
+
+        checkAuth();
+        window.addEventListener('auth-changed', checkAuth);
+        return () => window.removeEventListener('auth-changed', checkAuth);
+    }, [router]);
+
+    if (!authorized) {
+        return null;
+    }
+
     return (
         <div className="dana-content-page w-full min-h-screen bg-slate-50/60 pb-16">
             {/* Hero Header */}

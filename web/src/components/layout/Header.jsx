@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import { getMyProfile } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Bell, Menu, X } from 'lucide-react';
 import { getMyNotifications } from '@/lib/notification-api';
@@ -80,7 +81,7 @@ export default function Header() {
                     href="/"
                     className="flex shrink-0 items-center gap-2.5 text-2xl font-extrabold tracking-tight text-[#006971]"
                 >
-                    <img src="/danago_logo_mark.svg" alt="DanaGo" className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
+                    <Image src="/danago_logo_mark.svg" alt="DanaGo" width={36} height={36} unoptimized className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
                     <span><span className="text-[#006971]">Dana</span><span className="text-[#ed9b50]">Go</span></span>
                 </Link>
                 <nav

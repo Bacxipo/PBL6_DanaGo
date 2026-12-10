@@ -5,7 +5,8 @@ import CreatePostBox from '@/components/comon/community/CreatePostBox';
 import CreatePostModal from '@/components/comon/community/CreatePostModal';
 import CommunityFeed from '@/components/comon/community/CommunityFeed';
 
-import { getFeedPosts, getMyProfile } from '@/lib/feed-api';
+import { getFeedPosts } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { mapFeedPost, updatePostInList } from '@/lib/feed-utils';
 
 export default function Community() {

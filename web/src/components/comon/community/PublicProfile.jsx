@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { UserCheck, UserPlus } from 'lucide-react';
-import { getFollowStats, getMyProfile, getPublicProfile, getUserFeedPosts, toggleFollow } from '@/lib/feed-api';
+import { getUserFeedPosts } from '@/lib/feed-api';
+import { getFollowStats, getMyProfile, getPublicProfile, toggleFollow } from '@/lib/identity-api';
 import { mapFeedPost } from '@/lib/feed-utils';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 import StandardPostCard from './StandardPostCard';

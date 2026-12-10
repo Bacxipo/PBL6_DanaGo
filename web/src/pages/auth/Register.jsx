@@ -5,7 +5,7 @@ import { User, AtSign, Mail, Lock } from 'lucide-react';
 import imgRegister from '@/assets/images/register.jpg';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { apiRequest } from '@/lib/feed-api';
+import { register } from '@/lib/identity-api';
 import { startGoogleLogin } from '@/lib/google-auth';
 
 export default function Register() {
@@ -37,14 +37,11 @@ export default function Register() {
     setIsSubmitting(true);
 
     try {
-      const result = await apiRequest('/identity/auth/register', {
-        method: 'POST',
-        body: {
-          username: username.trim(),
-          fullName: fullName.trim(),
-          email: email.trim(),
-          password,
-        },
+      const result = await register({
+        username: username.trim(),
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
       });
 
       sessionStorage.setItem('accessToken', result.accessToken);

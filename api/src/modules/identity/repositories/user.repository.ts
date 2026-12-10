@@ -21,8 +21,16 @@ export class UserRepository {
 
   async changePassword(id: number, previousHash: string, passwordHash: string): Promise<boolean> {
     const result = await this.prisma.user.updateMany({
-      where: { id, passwordHash: previousHash, supabaseId: null, status: 'ACTIVE' },
+      where: { id, passwordHash: previousHash, hasPassword: true, status: 'ACTIVE' },
       data: { passwordHash },
+    });
+    return result.count === 1;
+  }
+
+  async setInitialPassword(id: number, passwordHash: string): Promise<boolean> {
+    const result = await this.prisma.user.updateMany({
+      where: { id, hasPassword: false, status: 'ACTIVE' },
+      data: { passwordHash, hasPassword: true },
     });
     return result.count === 1;
   }
@@ -61,7 +69,9 @@ export class UserRepository {
   }
 
   async findByEmail(email: string): Promise<UserEntity | null> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: email.trim(), mode: 'insensitive' } },
+    });
     if (!user) return null;
     return this.mapToEntity(user);
   }
@@ -73,9 +83,13 @@ export class UserRepository {
   }
 
   async findByEmailOrUsername(emailOrUsername: string): Promise<UserEntity | null> {
+    const trimmed = emailOrUsername.trim();
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ email: emailOrUsername }, { username: emailOrUsername }],
+        OR: [
+          { email: { equals: trimmed, mode: 'insensitive' } },
+          { username: trimmed },
+        ],
       },
     });
     if (!user) return null;
@@ -86,6 +100,7 @@ export class UserRepository {
     const created = await this.prisma.user.create({
       data: {
         supabaseId: data.supabaseId,
+        hasPassword: data.hasPassword ?? true,
         username: data.username!,
         fullName: data.fullName!,
         email: data.email!,
@@ -132,6 +147,7 @@ export class UserRepository {
     return {
       id: row.id,
       supabaseId: row.supabaseId,
+      hasPassword: row.hasPassword,
       username: row.username,
       fullName: row.fullName,
       email: row.email,

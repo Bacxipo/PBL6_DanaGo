@@ -1,18 +1,14 @@
+import { apiRequest } from './api-client';
+
 export interface FeedCategory {
     id: number;
     name: string;
-}
-
-export function changeMyPassword(body: { currentPassword: string; newPassword: string; confirmPassword: string }, token: string) {
-    return apiRequest<{ message: string }>('/identity/users/me/password', { method: 'PATCH', body, token });
 }
 
 export function getFeedCategories(): Promise<FeedCategory[]> {
     return apiRequest<FeedCategory[]>('/destinations/categories');
 }
 
-const API_URL =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 export type FeedPostType =
     | 'NORMAL'
     | 'QUESTION'
@@ -90,50 +86,6 @@ export interface CreateFeedPostInput {
     proposal?: DestinationProposalInput;
 }
 
-interface ApiRequestOptions {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-    body?: object | FormData;
-    token?: string | null;
-}
-
-export async function apiRequest<T>(
-    endpoint: string,
-    { method = 'GET', body, token }: ApiRequestOptions = {},
-): Promise<T> {
-    const isFormData =
-        typeof FormData !== 'undefined' && body instanceof FormData;
-
-    const response = await fetch(`${API_URL}${endpoint}`, {
-        method,
-        headers: {
-            ...(body !== undefined && !isFormData
-                ? { 'Content-Type': 'application/json' }
-                : {}),
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body:
-            body === undefined
-                ? undefined
-                : isFormData
-                    ? (body as FormData)
-                    : JSON.stringify(body),
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-        const message = data?.message;
-
-        throw new Error(
-            Array.isArray(message)
-                ? message.join(', ')
-                : message || `Yêu cầu thất bại (${response.status})`,
-        );
-    }
-
-    return data as T;
-}
-
 export function createFeedPost(
     body: Omit<CreateFeedPostInput, 'images'>,
     files: File[],
@@ -170,59 +122,6 @@ export function getMyFeedPosts(token: string): Promise<FeedPost[]> {
 
 export function getUserFeedPosts(userId: number, token?: string | null): Promise<FeedPost[]> {
     return apiRequest<FeedPost[]>(`/feed/users/${userId}/posts`, { token });
-}
-
-export function getPublicProfile(userId: number) {
-    return apiRequest<{
-        id: number;
-        username: string;
-        fullName: string | null;
-        avatarUrl?: string | null;
-        authProvider: 'google' | 'password';
-        bio?: string | null;
-        followersCount?: number;
-        followingCount?: number;
-    }>(`/identity/users/${userId}/public`);
-}
-
-export function getFollowStats(userId: number, token: string) {
-    return apiRequest<{ followersCount: number; followingCount: number; isFollowing: boolean }>(
-        `/identity/users/${userId}/follow-stats`,
-        { token },
-    );
-}
-
-export function toggleFollow(userId: number, token: string) {
-    return apiRequest<{ isFollowing: boolean; followersCount: number }>(
-        `/identity/users/${userId}/follow`,
-        { method: 'POST', token },
-    );
-}
-
-export interface UserProfile {
-    id: number;
-    username: string;
-    fullName: string | null;
-    email: string;
-    phoneNumber?: string | null;
-    bio?: string | null;
-    avatarUrl?: string | null;
-    authProvider: 'google' | 'password';
-    followersCount?: number;
-    followingCount?: number;
-}
-
-export function updateMyAvatar(file: File, token: string) {
-    const body = new FormData();
-    body.append('file', file);
-    return apiRequest<UserProfile>('/identity/users/me/avatar', { method: 'PATCH', body, token });
-}
-
-export function getMyProfile(token: string) {
-    return apiRequest<UserProfile>(
-        '/identity/users/me',
-        { token },
-    );
 }
 
 export function moderateFeedPost(
@@ -301,20 +200,4 @@ export function updateFeedPost(
         body: { content },
         token,
     });
-}
-export async function updateMyProfile(
-    body: {
-        fullName: string;
-        phoneNumber: string;
-        bio: string;
-        categoryIds?: number[];
-    },
-    token: string,
-) {
-    return apiRequest<UserProfile>('/identity/users/me', {
-        method: 'PATCH',
-        body,
-        token,
-    });
-
 }

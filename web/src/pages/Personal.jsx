@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { User, Calendar, Map, Settings, LogOut, Star } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import SettingInfo from '../components/comon/account/SettingInfo';
 import FavoritePlace from '../components/comon/place/FavoritePlace';
 import PersonalPage from '../components/comon/account/PersonalPage';
@@ -11,7 +11,24 @@ import MyReviews from '../components/comon/review/MyReviews';
 
 export default function Personal() {
     const router = useRouter();
-    const [activeButton, setActiveButton] = useState('personalpage');
+    const searchParams = useSearchParams();
+    const [activeButton, setActiveButton] = useState(() => (
+        searchParams.get('tab') === 'accountSettings' ? 'accountSettings' : 'personalpage'
+    ));
+    const [mustChangePassword, setMustChangePassword] = useState(false);
+
+    useEffect(() => {
+        if (sessionStorage.getItem('passwordResetRequired') === 'true') {
+            setMustChangePassword(true);
+            setActiveButton('accountSettings');
+        }
+    }, []);
+
+    function handlePasswordChanged() {
+        sessionStorage.removeItem('passwordResetRequired');
+        setMustChangePassword(false);
+        router.replace('/personal?tab=accountSettings');
+    }
 
     const getButtonClass = (key) => {
         const isActive = activeButton === key;
@@ -23,6 +40,7 @@ export default function Personal() {
 
     const handleLogout = () => {
         sessionStorage.removeItem('accessToken');
+        sessionStorage.removeItem('passwordResetRequired');
         window.dispatchEvent(new Event('auth-changed'));
         router.replace('/login');
     };
@@ -85,7 +103,12 @@ export default function Personal() {
                 {activeButton === 'itinerary' && <ItineraryDetail />}
                 {activeButton === 'favoritePlaces' && <FavoritePlace />}
                 {activeButton === 'myReviews' && <MyReviews />}
-                {activeButton === 'accountSettings' && <SettingInfo />}
+                {activeButton === 'accountSettings' && (
+                    <SettingInfo
+                        mustChangePassword={mustChangePassword}
+                        onPasswordChanged={handlePasswordChanged}
+                    />
+                )}
             </div>
         </section>
     );

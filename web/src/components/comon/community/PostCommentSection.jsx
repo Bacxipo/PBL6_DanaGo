@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   getFeedComments,
   createFeedComment,
@@ -8,7 +9,7 @@ import {
   deleteFeedComment,
 } from '@/lib/feed-api';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import { getMyProfile } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { useRouter } from 'next/navigation';
 
 function mapComment(comment) {
@@ -205,52 +206,68 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
       )}
       {/* 1. Danh sách bình luận (Giới hạn độ cao max-h-60 có thanh cuộn) */}
       <div className="max-h-60 overflow-y-auto space-y-3 pr-1.5 scrollbar-thin">
-        {comments.map((cmt) => (
-          <div key={cmt.id} className="flex items-start gap-2.5">
-            {/* Avatar người bình luận */}
-            <div className="w-8 h-8 rounded-full overflow-hidden border border-gray-200 shrink-0 mt-0.5">
-              <UserAvatar user={cmt.user} size={32} />
-            </div>
+        {comments.map((cmt) => {
+          const profileHref = Number.isSafeInteger(cmt.userId) && cmt.userId > 0
+            ? `/personal/${cmt.userId}`
+            : null;
 
-            {/* Khung nội dung bình luận */}
-            <div className="flex-1 bg-gray-50/80 hover:bg-gray-50 p-2.5 rounded-2xl border border-gray-100 transition">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-gray-900 text-xs">
-                  {cmt.user.name}
-                </span>
-                {profile?.id === cmt.userId && (
-                  <div className="flex items-center gap-2 text-[10px]">
-                    <button type="button" onClick={() => startEditing(cmt)} className="text-[#006971] hover:underline">Sửa</button>
-                    <button type="button" onClick={() => removeComment(cmt.id)} disabled={isMutatingComment} className="text-red-600 hover:underline disabled:opacity-50">Xóa</button>
-                  </div>
+          return (
+            <div key={cmt.id} className="flex items-start gap-2.5">
+              {/* Avatar người bình luận */}
+              <div className="w-8 h-8 rounded-full overflow-hidden border border-gray-200 shrink-0 mt-0.5">
+                {profileHref ? (
+                  <Link href={profileHref} aria-label={`Xem trang cá nhân của ${cmt.user.name}`}>
+                    <UserAvatar user={cmt.user} size={32} />
+                  </Link>
+                ) : (
+                  <UserAvatar user={cmt.user} size={32} />
                 )}
               </div>
-              {editingCommentId === cmt.id ? (
-                <form onSubmit={(event) => saveEdit(event, cmt.id)} className="mt-2 space-y-2">
-                  <input
-                    type="text"
-                    value={editingText}
-                    onChange={(event) => setEditingText(event.target.value)}
-                    disabled={isMutatingComment}
-                    autoFocus
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#006971]"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button type="button" onClick={cancelEditing} disabled={isMutatingComment} className="text-xs text-gray-500">Hủy</button>
-                    <button type="submit" disabled={!editingText.trim() || isMutatingComment} className="rounded-full bg-[#006971] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">Lưu</button>
-                  </div>
-                </form>
-              ) : (
-                <p className="text-gray-700 text-xs leading-relaxed mt-1 font-normal">
-                  {cmt.text}
-                </p>
-              )}
-              <span className="mt-1 block text-[10px] text-gray-400 font-normal">
-                {cmt.timeAgo || '1 ngày'}
-              </span>
+
+              {/* Khung nội dung bình luận */}
+              <div className="flex-1 bg-gray-50/80 hover:bg-gray-50 p-2.5 rounded-2xl border border-gray-100 transition">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-gray-900 text-xs">
+                    {profileHref ? (
+                      <Link href={profileHref} className="hover:text-[#006971] hover:underline">
+                        {cmt.user.name}
+                      </Link>
+                    ) : cmt.user.name}
+                  </span>
+                  {profile?.id === cmt.userId && (
+                    <div className="flex items-center gap-2 text-[10px]">
+                      <button type="button" onClick={() => startEditing(cmt)} className="text-[#006971] hover:underline">Sửa</button>
+                      <button type="button" onClick={() => removeComment(cmt.id)} disabled={isMutatingComment} className="text-red-600 hover:underline disabled:opacity-50">Xóa</button>
+                    </div>
+                  )}
+                </div>
+                {editingCommentId === cmt.id ? (
+                  <form onSubmit={(event) => saveEdit(event, cmt.id)} className="mt-2 space-y-2">
+                    <input
+                      type="text"
+                      value={editingText}
+                      onChange={(event) => setEditingText(event.target.value)}
+                      disabled={isMutatingComment}
+                      autoFocus
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#006971]"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={cancelEditing} disabled={isMutatingComment} className="text-xs text-gray-500">Hủy</button>
+                      <button type="submit" disabled={!editingText.trim() || isMutatingComment} className="rounded-full bg-[#006971] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">Lưu</button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="text-gray-700 text-xs leading-relaxed mt-1 font-normal">
+                    {cmt.text}
+                  </p>
+                )}
+                <span className="mt-1 block text-[10px] text-gray-400 font-normal">
+                  {cmt.timeAgo || '1 ngày'}
+                </span>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {!loading && !loadError && comments.length === 0 && (
           <p className="text-center text-sm text-gray-400">

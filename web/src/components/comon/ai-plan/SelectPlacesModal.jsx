@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { X, Search, Check, MapPin, Star, Plus } from 'lucide-react';
 import { getRawDestinations } from '@/lib/destination-api';
 
@@ -141,9 +142,12 @@ export default function SelectPlacesModal({
                                                 : 'border-gray-200 hover:border-gray-300 bg-white'
                                         }`}
                                     >
-                                        <img
+                                        <Image
                                             src={imgUrl}
                                             alt={place.name}
+                                            width={64}
+                                            height={64}
+                                            unoptimized
                                             className="w-16 h-16 rounded-lg object-cover shrink-0 bg-gray-100"
                                         />
                                         <div className="flex-1 min-w-0 space-y-1">

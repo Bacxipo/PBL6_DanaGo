@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Hotel, ListFilter, Map as MapIcon, Plus, Users, X, Coins } from 'lucide-react';
 import { Sparkles, MapPin, Compass, Check, AlertCircle, Loader2, Utensils, ChevronDown, } from 'lucide-react';
 
@@ -54,6 +55,7 @@ const LODGING_PRICE_TIERS = [
 ];
 
 export default function AiPlanPage() {
+    const router = useRouter();
     // 1. FORM STATES (Theo giao diện người dùng yêu cầu)
     const [destination, setDestination] = useState('Đà Nẵng');
 
@@ -171,6 +173,11 @@ export default function AiPlanPage() {
     // Gọi AI Service lập lịch trình
     const handleGeneratePlan = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        const token = sessionStorage.getItem('accessToken');
+        if (!token) {
+            router.push('/login');
+            return;
+        }
         setLoadingPlan(true);
         setError(null);
 

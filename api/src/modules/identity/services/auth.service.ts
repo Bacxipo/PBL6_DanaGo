@@ -12,6 +12,7 @@ import { UserAlreadyExistsException } from '../exceptions/user-already-exists.ex
 import { InvalidCredentialsException } from '../exceptions/invalid-credentials.exception';
 import { LinkGoogleDto } from '../dto/google-login.dto';
 import { HttpException, HttpStatus } from '@nestjs/common';
+import { PasswordResetService } from './password-reset.service';
 
 @Injectable()
 export class AuthService {
@@ -19,26 +20,33 @@ export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly jwtService: JwtService,
+    private readonly passwordResetService: PasswordResetService,
   ) { }
 
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
-    const existingEmail = await this.userRepository.findByEmail(dto.email);
+    const email = dto.email.trim().toLowerCase();
+    const username = dto.username.trim();
+    const existingEmail = await this.userRepository.findByEmail(email);
     if (existingEmail) {
-      throw new UserAlreadyExistsException('Email', dto.email);
+      if (!existingEmail.hasPassword) {
+        throw new ConflictException('Email này đã được tạo bằng Google. Vui lòng đăng nhập bằng Google.');
+      }
+      throw new UserAlreadyExistsException('Email', email);
     }
 
-    const existingUsername = await this.userRepository.findByUsername(dto.username);
+    const existingUsername = await this.userRepository.findByUsername(username);
     if (existingUsername) {
-      throw new UserAlreadyExistsException('Tên đăng nhập', dto.username);
+      throw new UserAlreadyExistsException('Tên đăng nhập', username);
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
     const newUser = await this.userRepository.create({
-      username: dto.username,
-      fullName: dto.fullName,
-      email: dto.email,
+      username,
+      fullName: dto.fullName.trim(),
+      email,
       passwordHash,
+      hasPassword: true,
       avatarUrl: dto.avatarUrl,
       bio: dto.bio,
       role: 'USER',
@@ -59,21 +67,35 @@ export class AuthService {
       throw new InvalidCredentialsException();
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new InvalidCredentialsException();
+    if (!user.hasPassword) {
+      throw new UnauthorizedException('Tài khoản này sử dụng đăng nhập bằng Google. Vui lòng chọn "Đăng nhập bằng Google".');
     }
 
     if (user.status === 'LOCKED') {
       throw new ForbiddenException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
     }
 
-    const accessToken = this.generateToken(user.id, user.username, user.role);
+    const hasPendingReset = this.passwordResetService.hasPendingCredential(user.id);
+    const isResetPasswordLogin = hasPendingReset
+      && await this.passwordResetService.authenticateTemporaryPassword(user.id, dto.password);
+    if (hasPendingReset && !isResetPasswordLogin) {
+      throw new InvalidCredentialsException();
+    }
+    if (!hasPendingReset && !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new InvalidCredentialsException();
+    }
+
+    const accessToken = this.generateToken(user.id, user.username, user.role, isResetPasswordLogin);
 
     return {
       accessToken,
       user: UserMapper.toResponseDto(user),
+      passwordResetRequired: isResetPasswordLogin,
     };
+  }
+
+  requestPasswordReset(email: string) {
+    return this.passwordResetService.requestReset(email);
   }
 
   async loginWithGoogleIdToken(idToken: string): Promise<AuthResponseDto> {
@@ -126,7 +148,7 @@ export class AuthService {
     attempt.count++;
     this.linkAttempts.set(identity.id, attempt);
     const user = await this.userRepository.findByEmail(identity.email!);
-    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+    if (!user || !user.hasPassword || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('Mật khẩu DanaGo không đúng.');
     }
     if (user.status !== 'ACTIVE') throw new ForbiddenException('Tài khoản chưa hoạt động hoặc đã bị khóa.');
@@ -150,7 +172,8 @@ export class AuthService {
     }
     let user = await this.userRepository.findBySupabaseId(identity.id);
     if (!user) {
-      const existingUser = await this.userRepository.findByEmail(identity.email);
+      const email = identity.email.trim().toLowerCase();
+      const existingUser = await this.userRepository.findByEmail(email);
 
       if (existingUser) {
         throw new ConflictException({
@@ -161,10 +184,11 @@ export class AuthService {
       try {
         user = await this.userRepository.create({
           supabaseId: identity.id,
+          hasPassword: false,
           username: `gg_${identity.id.replace(/-/g, '')}`,
-          email: identity.email,
-          fullName: String(identity.user_metadata.full_name || identity.email.split('@')[0]).slice(0, 100),
-          // Google-only users have an unguessable password; password login cannot be used.
+          email,
+          fullName: String(identity.user_metadata.full_name || email.split('@')[0]).slice(0, 100),
+          // Google-only users start without a local password; password login cannot be used until they set one.
           passwordHash: await bcrypt.hash(randomBytes(48).toString('hex'), 10),
           role: 'USER', status: 'ACTIVE',
         });
@@ -182,8 +206,13 @@ export class AuthService {
     return { accessToken: this.generateToken(user.id, user.username, user.role), user: UserMapper.toResponseDto(user) };
   }
 
-  private generateToken(userId: number, username: string, role: string): string {
-    const payload = { sub: userId, username, role };
+  private generateToken(
+    userId: number,
+    username: string,
+    role: string,
+    passwordResetRequired = false,
+  ): string {
+    const payload = { sub: userId, username, role, passwordResetRequired };
     return this.jwtService.sign(payload);
   }
 }

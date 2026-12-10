@@ -1,5 +1,6 @@
 export class UserResponseDto {
   authProvider: 'google' | 'password';
+  hasPassword: boolean;
   id: number;
   username: string;
   fullName: string;
