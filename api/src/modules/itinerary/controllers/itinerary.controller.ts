@@ -29,8 +29,8 @@ export class ItineraryController {
   }
 
   @Get('checklists/all')
-  async getAllChecklists() {
-    return this.itineraryService.getAllChecklists();
+  async getAllChecklists(@CurrentUser() user: { sub: number; role: string }) {
+    return this.itineraryService.getAllChecklists(user);
   }
 
   @Get(':id')
@@ -58,33 +58,44 @@ export class ItineraryController {
   }
 
   @Get(':itineraryId/checklists')
-  async getChecklistsByItinerary(@Param('itineraryId', ParseIntPipe) itineraryId: number) {
-    return this.itineraryService.getChecklistsByItinerary(itineraryId);
+  async getChecklistsByItinerary(
+    @Param('itineraryId', ParseIntPipe) itineraryId: number,
+    @CurrentUser() user: { sub: number; role: string },
+  ) {
+    return this.itineraryService.getChecklistsByItinerary(itineraryId, user);
   }
 
   @Get('items/:itemId/checklists')
-  async getChecklistsByItem(@Param('itemId', ParseIntPipe) itemId: number) {
-    return this.itineraryService.getChecklistsByItem(itemId);
+  async getChecklistsByItem(
+    @Param('itemId', ParseIntPipe) itemId: number,
+    @CurrentUser() user: { sub: number; role: string },
+  ) {
+    return this.itineraryService.getChecklistsByItem(itemId, user);
   }
 
   @Post('items/:itemId/checklists')
   async createChecklistItem(
     @Param('itemId', ParseIntPipe) itemId: number,
     @Body() dto: CreateChecklistDto,
+    @CurrentUser() user: { sub: number; role: string },
   ) {
-    return this.itineraryService.createChecklistItem(itemId, dto);
+    return this.itineraryService.createChecklistItem(itemId, dto, user);
   }
 
   @Patch('checklists/:id')
   async updateChecklistItem(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateChecklistDto,
+    @CurrentUser() user: { sub: number; role: string },
   ) {
-    return this.itineraryService.updateChecklistItem(id, dto);
+    return this.itineraryService.updateChecklistItem(id, dto, user);
   }
 
   @Delete('checklists/:id')
-  async deleteChecklistItem(@Param('id', ParseIntPipe) id: number) {
-    return this.itineraryService.deleteChecklistItem(id);
+  async deleteChecklistItem(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { sub: number; role: string },
+  ) {
+    return this.itineraryService.deleteChecklistItem(id, user);
   }
 }

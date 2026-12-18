@@ -12,11 +12,14 @@ import { NotificationResponseDto } from '../dto/notification-response.dto';
 import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 
+type Requester = { sub: number; role?: string };
+
+// Mọi API thông báo đều yêu cầu đăng nhập và chỉ thao tác trên thông báo của chính mình
+@UseGuards(JwtAuthGuard)
 @Controller('notifications')
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Get('me')
   async getMyNotifications(
     @CurrentUser('sub') userId: number,
@@ -27,30 +30,39 @@ export class NotificationController {
   @Get('user/:userId')
   async getUserNotifications(
     @Param('userId', ParseIntPipe) userId: number,
+    @CurrentUser() user: Requester,
   ): Promise<NotificationResponseDto[]> {
+    this.notificationService.assertSelfOrAdmin(userId, user);
     return this.notificationService.getUserNotifications(userId);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Patch('read-all')
   async markAllAsRead(@CurrentUser('sub') userId: number) {
     return this.notificationService.markAllAsRead(userId);
   }
 
   @Patch('user/:userId/read-all')
-  async markAllAsReadByUser(@Param('userId', ParseIntPipe) userId: number) {
+  async markAllAsReadByUser(
+    @Param('userId', ParseIntPipe) userId: number,
+    @CurrentUser() user: Requester,
+  ) {
+    this.notificationService.assertSelfOrAdmin(userId, user);
     return this.notificationService.markAllAsRead(userId);
   }
 
   @Patch(':id/read')
   async markAsRead(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: Requester,
   ): Promise<NotificationResponseDto> {
-    return this.notificationService.markAsRead(id);
+    return this.notificationService.markAsRead(id, user);
   }
 
   @Delete(':id')
-  async deleteNotification(@Param('id', ParseIntPipe) id: number) {
-    return this.notificationService.deleteNotification(id);
+  async deleteNotification(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: Requester,
+  ) {
+    return this.notificationService.deleteNotification(id, user);
   }
 }

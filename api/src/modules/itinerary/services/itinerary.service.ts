@@ -28,19 +28,25 @@ export class ItineraryService {
     return itinerary;
   }
 
-  async getAllChecklists() {
-    return this.itineraryRepository.getAllChecklists();
+  // USER chỉ thấy checklist trong lịch trình của mình; ADMIN/STAFF thấy tất cả
+  async getAllChecklists(user: Requester) {
+    return this.itineraryRepository.getAllChecklists(
+      canManageAll(user) ? undefined : Number(user.sub),
+    );
   }
 
-  async getChecklistsByItinerary(itineraryId: number) {
+  async getChecklistsByItinerary(itineraryId: number, user: Requester) {
+    await this.getItineraryById(itineraryId, user);
     return this.itineraryRepository.findChecklistsByItinerary(itineraryId);
   }
 
-  async getChecklistsByItem(itemId: number) {
+  async getChecklistsByItem(itemId: number, user: Requester) {
+    await this.assertItemOwner(itemId, user);
     return this.itineraryRepository.findChecklistsByItem(itemId);
   }
 
-  async createChecklistItem(itemId: number, dto: CreateChecklistDto) {
+  async createChecklistItem(itemId: number, dto: CreateChecklistDto, user: Requester) {
+    await this.assertItemOwner(itemId, user);
     return this.itineraryRepository.createChecklistItem(
       itemId,
       dto.itemName,
@@ -48,12 +54,34 @@ export class ItineraryService {
     );
   }
 
-  async updateChecklistItem(id: number, dto: UpdateChecklistDto) {
+  async updateChecklistItem(id: number, dto: UpdateChecklistDto, user: Requester) {
+    await this.assertChecklistOwner(id, user);
     return this.itineraryRepository.updateChecklistItem(id, dto);
   }
 
-  async deleteChecklistItem(id: number) {
+  async deleteChecklistItem(id: number, user: Requester) {
+    await this.assertChecklistOwner(id, user);
     return this.itineraryRepository.deleteChecklistItem(id);
+  }
+
+  private async assertItemOwner(itemId: number, user: Requester) {
+    const ownerId = await this.itineraryRepository.findItemOwnerId(itemId);
+    if (ownerId === null) {
+      throw new NotFoundException(`Hoạt động #${itemId} không tồn tại`);
+    }
+    if (ownerId !== Number(user.sub) && !canManageAll(user)) {
+      throw new ForbiddenException('Bạn không có quyền sửa lịch trình này.');
+    }
+  }
+
+  private async assertChecklistOwner(id: number, user: Requester) {
+    const ownerId = await this.itineraryRepository.findChecklistOwnerId(id);
+    if (ownerId === null) {
+      throw new NotFoundException(`Mục checklist #${id} không tồn tại`);
+    }
+    if (ownerId !== Number(user.sub) && !canManageAll(user)) {
+      throw new ForbiddenException('Bạn không có quyền sửa lịch trình này.');
+    }
   }
 
   async deleteItinerary(id: number, user: Requester) {

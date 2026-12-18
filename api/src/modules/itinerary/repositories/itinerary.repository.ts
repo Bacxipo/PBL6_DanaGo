@@ -65,8 +65,10 @@ export class ItineraryRepository {
     });
   }
 
-  async getAllChecklists() {
+  // userId undefined = lấy tất cả (chỉ dành cho ADMIN/STAFF)
+  async getAllChecklists(userId?: number) {
     return this.prisma.checklistItem.findMany({
+      where: userId === undefined ? undefined : { itineraryItem: { itinerary: { userId } } },
       include: {
         itineraryItem: {
           include: {
@@ -99,6 +101,22 @@ export class ItineraryRepository {
       },
       orderBy: { id: 'asc' },
     });
+  }
+
+  async findItemOwnerId(itineraryItemId: number): Promise<number | null> {
+    const item = await this.prisma.itineraryItem.findUnique({
+      where: { id: itineraryItemId },
+      select: { itinerary: { select: { userId: true } } },
+    });
+    return item ? item.itinerary.userId : null;
+  }
+
+  async findChecklistOwnerId(checklistId: number): Promise<number | null> {
+    const checklist = await this.prisma.checklistItem.findUnique({
+      where: { id: checklistId },
+      select: { itineraryItem: { select: { itinerary: { select: { userId: true } } } } },
+    });
+    return checklist ? checklist.itineraryItem.itinerary.userId : null;
   }
 
   async findChecklistsByItem(itineraryItemId: number) {
