@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import PlaceCard from "./PlaceCard";
 import Pagination from "../ui/Pagination";
 import { getMyFavorites, addFavorite, removeFavorite } from '@/lib/favorite-api';
+import FavoriteErrorNotice from './FavoriteErrorNotice';
 
 export default function PlaceList({ places = [], placesPerPage = 9, favoriteState }) {
     const favoritesEnabled = !favoriteState;
@@ -98,6 +99,14 @@ export default function PlaceList({ places = [], placesPerPage = 9, favoriteStat
 
     return (
         <div className="w-full flex flex-col">
+            {favorites.error && (
+                <div className="mb-4">
+                    <FavoriteErrorNotice
+                        error={favorites.error}
+                        onRetry={favorites.refresh}
+                    />
+                </div>
+            )}
             {/* Khung hiển thị các thẻ địa điểm (Destination Cards Frame) */}
             <div className="w-full pb-6">
                 {currentPlaces.length > 0 ? (
