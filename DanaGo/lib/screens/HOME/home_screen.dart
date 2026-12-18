@@ -13,6 +13,7 @@ import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/services/event_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/common/danago_logo.dart';
 import 'package:smarttrip/widgets/home/category_selector.dart';
 import 'package:smarttrip/widgets/home/destination_tile.dart';
@@ -252,12 +253,11 @@ class _HomeScreenState extends State<HomeScreen> {
             fit: StackFit.expand,
             children: [
               item.imageUrl.isNotEmpty
-                  ? Image.network(
-                      item.imageUrl,
-                      cacheWidth: 900,
+                  ? AppCachedImage(
+                      imageUrl: item.imageUrl,
+                      memCacheWidth: 900,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          Container(color: AppColors.primaryDark),
+                      errorWidget: Container(color: AppColors.primaryDark),
                     )
                   : Container(color: AppColors.primaryDark),
               // Subtle top vignette

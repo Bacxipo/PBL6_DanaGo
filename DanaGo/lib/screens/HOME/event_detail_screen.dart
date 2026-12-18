@@ -5,6 +5,7 @@ import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/services/event_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventItem event;
@@ -156,10 +157,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     PageView.builder(
                       itemCount: images.length,
                       onPageChanged: (i) => setState(() => _currentImage = i),
-                      itemBuilder: (_, idx) => Image.network(
-                        images[idx],
+                      itemBuilder: (_, idx) => AppCachedImage(
+                        imageUrl: images[idx],
+                        memCacheWidth: 1080,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _placeholderBanner(),
+                        errorWidget: _placeholderBanner(),
                       ),
                     )
                   else

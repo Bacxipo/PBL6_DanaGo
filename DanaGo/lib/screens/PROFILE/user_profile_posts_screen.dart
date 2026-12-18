@@ -4,6 +4,7 @@ import 'package:smarttrip/screens/PROFILE/edit_profile_screen.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
 import 'package:smarttrip/screens/FEED/create_post_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/feed/feed_post_card.dart';
 import 'package:smarttrip/widgets/user_profile/user_profile_empty_posts.dart';
 import 'package:smarttrip/widgets/user_profile/user_profile_header.dart';
@@ -328,10 +329,11 @@ class _UserProfilePostsScreenState extends State<UserProfilePostsScreen>
       itemBuilder: (context, index) {
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.network(
-            allImages[index].imageUrl,
+          child: AppCachedImage(
+            imageUrl: allImages[index].imageUrl,
+            memCacheWidth: 360,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
+            errorWidget: Container(
               color: AppColors.bgSecondary,
               child: const Icon(
                 Icons.image_not_supported,

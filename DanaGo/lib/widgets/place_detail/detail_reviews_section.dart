@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:smarttrip/models/review_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class DetailReviewsSection extends StatelessWidget {
   final List<ReviewItemModel> reviews;
@@ -96,11 +97,18 @@ class DetailReviewsSection extends StatelessWidget {
                                 height: 36,
                                 fit: BoxFit.cover,
                               )
-                            : Image.network(
-                                review.avatarUrl,
+                            : AppCachedImage(
+                                imageUrl: review.avatarUrl,
                                 width: 36,
                                 height: 36,
+                                memCacheWidth: 96,
                                 fit: BoxFit.cover,
+                                errorWidget: SvgPicture.asset(
+                                  'assets/images/default-avatar.svg',
+                                  width: 36,
+                                  height: 36,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                       ),
                       const SizedBox(width: 10),

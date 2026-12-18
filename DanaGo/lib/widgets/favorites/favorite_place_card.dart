@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class FavoritePlaceCard extends StatelessWidget {
   final DestinationItem item;
@@ -45,12 +46,13 @@ class FavoritePlaceCard extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        item.imageUrl,
+                      child: AppCachedImage(
+                        imageUrl: item.imageUrl,
                         width: 100,
                         height: 100,
+                        memCacheWidth: 240,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorWidget: Container(
                           width: 100,
                           height: 100,
                           color: AppColors.bgSecondary,

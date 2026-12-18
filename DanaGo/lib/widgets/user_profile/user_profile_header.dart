@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class UserProfileHeader extends StatefulWidget {
   final String authorName;
@@ -96,18 +97,18 @@ class _UserProfileHeaderState extends State<UserProfileHeader> {
                           child:
                               (widget.authorAvatar.isNotEmpty &&
                                   widget.authorAvatar.startsWith('http'))
-                              ? Image.network(
-                                  widget.authorAvatar,
+                              ? AppCachedImage(
+                                  imageUrl: widget.authorAvatar,
                                   width: 76,
                                   height: 76,
+                                  memCacheWidth: 200,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      SvgPicture.asset(
-                                        'assets/images/default-avatar.svg',
-                                        width: 76,
-                                        height: 76,
-                                        fit: BoxFit.cover,
-                                      ),
+                                  errorWidget: SvgPicture.asset(
+                                    'assets/images/default-avatar.svg',
+                                    width: 76,
+                                    height: 76,
+                                    fit: BoxFit.cover,
+                                  ),
                                 )
                               : SvgPicture.asset(
                                   widget.authorAvatar.endsWith('.svg')

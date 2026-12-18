@@ -7,6 +7,7 @@ import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/services/itinerary_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/ai_plan/select_places_sheet.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/itinerary/checklist_bottom_sheet.dart';
 import 'package:smarttrip/widgets/itinerary/itinerary_bottom_bar.dart';
 import 'package:smarttrip/widgets/itinerary/itinerary_day_tab_bar.dart';
@@ -388,10 +389,11 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen>
         background: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              it.coverImage,
+            AppCachedImage(
+              imageUrl: it.coverImage,
+              memCacheWidth: 900,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(color: AppColors.primary),
+              errorWidget: Container(color: AppColors.primary),
             ),
             Container(
               decoration: const BoxDecoration(

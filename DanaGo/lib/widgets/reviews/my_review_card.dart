@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/user_review_model.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class MyReviewCard extends StatelessWidget {
   final UserReviewModel review;
@@ -44,12 +45,13 @@ class MyReviewCard extends StatelessWidget {
                 onTap: onTapPlace,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                    review.placeImageUrl,
+                  child: AppCachedImage(
+                    imageUrl: review.placeImageUrl,
                     width: 44,
                     height: 44,
+                    memCacheWidth: 120,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorWidget: Container(
                       width: 44,
                       height: 44,
                       color: AppColors.bgSecondary,
@@ -212,12 +214,13 @@ class MyReviewCard extends StatelessWidget {
                 itemBuilder: (context, photoIndex) {
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      review.photos[photoIndex],
+                    child: AppCachedImage(
+                      imageUrl: review.photos[photoIndex],
                       width: 70,
                       height: 70,
+                      memCacheWidth: 200,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      errorWidget: Container(
                         width: 70,
                         height: 70,
                         color: AppColors.bgSecondary,

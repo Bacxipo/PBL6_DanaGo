@@ -7,6 +7,7 @@ import 'package:smarttrip/screens/HOME/main_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/theme/app_styles.dart';
 import 'package:smarttrip/utils/ui_helpers.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/common/custom_text_field.dart';
 import 'package:smarttrip/widgets/common/danago_logo.dart';
 import 'package:smarttrip/services/auth_service.dart';
@@ -321,10 +322,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Image.network(
-                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/60px-Google_%22G%22_logo.svg.png?utm_source=vi.wikipedia.org&utm_campaign=index&utm_content=thumbnail',
+                      AppCachedImage(
+                        imageUrl:
+                            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/60px-Google_%22G%22_logo.svg.png?utm_source=vi.wikipedia.org&utm_campaign=index&utm_content=thumbnail',
                         height: 22,
                         width: 22,
+                        fit: BoxFit.contain,
+                        errorWidget: const Icon(Icons.g_mobiledata_rounded, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Text(

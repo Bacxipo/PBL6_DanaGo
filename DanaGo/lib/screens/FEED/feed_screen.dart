@@ -6,6 +6,7 @@ import 'package:smarttrip/screens/FEED/create_post_screen.dart';
 import 'package:smarttrip/screens/FEED/notifications_screen.dart';
 import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/feed/feed_post_card.dart';
 import 'package:smarttrip/services/favorite_service.dart';
 import 'package:smarttrip/services/feed_service.dart';
@@ -252,18 +253,18 @@ class _FeedScreenState extends State<FeedScreen> {
                                   child:
                                       (_userAvatar != null &&
                                           _userAvatar!.isNotEmpty)
-                                      ? Image.network(
-                                          _userAvatar!,
+                                      ? AppCachedImage(
+                                          imageUrl: _userAvatar!,
                                           width: 36,
                                           height: 36,
+                                          memCacheWidth: 96,
                                           fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              SvgPicture.asset(
-                                                'assets/images/default-avatar.svg',
-                                                width: 36,
-                                                height: 36,
-                                                fit: BoxFit.cover,
-                                              ),
+                                          errorWidget: SvgPicture.asset(
+                                            'assets/images/default-avatar.svg',
+                                            width: 36,
+                                            height: 36,
+                                            fit: BoxFit.cover,
+                                          ),
                                         )
                                       : SvgPicture.asset(
                                           'assets/images/default-avatar.svg',

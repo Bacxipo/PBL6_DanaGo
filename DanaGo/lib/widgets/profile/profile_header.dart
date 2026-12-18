@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 /// Authentic Apple Account / iOS Settings Profile Header:
 /// Clean grouped canvas, centered elevated avatar with camera badge,
@@ -216,11 +217,11 @@ class ProfileHeader extends StatelessWidget {
     final avatarStr = avatar?.toString() ?? '';
     if (avatarStr.isNotEmpty) {
       if (avatarStr.startsWith('http')) {
-        return Image.network(
-          avatarStr,
-          cacheWidth: 200,
+        return AppCachedImage(
+          imageUrl: avatarStr,
+          memCacheWidth: 200,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => SvgPicture.asset(
+          errorWidget: SvgPicture.asset(
             'assets/images/default-avatar.svg',
             fit: BoxFit.cover,
           ),

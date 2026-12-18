@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:smarttrip/models/user_review_model.dart';
 import 'package:smarttrip/services/review_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/reviews/my_review_card.dart';
 import 'package:smarttrip/widgets/reviews/review_stats_header.dart';
 import 'package:smarttrip/services/destination_service.dart';
@@ -226,10 +227,11 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  e.value,
+                                child: AppCachedImage(
+                                  imageUrl: e.value,
                                   width: 68,
                                   height: 68,
+                                  memCacheWidth: 200,
                                   fit: BoxFit.cover,
                                 ),
                               ),

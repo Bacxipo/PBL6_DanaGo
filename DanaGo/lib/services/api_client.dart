@@ -27,6 +27,76 @@ class ApiClient {
   // Lấy mã JWT token
   Future<String?> get token async => await _storage.read(key: 'accessToken');
 
+  bool get _isLocalServer {
+    final lower = baseUrl.toLowerCase();
+    return lower.contains('127.0.0.1') ||
+        lower.contains('localhost') ||
+        lower.contains('10.0.2.2');
+  }
+
+  /// Đánh thức server (đặc biệt hữu ích cho Render Free cold-start) trước khi vào Home.
+  /// Ping endpoint công khai nhẹ nhất để khởi động cả NestJS lẫn pool DB.
+  Future<bool> wakeUpServer({
+    Duration maxWait = const Duration(seconds: 60),
+  }) async {
+    final effectiveWait = _isLocalServer ? const Duration(seconds: 5) : maxWait;
+    final uri = Uri.parse('$baseUrl/destinations/categories');
+    final sw = Stopwatch()..start();
+    var fastFailCount = 0;
+
+    while (sw.elapsed < effectiveWait) {
+      final remaining = effectiveWait - sw.elapsed;
+      if (remaining <= Duration.zero) break;
+
+      final attemptStart = sw.elapsed;
+      try {
+        final response = await _client
+            .get(uri, headers: const {'Accept': 'application/json'})
+            .timeout(remaining);
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return true;
+        }
+
+        // Trong lúc Render đang khởi động container, proxy có thể trả 502/503/504 tạm thời
+        if (response.statusCode == 502 ||
+            response.statusCode == 503 ||
+            response.statusCode == 504) {
+          fastFailCount = 0;
+        } else {
+          return false;
+        }
+      } on TimeoutException {
+        return false;
+      } on SocketException {
+        final attemptTook = sw.elapsed - attemptStart;
+        if (attemptTook < const Duration(seconds: 3)) {
+          fastFailCount++;
+          if (fastFailCount >= 3) return false;
+        } else {
+          fastFailCount = 0;
+        }
+      } on http.ClientException {
+        final attemptTook = sw.elapsed - attemptStart;
+        if (attemptTook < const Duration(seconds: 3)) {
+          fastFailCount++;
+          if (fastFailCount >= 3) return false;
+        } else {
+          fastFailCount = 0;
+        }
+      } catch (_) {
+        return false;
+      }
+
+      final left = effectiveWait - sw.elapsed;
+      if (left <= Duration.zero) break;
+      await Future<void>.delayed(
+        left < const Duration(seconds: 2) ? left : const Duration(seconds: 2),
+      );
+    }
+    return false;
+  }
+
   // Tự động kẹp Token vào Header để Backend biết ai đang gọi
   Future<Map<String, String>> _buildHeaders() async {
     final headers = {

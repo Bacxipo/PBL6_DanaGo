@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/itinerary_model.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class ItineraryCard extends StatelessWidget {
   final Itinerary itinerary;
@@ -37,11 +38,11 @@ class ItineraryCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               // Cover image
-              Image.network(
-                itinerary.coverImage,
-                cacheWidth: 700,
+              AppCachedImage(
+                imageUrl: itinerary.coverImage,
+                memCacheWidth: 700,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
+                errorWidget: Container(
                   color: AppColors.primary,
                   child: const Icon(
                     Icons.image_not_supported,
@@ -211,10 +212,13 @@ class ItineraryCard extends StatelessWidget {
                       border: Border.all(color: Colors.white, width: 2),
                     ),
                     child: ClipOval(
-                      child: Image.network(
-                        e.value,
+                      child: AppCachedImage(
+                        imageUrl: e.value,
+                        width: 28,
+                        height: 28,
+                        memCacheWidth: 80,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
+                        errorWidget: Container(
                           color: AppColors.primary,
                           child: const Icon(
                             Icons.person,

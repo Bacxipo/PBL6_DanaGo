@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/event_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class EventCard extends StatelessWidget {
   final EventItem event;
@@ -56,11 +57,11 @@ class EventCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (event.coverImage.isNotEmpty)
-                      Image.network(
-                        event.coverImage,
-                        cacheWidth: 500,
+                      AppCachedImage(
+                        imageUrl: event.coverImage,
+                        memCacheWidth: 500,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _placeholderCover(),
+                        errorWidget:_placeholderCover(),
                       )
                     else
                       _placeholderCover(),

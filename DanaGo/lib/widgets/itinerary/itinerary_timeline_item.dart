@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/itinerary_model.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class ItineraryTimelineItem extends StatelessWidget {
   final ItineraryPlace place;
@@ -155,13 +156,13 @@ class ItineraryTimelineItem extends StatelessWidget {
                               // Image
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  place.imageUrl,
+                                child: AppCachedImage(
+                                  imageUrl: place.imageUrl,
                                   width: 76,
                                   height: 76,
-                                  cacheWidth: 200,
+                                  memCacheWidth: 200,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
+                                  errorWidget: Container(
                                     width: 76,
                                     height: 76,
                                     color: AppColors.border,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class SelectPlacesSheet extends StatefulWidget {
   final List<DestinationItem> initialSelected;
@@ -269,10 +270,11 @@ class _SelectPlacesSheetState extends State<SelectPlacesSheet> {
                                         height: 64,
                                         color: Colors.grey[200],
                                         child: item.imageUrl.isNotEmpty
-                                            ? Image.network(
-                                                item.imageUrl,
+                                            ? AppCachedImage(
+                                                imageUrl: item.imageUrl,
+                                                memCacheWidth: 160,
                                                 fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) => const Icon(
+                                                errorWidget: const Icon(
                                                   Icons.image_outlined,
                                                   color: Colors.grey,
                                                 ),

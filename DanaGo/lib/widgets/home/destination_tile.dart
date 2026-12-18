@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
-/// Apple App Store / iOS Inset-Grouped List Row.
-/// Pass `grouped: true` inside an Apple grouped card container for seamless
-/// indented hairline dividers; `grouped: false` renders as a standalone card.
 class DestinationTile extends StatelessWidget {
   final DestinationItem item;
   final VoidCallback? onTap;
@@ -39,13 +37,13 @@ class DestinationTile extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: item.imageUrl.isNotEmpty
-                  ? Image.network(
-                      item.imageUrl,
+                  ? AppCachedImage(
+                      imageUrl: item.imageUrl,
                       width: 66,
                       height: 66,
-                      cacheWidth: 180,
+                      memCacheWidth: 180,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
+                      errorWidget: Container(
                         width: 66,
                         height: 66,
                         color: AppColors.surfaceTertiary(context),

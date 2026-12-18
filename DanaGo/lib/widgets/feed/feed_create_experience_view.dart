@@ -4,6 +4,7 @@ import 'package:smarttrip/theme/app_colors.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/destination_service.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'dart:io';
 
 class FeedCreateExperienceView extends StatefulWidget {
@@ -194,12 +195,13 @@ class _FeedCreateExperienceViewState extends State<FeedCreateExperienceView> {
                               return ListTile(
                                 leading: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    d.imageUrl,
+                                  child: AppCachedImage(
+                                    imageUrl: d.imageUrl,
                                     width: 44,
                                     height: 44,
+                                    memCacheWidth: 120,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                                    errorWidget: Container(
                                       width: 44,
                                       height: 44,
                                       color: isDarkSheet
@@ -281,11 +283,18 @@ class _FeedCreateExperienceViewState extends State<FeedCreateExperienceView> {
             children: [
               ClipOval(
                 child: _userAvatar.isNotEmpty
-                    ? Image.network(
-                        _userAvatar,
+                    ? AppCachedImage(
+                        imageUrl: _userAvatar,
                         width: 40,
                         height: 40,
+                        memCacheWidth: 96,
                         fit: BoxFit.cover,
+                        errorWidget: SvgPicture.asset(
+                          'assets/images/default-avatar.svg',
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                        ),
                       )
                     : SvgPicture.asset(
                         'assets/images/default-avatar.svg',

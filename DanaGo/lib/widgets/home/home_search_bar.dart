@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class HomeSearchBar extends StatelessWidget {
   final VoidCallback? onTap;
@@ -80,9 +81,9 @@ class HomeSearchBar extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.accentOf(context).withValues(
-                            alpha: isDark ? 0.16 : 0.10,
-                          ),
+                          color: AppColors.accentOf(
+                            context,
+                          ).withValues(alpha: isDark ? 0.16 : 0.10),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -152,11 +153,11 @@ class HomeSearchBar extends StatelessWidget {
   Widget _buildAvatar() {
     if (avatarUrl != null && avatarUrl!.isNotEmpty) {
       if (avatarUrl!.startsWith('http')) {
-        return Image.network(
-          avatarUrl!,
-          cacheWidth: 120,
+        return AppCachedImage(
+          imageUrl: avatarUrl!,
+          memCacheWidth: 120,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => SvgPicture.asset(
+          errorWidget: SvgPicture.asset(
             'assets/images/default-avatar.svg',
             fit: BoxFit.cover,
           ),

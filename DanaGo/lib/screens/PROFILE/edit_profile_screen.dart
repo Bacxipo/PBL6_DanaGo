@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -185,10 +186,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       );
     } else if (_avatarUrl != null && _avatarUrl!.startsWith('http')) {
-      avatarWidget = Image.network(
-        _avatarUrl!,
+      avatarWidget = AppCachedImage(
+        imageUrl: _avatarUrl!,
+        memCacheWidth: 300,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => SvgPicture.asset(
+        errorWidget: SvgPicture.asset(
           'assets/images/default-avatar.svg',
           fit: BoxFit.cover,
         ),

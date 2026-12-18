@@ -4,6 +4,7 @@ import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class FeedAuthorHeader extends StatelessWidget {
   final FeedPostModel post;
@@ -54,11 +55,18 @@ class FeedAuthorHeader extends StatelessWidget {
                         height: 40,
                         fit: BoxFit.cover,
                       )
-                    : Image.network(
-                        post.authorAvatar,
+                    : AppCachedImage(
+                        imageUrl: post.authorAvatar,
                         width: 40,
                         height: 40,
+                        memCacheWidth: 96,
                         fit: BoxFit.cover,
+                        errorWidget: SvgPicture.asset(
+                          'assets/images/default-avatar.svg',
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                        ),
                       ),
               ),
               if (post.isVerified)

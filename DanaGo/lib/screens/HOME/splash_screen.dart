@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,11 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<Offset> _textSlide;
   late final Animation<double> _textFade;
   late final Animation<double> _footerFade;
+
+  Timer? _slowHintTimer;
+  Timer? _verySlowHintTimer;
+  String _statusText = 'Đang chuẩn bị hành trình của bạn...';
+  bool _showWakeFailedActions = false;
 
   @override
   void initState() {
@@ -75,20 +81,79 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _bootstrapAndNavigate() async {
-    final results = await Future.wait([
-      ApiClient.instance.token,
-      Future<void>.delayed(const Duration(milliseconds: 2100)),
-    ]);
+    final minDelay = Future<void>.delayed(const Duration(milliseconds: 2100));
+    final wakeFuture = ApiClient.instance.wakeUpServer();
+    final token = await ApiClient.instance.token;
 
     if (!mounted) return;
-    final token = results[0] as String?;
     final isLoggedIn = token != null && token.isNotEmpty;
 
+    // Nếu chưa đăng nhập -> vào Onboarding sau 2.1s, request đánh thức chạy ngầm
+    if (!isLoggedIn) {
+      unawaited(wakeFuture.then((_) {}, onError: (_) {}));
+      await minDelay;
+      if (!mounted) return;
+      _navigateTo(const OnboardingScreen());
+      return;
+    }
+
+    // Đã đăng nhập -> đợi server tỉnh rồi mới vào MainScreen (Home)
+    await _waitServerAndEnterHome(wakeFuture: wakeFuture, minDelay: minDelay);
+  }
+
+  Future<void> _waitServerAndEnterHome({
+    required Future<bool> wakeFuture,
+    Future<void>? minDelay,
+  }) async {
+    _cancelHintTimers();
+    _slowHintTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted || _showWakeFailedActions) return;
+      setState(() {
+        _statusText =
+            'Đang đánh thức máy chủ (có thể mất ~30–50s lần đầu)...';
+      });
+    });
+    _verySlowHintTimer = Timer(const Duration(seconds: 15), () {
+      if (!mounted || _showWakeFailedActions) return;
+      setState(() {
+        _statusText =
+            'Máy chủ sắp sẵn sàng rồi, vui lòng đợi thêm chút nhé...';
+      });
+    });
+
+    final serverReady = await wakeFuture;
+    if (minDelay != null) {
+      await minDelay;
+    }
+    _cancelHintTimers();
+
+    if (!mounted) return;
+    if (serverReady) {
+      _navigateTo(const MainScreen());
+    } else {
+      setState(() {
+        _statusText =
+            'Chưa kết nối được máy chủ. Vui lòng kiểm tra mạng hoặc thử lại.';
+        _showWakeFailedActions = true;
+      });
+    }
+  }
+
+  void _retryWakeUp() {
+    setState(() {
+      _showWakeFailedActions = false;
+      _statusText = 'Đang kết nối lại máy chủ...';
+    });
+    _waitServerAndEnterHome(
+      wakeFuture: ApiClient.instance.wakeUpServer(),
+    );
+  }
+
+  void _navigateTo(Widget target) {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 520),
-        pageBuilder: (_, _, _) =>
-            isLoggedIn ? const MainScreen() : const OnboardingScreen(),
+        pageBuilder: (_, _, _) => target,
         transitionsBuilder: (_, animation, _, child) {
           return FadeTransition(
             opacity: CurvedAnimation(
@@ -102,8 +167,16 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  void _cancelHintTimers() {
+    _slowHintTimer?.cancel();
+    _slowHintTimer = null;
+    _verySlowHintTimer?.cancel();
+    _verySlowHintTimer = null;
+  }
+
   @override
   void dispose() {
+    _cancelHintTimers();
     _introController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -331,36 +404,110 @@ class _SplashScreenState extends State<SplashScreen>
                         // Bottom loading indicator & subtle subtitle
                         FadeTransition(
                           opacity: _footerFade,
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                width: 140,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(99),
-                                  child: LinearProgressIndicator(
-                                    minHeight: 3.5,
-                                    backgroundColor: Colors.white.withValues(
-                                      alpha: 0.18,
-                                    ),
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          Color(0xFFFFB347),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 28),
+                            child: Column(
+                              children: [
+                                if (!_showWakeFailedActions)
+                                  SizedBox(
+                                    width: 140,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(99),
+                                      child: LinearProgressIndicator(
+                                        minHeight: 3.5,
+                                        backgroundColor: Colors.white.withValues(
+                                          alpha: 0.18,
                                         ),
+                                        valueColor:
+                                            const AlwaysStoppedAnimation<Color>(
+                                              Color(0xFFFFB347),
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  _statusText,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Be Vietnam Pro',
+                                    fontSize: 12,
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withValues(alpha: 0.84),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'Đang chuẩn bị hành trình của bạn...',
-                                style: TextStyle(
-                                  fontFamily: 'Be Vietnam Pro',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.78),
-                                ),
-                              ),
-                              const SizedBox(height: 28),
-                            ],
+                                if (_showWakeFailedActions) ...[
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ElevatedButton.icon(
+                                        onPressed: _retryWakeUp,
+                                        icon: const Icon(
+                                          Icons.refresh_rounded,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Thử lại'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFFFFB347,
+                                          ),
+                                          foregroundColor: const Color(
+                                            0xFF003B42,
+                                          ),
+                                          minimumSize: const Size(0, 38),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 8,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          textStyle: const TextStyle(
+                                            fontFamily: 'Be Vietnam Pro',
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      OutlinedButton(
+                                        onPressed: () =>
+                                            _navigateTo(const MainScreen()),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: BorderSide(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.35,
+                                            ),
+                                          ),
+                                          minimumSize: const Size(0, 38),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 8,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          textStyle: const TextStyle(
+                                            fontFamily: 'Be Vietnam Pro',
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        child: const Text('Vào app luôn'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const SizedBox(height: 28),
+                              ],
+                            ),
                           ),
                         ),
                       ],

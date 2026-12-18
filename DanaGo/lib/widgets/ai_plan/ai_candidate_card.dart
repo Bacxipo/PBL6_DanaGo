@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/ai_candidate_model.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class AICandidateCard extends StatelessWidget {
   final AICandidatePlace place;
@@ -44,13 +45,15 @@ class AICandidateCard extends StatelessWidget {
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(15),
             ),
-            child: Image.network(
-              place.imageUrl ??
+            child: AppCachedImage(
+              imageUrl:
+                  place.imageUrl ??
                   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800',
               width: 105,
               height: 105,
+              memCacheWidth: 260,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
+              errorWidget: Container(
                 width: 105,
                 height: 105,
                 color: Colors.grey.shade200,

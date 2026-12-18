@@ -4,6 +4,7 @@ import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/screens/detail_place_screen.dart';
 import 'package:smarttrip/services/favorite_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class FeedDestinationLinkCard extends StatefulWidget {
   final DestinationItem destination;
@@ -95,13 +96,13 @@ class _FeedDestinationLinkCardState extends State<FeedDestinationLinkCard> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: dest.imageUrl.isNotEmpty
-                      ? Image.network(
-                          dest.imageUrl,
+                      ? AppCachedImage(
+                          imageUrl: dest.imageUrl,
                           width: 48,
                           height: 48,
-                          cacheWidth: 120,
+                          memCacheWidth: 120,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
+                          errorWidget: Container(
                             width: 48,
                             height: 48,
                             color: AppColors.surfaceTertiary(context),

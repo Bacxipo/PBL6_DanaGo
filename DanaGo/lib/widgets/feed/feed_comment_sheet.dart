@@ -4,6 +4,7 @@ import 'package:smarttrip/models/feed_post_model.dart';
 import 'package:smarttrip/services/feed_service.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class FeedCommentSheet extends StatefulWidget {
   final FeedPostModel post;
@@ -466,13 +467,13 @@ class _FeedCommentSheetState extends State<FeedCommentSheet> {
                   height: 40,
                   fit: BoxFit.cover,
                 )
-              : Image.network(
-                  cmt.authorAvatar,
+              : AppCachedImage(
+                  imageUrl: cmt.authorAvatar,
                   width: 40,
                   height: 40,
-                  cacheWidth: 96,
+                  memCacheWidth: 96,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => SvgPicture.asset(
+                  errorWidget: SvgPicture.asset(
                     'assets/images/default-avatar.svg',
                     width: 40,
                     height: 40,

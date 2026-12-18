@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/search_result_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class SearchResultCard extends StatelessWidget {
   final SearchResultItem item;
@@ -37,13 +38,13 @@ class SearchResultCard extends StatelessWidget {
             // Ảnh điểm đến sạch sẽ, không còn badge đè lên góc ảnh
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                item.imageUrl,
+              child: AppCachedImage(
+                imageUrl: item.imageUrl,
                 width: 95,
                 height: 95,
-                cacheWidth: 240,
+                memCacheWidth: 240,
                 fit: BoxFit.cover,
-                errorBuilder: (ctx, err, _) => Container(
+                errorWidget: Container(
                   width: 95,
                   height: 95,
                   color: isDark
@@ -156,9 +157,7 @@ class SearchResultCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(0xFFA7F3D0),
-                            ),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -234,12 +233,5 @@ class SearchResultCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatReviewCount(int count) {
-    if (count >= 1000) {
-      return '${(count / 1000).toStringAsFixed(1)}k';
-    }
-    return '$count';
   }
 }

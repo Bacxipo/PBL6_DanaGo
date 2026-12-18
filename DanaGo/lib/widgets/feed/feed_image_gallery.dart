@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class FeedImageGallery extends StatelessWidget {
   final List<PostImageItem> images;
@@ -193,12 +194,13 @@ class FeedImageGallery extends StatelessWidget {
   Widget _buildTile(BuildContext context, int index) {
     return GestureDetector(
       onTap: () => _openViewer(context, index),
-      child: Image.network(
-        images[index].imageUrl,
+      child: AppCachedImage(
+        imageUrl: images[index].imageUrl,
+        memCacheWidth: 720,
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        errorBuilder: (_, __, ___) => Container(
+        errorWidget: Container(
           color: Colors.grey.shade300,
           child: const Icon(Icons.broken_image, color: Colors.grey),
         ),
@@ -255,8 +257,8 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
                 minScale: 0.8,
                 maxScale: 3.5,
                 child: Center(
-                  child: Image.network(
-                    widget.images[index].imageUrl,
+                  child: AppCachedImage(
+                    imageUrl: widget.images[index].imageUrl,
                     fit: BoxFit.contain,
                   ),
                 ),

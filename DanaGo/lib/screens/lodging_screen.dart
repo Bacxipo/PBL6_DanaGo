@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smarttrip/models/lodging_item.dart';
 import 'package:smarttrip/services/lodging_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class LodgingScreen extends StatefulWidget {
   const LodgingScreen({super.key});
@@ -838,10 +839,11 @@ class _LodgingScreenState extends State<LodgingScreen> {
                 SizedBox(
                   height: 175,
                   width: double.infinity,
-                  child: Image.network(
-                    item.thumbnailUrl,
+                  child: AppCachedImage(
+                    imageUrl: item.thumbnailUrl,
+                    memCacheWidth: 720,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorWidget: Container(
                       color: Colors.blueGrey.shade100,
                       child: const Center(
                         child: Icon(
@@ -1085,13 +1087,15 @@ class _LodgingScreenState extends State<LodgingScreen> {
                       child: item.images.length > 1
                           ? PageView.builder(
                               itemCount: item.images.length,
-                              itemBuilder: (context, i) => Image.network(
-                                item.images[i].imageUrl,
+                              itemBuilder: (context, i) => AppCachedImage(
+                                imageUrl: item.images[i].imageUrl,
+                                memCacheWidth: 960,
                                 fit: BoxFit.cover,
                               ),
                             )
-                          : Image.network(
-                              item.thumbnailUrl,
+                          : AppCachedImage(
+                              imageUrl: item.thumbnailUrl,
+                              memCacheWidth: 960,
                               fit: BoxFit.cover,
                             ),
                     ),

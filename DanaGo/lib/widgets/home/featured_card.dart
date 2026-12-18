@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 /// Tall Apple App Store / Apple TV+ Editorial Poster Card
 class FeaturedCard extends StatelessWidget {
@@ -36,11 +37,11 @@ class FeaturedCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               item.imageUrl.isNotEmpty
-                  ? Image.network(
-                      item.imageUrl,
-                      cacheWidth: 540,
+                  ? AppCachedImage(
+                      imageUrl: item.imageUrl,
+                      memCacheWidth: 540,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
+                      errorWidget: Container(
                         color: AppColors.surfaceTertiary(context),
                         child: const Icon(
                           Icons.image_not_supported_outlined,
