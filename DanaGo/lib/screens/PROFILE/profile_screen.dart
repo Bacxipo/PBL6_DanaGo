@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:smarttrip/services/google_auth_service.dart';
+import 'package:smarttrip/screens/HOME/reset_password_screen.dart';
 import 'package:smarttrip/screens/PROFILE/edit_profile_screen.dart';
 import 'package:smarttrip/screens/PROFILE/favorites_screen.dart';
 import 'package:smarttrip/screens/HOME/login_screen.dart';
@@ -9,6 +11,7 @@ import 'package:smarttrip/screens/FEED/notifications_screen.dart';
 import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
 import 'package:smarttrip/services/review_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/danago_logo.dart';
 import 'package:smarttrip/widgets/profile/profile_header.dart';
 import 'package:smarttrip/widgets/profile/profile_menu_section.dart';
 import 'package:smarttrip/widgets/profile/profile_stats_pill.dart';
@@ -100,6 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (profile['bio'] != null) {
             _user['bio'] = profile['bio'];
           }
+          _user['hasPassword'] = profile['hasPassword'] != false;
           if (profile['createdAt'] != null) {
             try {
               final dt = DateTime.parse(profile['createdAt'] as String);
@@ -305,31 +309,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       onTap: _navigateToNotifications,
                     ),
-                    ProfileMenuItem(
-                      icon: Icons.language_rounded,
-                      title: 'Ngôn ngữ',
-                      subtitle: 'Tiếng Việt',
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'VI',
-                          style: TextStyle(
-                            fontFamily: 'Be Vietnam Pro',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                      onTap: () {},
-                    ),
                     // 🔥 Mục Chế độ tối chuẩn kiểu ProfileMenuItem:
                     ProfileMenuItem(
                       icon: isDark
@@ -353,7 +332,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ProfileMenuItem(
                       icon: Icons.shield_outlined,
                       title: 'Bảo mật & Quyền riêng tư',
-                      onTap: () {},
+                      subtitle: 'Đổi mật khẩu & bảo vệ tài khoản',
+                      onTap: _showSecuritySheet,
                     ),
                   ],
                 ),
@@ -368,13 +348,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ProfileMenuItem(
                   icon: Icons.help_outline_rounded,
                   title: 'Trợ giúp & Hỗ trợ',
-                  onTap: () {},
+                  subtitle: 'Câu hỏi thường gặp & liên hệ',
+                  onTap: _showHelpSheet,
                 ),
                 ProfileMenuItem(
                   icon: Icons.info_outline_rounded,
                   title: 'Về DanaGo',
                   subtitle: 'Phiên bản 1.0.0',
-                  onTap: () {},
+                  onTap: _showAboutDialog,
                 ),
               ],
             ),
@@ -442,6 +423,344 @@ class _ProfileScreenState extends State<ProfileScreen> {
           color: isDark ? const Color(0xFF94A3B8) : AppColors.textTertiary,
           letterSpacing: 0.5,
         ),
+      ),
+    );
+  }
+
+  void _showSecuritySheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasPassword = _user['hasPassword'] != false;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
+                'Bảo mật & Quyền riêng tư',
+                style: TextStyle(
+                  fontFamily: 'Be Vietnam Pro',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.labelPrimary(context),
+                ),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.lock_reset_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                ),
+                title: Text(
+                  hasPassword ? 'Đổi mật khẩu' : 'Thiết lập mật khẩu',
+                  style: TextStyle(
+                    fontFamily: 'Be Vietnam Pro',
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.labelPrimary(context),
+                  ),
+                ),
+                subtitle: Text(
+                  hasPassword
+                      ? 'Cập nhật mật khẩu đăng nhập tài khoản'
+                      : 'Tạo mật khẩu riêng cho tài khoản Google',
+                  style: TextStyle(
+                    fontFamily: 'Be Vietnam Pro',
+                    fontSize: 12,
+                    color: AppColors.labelSecondary(context),
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textTertiary,
+                ),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ResetPasswordScreen(
+                        requireCurrentPass: hasPassword,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.verified_user_outlined,
+                    size: 18,
+                    color: AppColors.success,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Phiên đăng nhập (JWT) được lưu mã hóa an toàn trên thiết bị. Vị trí GPS chỉ dùng khi bạn tìm địa điểm gần mình và không chia sẻ ra bên ngoài.',
+                      style: TextStyle(
+                        fontFamily: 'Be Vietnam Pro',
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: AppColors.labelSecondary(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showHelpSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const supportEmail = 'phamxuanbac0211@gmail.com';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
+                'Trợ giúp & Hỗ trợ',
+                style: TextStyle(
+                  fontFamily: 'Be Vietnam Pro',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.labelPrimary(context),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildFaqTile(
+                'Làm sao lập lịch trình bằng AI?',
+                'Mở tab AI Plan, chọn số ngày (1–7 ngày), ngân sách, sở thích và khu vực rồi bấm Tạo lịch trình. Sau đó bấm Lưu để quản lý cùng Checklist hành lý.',
+              ),
+              _buildFaqTile(
+                'Vì sao bài viết mới đăng chưa hiện trên Bảng tin?',
+                'Mọi bài viết và đề xuất địa điểm mới đều qua kiểm duyệt của quản trị viên để đảm bảo chất lượng cộng đồng. Bạn sẽ nhận thông báo ngay khi bài được duyệt.',
+              ),
+              _buildFaqTile(
+                'Quên mật khẩu thì lấy lại bằng cách nào?',
+                'Tại màn hình Đăng nhập chọn "Quên mật khẩu?", nhập email để nhận mật khẩu tạm (hiệu lực 15 phút), đăng nhập vào rồi đặt mật khẩu mới.',
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.mail_outline_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Email hỗ trợ kỹ thuật',
+                            style: TextStyle(
+                              fontFamily: 'Be Vietnam Pro',
+                              fontSize: 11.5,
+                              color: AppColors.labelSecondary(context),
+                            ),
+                          ),
+                          Text(
+                            supportEmail,
+                            style: TextStyle(
+                              fontFamily: 'Be Vietnam Pro',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.labelPrimary(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Clipboard.setData(
+                          const ClipboardData(text: supportEmail),
+                        );
+                        Navigator.pop(sheetCtx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Đã sao chép email hỗ trợ'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        'Sao chép',
+                        style: TextStyle(
+                          fontFamily: 'Be Vietnam Pro',
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFaqTile(String question, String answer) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            question,
+            style: TextStyle(
+              fontFamily: 'Be Vietnam Pro',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.labelPrimary(context),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            answer,
+            style: TextStyle(
+              fontFamily: 'Be Vietnam Pro',
+              fontSize: 12.5,
+              height: 1.4,
+              color: AppColors.labelSecondary(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAboutDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 6),
+            const DanaGoLogo.vertical(markSize: 58, fontSize: 22),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'Phiên bản 1.0.0',
+                style: TextStyle(
+                  fontFamily: 'Be Vietnam Pro',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Hệ thống hỗ trợ du lịch thông minh Đà Nẵng — khám phá địa điểm, lưu trú, ẩm thực, sự kiện, cộng đồng và lập lịch trình cá nhân hóa bằng AI.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Be Vietnam Pro',
+                fontSize: 13,
+                height: 1.45,
+                color: AppColors.labelSecondary(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Đồ án PBL6 • Khoa CNTT\nTrường ĐH Bách khoa – ĐH Đà Nẵng',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Be Vietnam Pro',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.labelPrimary(context),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text(
+              'Đóng',
+              style: TextStyle(
+                fontFamily: 'Be Vietnam Pro',
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -110,7 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
       );
       if (!mounted) return;
-      if (result['passwordResetRequest'] == true) {
+      if (result['passwordResetRequired'] == true) {
         UiHelpers.showSuccess(
           context,
           'Đã xác nhận mật khẩu tạm. Vui lòng đặt mật khẩu mới!',
