@@ -181,9 +181,70 @@ export class DestinationRepository {
 
   // --- Category query ---
   async getAllCategories() {
-    return this.prisma.category.findMany({
+    const categories = await this.prisma.category.findMany({
       orderBy: { id: 'asc' },
+      include: {
+        _count: { select: { destinations: true } },
+      },
     });
+
+    return categories.map(({ _count, ...category }) => ({
+      ...category,
+      iconUrl: category.iconUrl ?? undefined,
+      destinationCount: _count.destinations,
+    }));
+  }
+
+  private categoryCountInclude = {
+    _count: { select: { destinations: true } },
+  };
+
+  private mapCategoryWithDestinationCount<
+    T extends { iconUrl: string | null; _count: { destinations: number } },
+  >(category: T) {
+    const { _count, ...data } = category;
+    return {
+      ...data,
+      iconUrl: category.iconUrl ?? undefined,
+      destinationCount: _count.destinations,
+    };
+  }
+
+  findCategoryById(id: number) {
+    return this.prisma.category.findUnique({ where: { id } });
+  }
+
+  findCategoryByName(name: string, excludeId?: number) {
+    return this.prisma.category.findFirst({
+      where: {
+        name: { equals: name, mode: 'insensitive' },
+        ...(excludeId === undefined ? {} : { id: { not: excludeId } }),
+      },
+    });
+  }
+
+  async createCategory(data: { name: string; iconUrl?: string }) {
+    const category = await this.prisma.category.create({
+      data,
+      include: this.categoryCountInclude,
+    });
+    return this.mapCategoryWithDestinationCount(category);
+  }
+
+  async updateCategory(
+    id: number,
+    data: { name?: string; iconUrl?: string | null },
+  ) {
+    const category = await this.prisma.category.update({
+      where: { id },
+      data,
+      include: this.categoryCountInclude,
+    });
+    return this.mapCategoryWithDestinationCount(category);
+  }
+
+  deleteCategory(id: number) {
+    return this.prisma.category.delete({ where: { id } });
   }
 
   // --- Image management methods ---

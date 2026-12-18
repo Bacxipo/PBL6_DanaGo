@@ -10,8 +10,7 @@ export default function RecommendedPlaces({ favoriteState }) {
     const [recommendedPlaces, setRecommendedPlaces] = useState([]);
     const [recommendationsLoading, setRecommendationsLoading] = useState(true);
     const [recommendationsError, setRecommendationsError] = useState('');
-    const [recommendationsSignedIn, setRecommendationsSignedIn] =
-        useState(false);
+    const [recommendationsSignedIn, setRecommendationsSignedIn] = useState(false);
     const [recommendationsReloadKey, setRecommendationsReloadKey] = useState(0);
 
     useEffect(() => {
@@ -25,7 +24,6 @@ export default function RecommendedPlaces({ favoriteState }) {
             setRecommendedPlaces([]);
             setRecommendationsSignedIn(Boolean(token));
             try {
-                if (!token) return;
                 const data = await getRecommendedDestinations(token);
                 if (
                     active &&
@@ -51,13 +49,12 @@ export default function RecommendedPlaces({ favoriteState }) {
 
     return (
         <>
-            {recommendationsSignedIn && (
                 <div className="w-full max-w-7xl mx-auto px-2">
                     <h2 className="text-black font-bold text-2xl md:text-3xl mb-6">
                         Gợi ý cho bạn
                     </h2>
                     {recommendationsLoading ? (
-                        <PlaceCardSkeleton label="Đang tìm địa điểm phù hợp với sở thích của bạn…" />
+                        <PlaceCardSkeleton label="Đang tải gợi ý địa điểm…" />
                     ) : recommendationsError ? (
                         <div role="alert" className="text-red-600">
                             {recommendationsError}
@@ -75,18 +72,18 @@ export default function RecommendedPlaces({ favoriteState }) {
                         </div>
                     ) : recommendedPlaces.length === 0 ? (
                         <p className="text-gray-500">
-                            Chưa có địa điểm phù hợp. Bạn có thể{' '}
-                            <Link
-                                href="/interests"
-                                className="text-[#006971] underline"
-                            >
-                                cập nhật sở thích
-                            </Link>{' '}
-                            hoặc{' '}
-                            <Link
-                                href="/explore"
-                                className="text-[#006971] underline"
-                            >
+                            {recommendationsSignedIn
+                                ? 'Chưa có gợi ý phù hợp. Bạn có thể '
+                                : 'Chưa có địa điểm gợi ý lúc này. Hãy '}
+                            {recommendationsSignedIn && (
+                                <>
+                                    <Link href="/interests" className="text-[#006971] underline">
+                                        cập nhật sở thích
+                                    </Link>
+                                    {' hoặc '}
+                                </>
+                            )}
+                            <Link href="/explore" className="text-[#006971] underline">
                                 khám phá địa điểm
                             </Link>
                             .
@@ -116,7 +113,6 @@ export default function RecommendedPlaces({ favoriteState }) {
                         </>
                     )}
                 </div>
-            )}
         </>
     );
 }
