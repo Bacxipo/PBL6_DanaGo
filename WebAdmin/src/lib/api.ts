@@ -170,16 +170,15 @@ export const eventApi = {
 };
 
 export const categoryApi = {
-  list: async () => {
-    try {
-      return await api.get<Category[]>('/destinations/categories');
-    } catch {
-      return api.get<Category[]>('/categories');
-    }
-  },
-  create: (input: CategoryInput) => api.post<Category>('/categories', input),
-  update: (id: number, input: CategoryInput) => api.put<Category>(`/categories/${id}`, input),
-  remove: (id: number) => api.delete(`/categories/${id}`)
+  list: () => api.get<Category[]>('/destinations/categories'),
+  create: (input: CategoryInput) =>
+    api.post<Category>('/destinations/categories', input),
+
+  update: (id: number, input: CategoryInput) =>
+    api.put<Category>(`/destinations/categories/${id}`, input),
+
+  remove: (id: number) =>
+    api.delete(`/destinations/categories/${id}`)
 };
 
 export const reviewApi = {

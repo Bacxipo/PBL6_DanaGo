@@ -197,7 +197,7 @@ export interface Category {
   id: number;
   name: string;
   iconUrl?: string;
-  destinationCount?: number;
+  destinationCount: number;
 }
 export type CategoryInput = { name: string; iconUrl?: string };
 

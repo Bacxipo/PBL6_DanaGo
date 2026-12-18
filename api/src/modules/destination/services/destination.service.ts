@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DestinationRepository } from '../repositories/destination.repository';
 import { DestinationMapper } from '../mappers/destination.mapper';
 import { DestinationResponseDto, DestinationImageDto } from '../dto/destination-response.dto';
@@ -6,6 +6,8 @@ import { CreateDestinationDto } from '../dto/create-destination.dto';
 import { UpdateDestinationDto } from '../dto/update-destination.dto';
 import { UpdateDestinationStatusDto } from '../dto/update-destination-status.dto';
 import { UpdateDestinationFeaturedDto } from '../dto/update-destination-featured.dto';
+import { CreateCategoryDto } from '../dto/create-category.dto';
+import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { DestinationNotFoundException } from '../exceptions/destination-not-found.exception';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 import { ContentStatus } from '@prisma/client';
@@ -153,5 +155,48 @@ export class DestinationService {
   async getNearby(lat?: number, lng?: number, limit = 6): Promise<DestinationResponseDto[]> {
     const list = await this.destinationRepository.findNearby(lat, lng, limit);
     return list.map((dest) => DestinationMapper.toResponseDto(dest));
+  }
+  async createCategory(dto: CreateCategoryDto) {
+    const name = dto.name.trim();
+
+    const duplicate = await this.destinationRepository.findCategoryByName(name);
+    if (duplicate) {
+      throw new ConflictException('Tên danh mục đã tồn tại.');
+    }
+
+    return this.destinationRepository.createCategory({
+      name,
+      iconUrl: dto.iconUrl?.trim(),
+    });
+  }
+
+  async updateCategory(id: number, dto: UpdateCategoryDto) {
+    const existing = await this.destinationRepository.findCategoryById(id);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy danh mục.');
+    }
+
+    const name = dto.name?.trim();
+    if (name) {
+      const duplicate = await this.destinationRepository.findCategoryByName(name, id);
+      if (duplicate) {
+        throw new ConflictException('Tên danh mục đã tồn tại.');
+      }
+    }
+
+    return this.destinationRepository.updateCategory(id, {
+      ...(name === undefined ? {} : { name }),
+      ...(dto.iconUrl === undefined ? {} : { iconUrl: dto.iconUrl?.trim() ?? null }),
+    });
+  }
+
+  async deleteCategory(id: number) {
+    const existing = await this.destinationRepository.findCategoryById(id);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy danh mục.');
+    }
+
+    await this.destinationRepository.deleteCategory(id);
+    return { message: 'Đã xóa danh mục thành công.' };
   }
 }

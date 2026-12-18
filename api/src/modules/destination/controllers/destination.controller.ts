@@ -20,6 +20,8 @@ import { DestinationService } from '../services/destination.service';
 import { DestinationResponseDto, DestinationImageDto } from '../dto/destination-response.dto';
 import { CreateDestinationDto } from '../dto/create-destination.dto';
 import { UpdateDestinationDto } from '../dto/update-destination.dto';
+import { CreateCategoryDto } from '../dto/create-category.dto';
+import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { UpdateDestinationStatusDto } from '../dto/update-destination-status.dto';
 import { UpdateDestinationFeaturedDto } from '../dto/update-destination-featured.dto';
 import { OptionalJwtAuthGuard } from '../../../shared/guards/optional-jwt-auth.guard';
@@ -76,6 +78,29 @@ export class DestinationController {
   @Get('categories')
   async getCategories() {
     return this.destinationService.getAllCategories();
+  }
+  @Post('categories')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  createCategory(@Body() dto: CreateCategoryDto) {
+    return this.destinationService.createCategory(dto);
+  }
+
+  @Put('categories/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  updateCategory(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCategoryDto,
+  ) {
+    return this.destinationService.updateCategory(id, dto);
+  }
+
+  @Delete('categories/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  deleteCategory(@Param('id', ParseIntPipe) id: number) {
+    return this.destinationService.deleteCategory(id);
   }
   @Get('featured')
   @ApiOperation({summary: 'Lấy danh sách địa điểm nổi bật'})
