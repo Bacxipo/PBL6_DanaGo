@@ -14,6 +14,10 @@ export class NotificationRepository {
     });
   }
 
+  async findById(id: number): Promise<NotificationEntity | null> {
+    return this.prisma.notification.findUnique({ where: { id } });
+  }
+
   async markAsRead(id: number): Promise<NotificationEntity> {
     return this.prisma.notification.update({
       where: { id },
