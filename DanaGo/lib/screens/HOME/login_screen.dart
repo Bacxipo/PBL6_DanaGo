@@ -12,6 +12,7 @@ import 'package:smarttrip/widgets/common/custom_text_field.dart';
 import 'package:smarttrip/widgets/common/danago_logo.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/api_client.dart';
+import 'package:smarttrip/screens/HOME/reset_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -104,13 +105,23 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _isLoading = true);
     try {
-      await AuthService.instance.login(
+      final result = await AuthService.instance.login(
         emailOrUsername: email,
         password: password,
       );
       if (!mounted) return;
+      if (result['passwordResetRequest'] == true) {
+        UiHelpers.showSuccess(
+          context,
+          'Đã xác nhận mật khẩu tạm. Vui lòng đặt mật khẩu mới!',
+        );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const ResetPasswordScreen()),
+        );
+        return;
+      }
       final prefs = await AuthService.instance.getPreferences();
-      if (!mounted) return;
       if (prefs.isEmpty) {
         UiHelpers.showSuccess(
           context,
@@ -328,7 +339,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         height: 22,
                         width: 22,
                         fit: BoxFit.contain,
-                        errorWidget: const Icon(Icons.g_mobiledata_rounded, size: 22),
+                        errorWidget: const Icon(
+                          Icons.g_mobiledata_rounded,
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Text(

@@ -34,7 +34,7 @@ class ApiClient {
         lower.contains('10.0.2.2');
   }
 
-  /// Đánh thức server (đặc biệt hữu ích cho Render Free cold-start) trước khi vào Home.
+  /// Đánh thức server trước khi vào Home.
   /// Ping endpoint công khai nhẹ nhất để khởi động cả NestJS lẫn pool DB.
   Future<bool> wakeUpServer({
     Duration maxWait = const Duration(seconds: 60),
@@ -181,6 +181,12 @@ class ApiClient {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return jsonBody;
     }
+    final msg = (jsonBody is Map && jsonBody['message'] != null)
+        ? (jsonBody['message'] is List
+              ? (jsonBody['message'] as List).join(',')
+              : jsonBody['message'].toString())
+        : 'yêu cầu thất bại (${response.statusCode})';
+    throw ApiException(msg, statusCode: response.statusCode);
   }
 
   // Bắt các lỗi mất kết nối vật lý

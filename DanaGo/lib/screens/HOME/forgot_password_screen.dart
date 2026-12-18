@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/utils/ui_helpers.dart';
 import 'package:smarttrip/utils/validators.dart';
@@ -13,13 +14,14 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final TextEditingController _emailController = TextEditingController();
+  bool _isLoading = false;
   @override
   void dispose() {
     _emailController.dispose();
     super.dispose();
   }
 
-  void _handleSendCode() {
+  Future<void> _handleSendCode() async {
     final String email = _emailController.text.trim();
     if (email.isEmpty) {
       UiHelpers.showError(context, 'Vui lòng nhập địa chỉ Email!');
@@ -29,7 +31,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       UiHelpers.showError(context, 'Địa chỉ Email không đúng định dạng!');
       return;
     }
-    UiHelpers.showSuccess(context, 'Mật khẩu mới đã được gửi về $email!');
+    setState(() => _isLoading = true);
+    try {
+      final msg = await AuthService.instance.requestPassReset(email);
+      if (!mounted) return;
+      UiHelpers.showSuccess(context, msg);
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      UiHelpers.showError(context, e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -77,7 +92,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Vui lòng nhập email của bạn để nhận mã xác minh thiết lập lại mật khẩu.',
+                'Vui lòng nhập email của bạn để nhận mật khẩu tạm thời.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -114,15 +129,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: _handleSendCode,
-                  child: const Text(
-                    'Gửi mã xác minh',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  onPressed: _isLoading ? null : _handleSendCode,
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Gửi xác nhận',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 28),

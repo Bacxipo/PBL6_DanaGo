@@ -169,6 +169,39 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  // yêu cầu gửi mk  tạm qua mail
+  Future<String> requestPassReset(String email) async {
+    final res = await ApiClient.instance.post(
+      '/identity/auth/forgot-password',
+      body: {'email': email.trim().toLowerCase()},
+    );
+    if (res is Map<String, dynamic> && res['message'] != null) {
+      return res['message'].toString();
+    }
+    return 'Mật khẩu tạm thời đã được gửi đến hòm thư của bạn.';
+  }
+
+  // Đặt lại mk
+  Future<String> changePass({
+    String? currentPass,
+    required String newPass,
+    required String confirmPass,
+  }) async {
+    final res = await ApiClient.instance.patch(
+      'identity/users/me/password',
+      body: {
+        if (currentPass != null && currentPass.isNotEmpty)
+          'currentPassword': currentPass,
+        'newPassword': newPass,
+        'confirmPassword': confirmPass,
+      },
+    );
+    if (res is Map<String, dynamic> && res['message'] != null) {
+      return res['message'].toString();
+    }
+    return 'Đổi mật khẩu thành công';
+  }
+
   // Đăng xuất
   Future<void> logout() async {
     _cachedProfile = null;
@@ -191,7 +224,9 @@ class AuthService extends ChangeNotifier {
   // Theo dõi / Hủy theo dõi một người dùng
   Future<Map<String, dynamic>?> toggleFollow(int targetUserId) async {
     try {
-      final res = await ApiClient.instance.post('/identity/users/$targetUserId/follow');
+      final res = await ApiClient.instance.post(
+        '/identity/users/$targetUserId/follow',
+      );
       if (res is Map<String, dynamic>) {
         notifyListeners();
         return res;
@@ -205,7 +240,9 @@ class AuthService extends ChangeNotifier {
   // Lấy thống kê theo dõi của một người dùng
   Future<Map<String, dynamic>?> getFollowStats(int targetUserId) async {
     try {
-      final res = await ApiClient.instance.get('/identity/users/$targetUserId/follow-stats');
+      final res = await ApiClient.instance.get(
+        '/identity/users/$targetUserId/follow-stats',
+      );
       return res as Map<String, dynamic>?;
     } catch (_) {
       return null;
@@ -215,7 +252,9 @@ class AuthService extends ChangeNotifier {
   // Lấy thông tin công khai của một người dùng theo ID
   Future<Map<String, dynamic>?> getPublicProfile(int userId) async {
     try {
-      final res = await ApiClient.instance.get('/identity/users/$userId/public');
+      final res = await ApiClient.instance.get(
+        '/identity/users/$userId/public',
+      );
       return res as Map<String, dynamic>?;
     } catch (_) {
       return null;
@@ -225,7 +264,9 @@ class AuthService extends ChangeNotifier {
   // Lấy danh sách sở thích (categoryIds)
   Future<List<int>> getPreferences() async {
     try {
-      final res = await ApiClient.instance.get('/identity/users/me/preferences');
+      final res = await ApiClient.instance.get(
+        '/identity/users/me/preferences',
+      );
       if (res is Map<String, dynamic> && res['categoryIds'] is List) {
         return (res['categoryIds'] as List)
             .whereType<num>()

@@ -96,6 +96,37 @@ export class PasswordResetService {
   }
 
   private async sendResetPasswordEmail(email: string, fullName: string, password: string): Promise<void> {
+    const textContent = [
+      `Xin chào ${fullName || 'bạn'},`,
+      '',
+      `Mật khẩu tạm thời của bạn là: ${password}`,
+      'Mật khẩu này có hiệu lực trong 15 phút. Sau khi đăng nhập, hãy vào Cá nhân > Cài đặt tài khoản để đặt mật khẩu mới.',
+      '',
+      'Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.',
+    ].join('\n');
+
+    const webhookUrl = process.env.MAIL_WEBHOOK_URL?.trim();
+    if (webhookUrl) {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          secret: process.env.MAIL_WEBHOOK_SECRET || 'danago-mail-secret-2026',
+          to: email,
+          subject: 'Mật khẩu tạm thời DanaGo',
+          text: textContent,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Mail webhook failed: ${res.status}`);
+      }
+      const data = await res.json().catch(() => null) as { ok?: boolean } | null;
+      if (data && data.ok === false) {
+        throw new Error('Mail webhook rejected request (invalid secret).');
+      }
+      return;
+    }
+
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
     const port = Number(SMTP_PORT || 587);
     if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD || !Number.isInteger(port) || port <= 0) {
@@ -113,14 +144,7 @@ export class PasswordResetService {
       from: SMTP_FROM || SMTP_USER,
       to: email,
       subject: 'Mật khẩu tạm thời DanaGo',
-      text: [
-        `Xin chào ${fullName || 'bạn'},`,
-        '',
-        `Mật khẩu tạm thời của bạn là: ${password}`,
-        'Mật khẩu này có hiệu lực trong 15 phút. Sau khi đăng nhập, hãy vào Cá nhân > Cài đặt tài khoản để đặt mật khẩu mới.',
-        '',
-        'Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.',
-      ].join('\n'),
+      text: textContent,
     });
   }
 }
