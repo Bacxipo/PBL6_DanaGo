@@ -30,9 +30,6 @@ export default function PlaceCard({
         (favoriteState.signedIn && Boolean(favoriteState.error)) ||
         !Number.isSafeInteger(Number(id)) ||
         Number(id) <= 0;
-    const error = favoriteState?.error;
-    const retry = favoriteState?.refresh;
-
     const handleHeartClick = (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -147,22 +144,6 @@ export default function PlaceCard({
             )}
 
             <div className="p-4 flex flex-col flex-grow justify-between gap-3">
-                {error && (
-                    <div role="alert" className="text-xs text-red-600">
-                        {error}
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                retry();
-                            }}
-                            className="ml-2 underline"
-                        >
-                            Thử lại
-                        </button>
-                    </div>
-                )}
                 <div>
                     <h3 className="min-h-12 font-semibold text-base leading-6 text-[#163438] group-hover:text-[#006971] transition-colors line-clamp-2">
                         {name}

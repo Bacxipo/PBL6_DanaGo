@@ -4,6 +4,7 @@
 import { getMyFavorites, addFavorite, removeFavorite } from '@/lib/favorite-api';
     import Link from 'next/link';
     import { Clock, Ticket, Car, Heart, CalendarPlus } from 'lucide-react';
+    import FavoriteErrorNotice from './FavoriteErrorNotice';
 
     export default function PlaceAction({
         time = '08:00 - 18:00',
@@ -150,10 +151,7 @@ import { getMyFavorites, addFavorite, removeFavorite } from '@/lib/favorite-api'
                                         />
                                         <span>{isFavorited ? 'Đã lưu vào yêu thích' : 'Lưu vào yêu thích'}</span>
                                     </button>
-                                    {error && <div role="alert" className="text-sm text-red-600">
-                                        {error}
-                                        <button type="button" onClick={retry} className="ml-2 underline">Thử lại</button>
-                                    </div>}
+                                    <FavoriteErrorNotice error={error} onRetry={retry} />
                                 </div>
                             </div>
                             );

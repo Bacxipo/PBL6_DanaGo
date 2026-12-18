@@ -13,6 +13,7 @@ import RecommendedPlaces from '../components/home/RecommendedPlaces';
 import NearbyPlaces from '../components/home/NearbyPlaces';
 import ItineraryBanner from '../components/home/ItineraryBanner';
 import UpcomingEvents from '../components/comon/event/UpcomingEvents';
+import FavoriteErrorNotice from '../components/comon/place/FavoriteErrorNotice';
 
 export default function Home() {
     const [favoriteItems, setFavoriteItems] = useState([]);
@@ -122,6 +123,14 @@ export default function Home() {
         <section className="w-full space-y-12 pb-8 pt-4 sm:space-y-16 sm:px-4">
             <HomeHero />
             <HomeCategories />
+            {favoritesError && (
+                <div className="w-full max-w-7xl mx-auto px-2">
+                    <FavoriteErrorNotice
+                        error={favoritesError}
+                        onRetry={() => setFavoritesReloadKey((value) => value + 1)}
+                    />
+                </div>
+            )}
             <FeaturedPlaces favoriteState={favoriteState} />
             <UpcomingEvents />
             <RecommendedPlaces favoriteState={favoriteState} />
