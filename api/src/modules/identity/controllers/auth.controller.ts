@@ -38,7 +38,14 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto): Promise<AuthResponseDto> {
-    return this.authService.login(dto);
+    return this.authService.login(dto, 'user');
+  }
+
+  // Cổng quản trị (WebAdmin): chỉ ADMIN/STAFF; endpoint /login ở trên từ chối ADMIN/STAFF
+  @Post('admin/login')
+  @HttpCode(HttpStatus.OK)
+  async adminLogin(@Body() dto: LoginDto): Promise<AuthResponseDto> {
+    return this.authService.login(dto, 'admin');
   }
 
   @Post('forgot-password')

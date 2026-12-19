@@ -1,4 +1,4 @@
-import { CONTENT_STATUSES, type AmenityItem, type AuthResponse, type Category, type CategoryInput, type ContentStatus, type CreateUserInput, type Destination, type DestinationImage, type DestinationInput, type Dining, type DiningInput, type EventInput, type EventItem, type FeedPost, type Lodging, type LodgingInput, type Review, type Trends, type User, type UserRole, type UserStatus } from './types';
+import { CONTENT_STATUSES, type AmenityItem, type AuthResponse, type Category, type CategoryInput, type ContentStatus, type CreateUserInput, type Destination, type DestinationImage, type DestinationInput, type Dining, type DiningInput, type EventInput, type EventItem, type FeedPost, type Lodging, type LodgingInput, type Review, type Trends, type User, type UserStatus } from './types';
 
 // Luôn gọi backend thật; đặt NEXT_PUBLIC_API_URL khi cần trỏ sang host khác (mặc định localhost:5000).
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -116,7 +116,8 @@ const createApproved = async <T extends { id: number }>(path: string, body: unkn
 
 // ───────── Endpoint theo module backend ─────────
 export const authApi = {
-  login: (emailOrUsername: string, password: string) => api.post<AuthResponse>('/identity/auth/login', { emailOrUsername, password })
+  // Cổng quản trị: BE chỉ nhận ADMIN/STAFF ở endpoint này
+  login: (emailOrUsername: string, password: string) => api.post<AuthResponse>('/identity/auth/admin/login', { emailOrUsername, password })
 };
 
 // Chỉ ADMIN gọi được
@@ -124,7 +125,6 @@ export const userApi = {
   list: () => api.get<User[]>('/identity/users'),
   create: (input: CreateUserInput) => api.post<User>('/identity/users', input),
   setStatus: (id: number, status: UserStatus) => api.patch<User>(`/identity/users/${id}/status`, { status }),
-  setRole: (id: number, role: UserRole) => api.patch<User>(`/identity/users/${id}/role`, { role }),
   // Đổi ảnh đại diện của chính mình (mọi vai trò đều gọi được) - PATCH /identity/users/me/avatar, field "file"
   updateMyAvatar: (file: File) => {
     const formData = new FormData();

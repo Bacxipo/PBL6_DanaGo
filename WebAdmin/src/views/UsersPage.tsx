@@ -59,9 +59,6 @@ export default function UsersPage() {
   const changeStatus = (u: User, status: UserStatus) =>
     run(async () => replaceUser(await userApi.setStatus(u.id, status)), `Đã cập nhật trạng thái của ${u.fullName}.`);
 
-  const changeRole = (u: User, role: UserRole) =>
-    run(async () => replaceUser(await userApi.setRole(u.id, role)), `${u.fullName} giờ là ${role}.`);
-
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     const ok = await run(async () => {
@@ -162,24 +159,11 @@ export default function UsersPage() {
                                 </div>
                               </td>
                               <td className="py-3.5 px-4 font-mono text-gray-600">@{user.username}</td>
+                              {/* Chỉ hiển thị: cổng đăng nhập đã tách theo vai trò nên không đổi vai trò ở đây */}
                               <td className="py-3.5 px-4">
-                                {isSelf ? (
-                                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] border ${ROLE_BADGE[user.role]}`}>
-                                    <Shield className="w-3 h-3" /> {user.role}
-                                  </span>
-                                ) : (
-                                  <select
-                                    value={user.role}
-                                    disabled={busy}
-                                    onChange={(e) => changeRole(user, e.target.value as UserRole)}
-                                    aria-label={`Vai trò của ${user.fullName}`}
-                                    className={`px-2 py-1 rounded-full font-bold text-[11px] border outline-none cursor-pointer ${ROLE_BADGE[user.role]}`}
-                                  >
-                                    <option value="ADMIN">ADMIN</option>
-                                    <option value="STAFF">STAFF</option>
-                                    <option value="USER">USER</option>
-                                  </select>
-                                )}
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] border ${ROLE_BADGE[user.role]}`}>
+                                  {user.role !== 'USER' && <Shield className="w-3 h-3" />} {user.role}
+                                </span>
                               </td>
                               <td className="py-3.5 px-4 text-gray-600 font-medium">{formatDate(user.createdAt)}</td>
                               <td className="py-3.5 px-4">
