@@ -1,16 +1,11 @@
-﻿query,expected
-quán cà phê view đẹp ở Hội An,Faifo Coffee|The Inner Hoian by Àla|Roving Chillhouse|Hoi An Roastery
-chỗ cà phê yên tĩnh để làm việc ở Hội An,Faifo Coffee|Hoi An Roastery|Reaching Out Tea House
-muốn ăn mì Quảng ngon ở Đà Nẵng,Mì Quảng Cô Sáu|Mì Quảng sứa Hồng Vân|Mì Quảng Bà Mua|Mì Quảng 1A|Mì Quảng Tiếng Quý (Phú Chiêm)
-đặc sản bánh tráng cuốn thịt heo ở Đà Nẵng,Đặc sản Trần|Bánh tráng thịt heo Bà Mua
-ăn bánh xèo giòn ngon,Bánh xèo Bà Dưỡng|Bánh Xèo 76|Bánh xèo tôm nhảy Cô Ba
+query,expected
 đi thăm thánh địa Chăm cổ,Thánh địa Mỹ Sơn
-đi cáp treo và chụp ảnh cầu có hai bàn tay vàng,Sun World Ba Na Hills (Cáp treo & Cầu Vàng)
+đi cáp treo và chụp ảnh cầu có hai bàn tay vàng,Sun World Ba Na Hills
 xem rồng phun lửa cuối tuần,"Cầu Rồng & Màn phun lửa, phun nước cuối tuần"
 bãi biển nổi tiếng nhất Đà Nẵng,Bãi biển Mỹ Khê
 "bãi biển đẹp, ít người, muốn yên tĩnh",Bãi biển An Bàng|Bãi biển Rạng|Bãi biển Thanh Bình
-ngắm bình minh trên bán đảo Sơn Trà,Bán đảo Sơn Trà|Hải đăng Tiên Sa|Bãi Nam Sơn Trà (Bãi Nồm)
-đi chùa linh thiêng trên Sơn Trà,Chùa Linh Ứng Sơn Trà (Linh Ứng Bãi Bụt)
+ngắm bình minh trên bán đảo Sơn Trà,Bán đảo Sơn Trà|Hải đăng Tiên Sa|Bãi Nam Sơn Trà
+đi chùa linh thiêng trên Sơn Trà,Chùa Linh Ứng Sơn Trà
 làng làm gốm truyền thống ở Hội An,Làng gốm Thanh Hà
 làng trồng rau thư giãn đạp xe,Làng rau Trà Quế
 làng mộc truyền thống ở Hội An,Làng mộc Kim Bồng
@@ -18,14 +13,29 @@ làng mộc truyền thống ở Hội An,Làng mộc Kim Bồng
 phố cổ di sản thế giới để đi bộ buổi tối,Phố Cổ Hội An (Di sản Văn hóa Thế giới)
 cầu cổ biểu tượng của Hội An,Chùa Cầu Hội An (Cầu Nhật Bản)
 đèo đẹp để chụp ảnh và lái xe,Đèo Hải Vân ('Thiên hạ đệ nhất hùng quan')
-chợ ăn vặt buổi tối,Chợ Cồn Đà Nẵng (Thiên đường Ẩm thực)|Chợ Đêm Sơn Trà
+chợ ăn vặt buổi tối,Chợ Cồn Đà Nẵng|Chợ Đêm Sơn Trà
 khu chợ cổ mua đồ lưu niệm ở Đà Nẵng,Chợ Hàn Đà Nẵng
 khám phá hang động và núi đá Ngũ Hành Sơn,Danh thắng Ngũ Hành Sơn & Làng đá Non Nước|Động Huyền Không (Ngũ Hành Sơn)
-"đi chơi với trẻ nhỏ, có công viên và trò chơi",Sun World Ba Na Hills (Cáp treo & Cầu Vàng)|VinWonders Nam Hội An|Công viên Hội An
+"đi chơi với trẻ nhỏ, có công viên và trò chơi",Sun World Ba Na Hills|VinWonders Nam Hội An|Công viên Hội An
 xem show diễn ban đêm về Hội An xưa,Show Thực cảnh Ký Ức Hội An (Hoi An Memories)
-ăn cao lầu Hội An,Cao lầu Thanh|Cao lầu Bá Lễ|Cao lầu Trung Bắc
-quán cơm gà ngon ở Hội An,Cơm gà Bà Buội|Cơm gà Long
-ăn hải sản tươi ở Cửa Đại,Hải sản A Rồi Cửa Đại
 tắm thác nước mát mùa hè,Khu du lịch Trượt thác Hòa Phú Thành
 đi trekking săn mây ở vùng núi,Nóc Tắk Pổ|Thác Mây Treo
 muốn đi thác nước và suối trong rừng,Thác Ba Đờ Phọt|Suối Đá Ngơ
+tắm suối khoáng nóng thư giãn ở Hòa Vang,Công viên Suối khoáng nóng Núi Thần Tài
+chèo thuyền thúng ở rừng dừa Hội An,Rừng dừa Bảy Mẫu
+chơi vòng quay mặt trời và công viên giải trí ban đêm ở Đà Nẵng,Đà Nẵng Downtown (Công viên Asia Park & Vòng quay Mặt Trời Sun Wheel)
+tham quan nhà cổ hàng trăm năm tuổi ở phố cổ Hội An,Nhà cổ Tấn Ký
+ngắm cầu quay bắc qua sông Hàn vào ban đêm,Cầu Quay Sông Hàn
+đi dạo cầu đi bộ ngắm cảnh sông Hàn buổi tối,Cầu Đi bộ Nguyễn Văn Trỗi
+check-in kiến trúc mái vòm độc đáo bên sông Hàn,Công viên APEC
+cắm trại bên hồ xanh mát gần Đà Nẵng,Hồ Hòa Trung|Hồ Xanh
+khám phá hồ nước lớn và du lịch sinh thái ở Nam Quảng Nam,Hồ Phú Ninh
+tìm hiểu văn hóa Phật giáo tại bảo tàng ở Đà Nẵng,Bảo tàng Văn hóa Phật giáo
+tham quan bảo tàng lịch sử về Bác Hồ ở Đà Nẵng,Bảo tàng Hồ Chí Minh
+viếng chùa cổ trên đảo Cù Lao Chàm,Chùa Hải Tạng
+trải nghiệm làng dệt thổ cẩm truyền thống của đồng bào vùng cao,Làng dệt thổ cẩm Đhơ Rôồng|Làng nghề dệt thổ cẩm Zara
+ngắm biển và check-in ghềnh đá đen ở Quảng Nam,Bàng Than - Vũng An Hòa
+đi bộ và ngắm cảnh cầu dây văng dài bắc qua cửa biển Đà Nẵng,Cầu Thuận Phước
+tìm hiểu di tích lịch sử cách mạng ở Tây Bắc Quảng Nam,Địa đạo Phú An - Phú Xuân|Di tích Chiến thắng Thượng Đức
+khám phá suối mát tự nhiên gần Bà Nà,Suối Mơ Bà Nà|Suối Đá Hang
+ngắm biển bình yên ở Tam Thanh Quảng Nam,Bãi biển Tam Thanh
