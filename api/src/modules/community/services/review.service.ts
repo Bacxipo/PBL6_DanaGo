@@ -1,4 +1,4 @@
-import { 
+import {
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -7,7 +7,7 @@ import {
 import { ReviewRepository } from '../repositories/review.repository';
 import { ReviewMapper } from '../mappers/review.mapper';
 import { ReviewResponseDto } from '../dto/review-response.dto';
-import { PrismaService } from '../../../shared/database/prisma.service';
+import { DestinationService } from '../../destination/services/destination.service';
 import { CreateReviewDto } from '../dto/create-review.dto';
 import { UpdateReviewDto } from '../dto/update-review.dto';
 import { ContentStatus } from '@prisma/client';
@@ -18,9 +18,9 @@ import 'multer';
 export class ReviewService {
   constructor(
     private readonly reviewRepository: ReviewRepository,
-    private readonly prisma: PrismaService,
+    private readonly destinationService: DestinationService,
     private readonly storageService: SupabaseStorageService,
-  ) {}
+  ) { }
 
   // 1. Lấy danh sách reviews đã duyệt của 1 điểm đến (cho người dùng xem công khai)
   async getDestinationReviews(destinationId: number): Promise<ReviewResponseDto[]> {
@@ -36,53 +36,44 @@ export class ReviewService {
 
   // 3. Tạo review mới (Mặc định trạng thái PENDING chờ Admin duyệt)
   async createReview(
-    userId: number, 
+    userId: number,
     dto: CreateReviewDto,
     files?: Express.Multer.File[], // Nhận các file ảnh từ Controller
-): Promise<ReviewResponseDto> {
+  ): Promise<ReviewResponseDto> {
     // 1. Kiểm tra địa điểm tồn tại
-    const destination = await this.prisma.destination.findUnique({
-        where: { id: dto.destinationId },
-    });
+    const destination = await this.destinationService.findRatingTarget(dto.destinationId);
     if (!destination) {
-        throw new NotFoundException(`Không tìm thấy điểm đến với id ${dto.destinationId}.`);
+      throw new NotFoundException(`Không tìm thấy điểm đến với id ${dto.destinationId}.`);
     }
 
     // 2. Chống spam: User đã đánh giá địa điểm này chưa
-    const existingReview = await this.prisma.review.findUnique({
-        where: {
-            userId_destinationId: {
-                userId,
-                destinationId: dto.destinationId,
-            },
-        },
-    });
+    const existingReview = await this.reviewRepository.findByUserAndDestination(userId, dto.destinationId);
     if (existingReview) {
-        throw new ConflictException('Bạn đã đánh giá địa điểm này rồi. Hãy sử dụng chức năng chỉnh sửa!');
+      throw new ConflictException('Bạn đã đánh giá địa điểm này rồi. Hãy sử dụng chức năng chỉnh sửa!');
     }
 
-  
+
     if (files && files.length > 0) {
-        const uploadedUrls: string[] = [];
-        for (const file of files) {
-            const url = await this.storageService.uploadFile(
-                file,
-                'review_image',               // Bucket riêng của review
-                `dest-${dto.destinationId}`,    // Thư mục chia theo ID địa điểm
-            );
-            uploadedUrls.push(url);
-        }
-        dto.images = [...(dto.images || []), ...uploadedUrls];
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const url = await this.storageService.uploadFile(
+          file,
+          'review_image',               // Bucket riêng của review
+          `dest-${dto.destinationId}`,    // Thư mục chia theo ID địa điểm
+        );
+        uploadedUrls.push(url);
+      }
+      dto.images = [...(dto.images || []), ...uploadedUrls];
     }
 
     // 4. Lưu vào Database
     const created = await this.reviewRepository.create(userId, dto);
     await this.updateDestinationAvgRating(dto.destinationId);
     return ReviewMapper.toResponseDto(created);
-}
+  }
 
   // 4. Chỉnh sửa review (Sau khi sửa, chuyển lại PENDING để Admin duyệt lại)
-   async updateReview(
+  async updateReview(
     reviewId: number,
     userId: number,
     dto: UpdateReviewDto,
@@ -160,25 +151,14 @@ export class ReviewService {
 
   // Helper tính và cập nhật avgRating trong bảng Destination
   private async updateDestinationAvgRating(destinationId: number): Promise<void> {
-  const destination = await this.prisma.destination.findUnique({
-    where: { id: destinationId },
-    select: { avgRating: true },
-  });
-  if (!destination) return;
-  const { sumRating, totalReviews } = await this.reviewRepository.calculateAvgRating(destinationId);
-  if (totalReviews === 0) return;
-  const initialRating = destination.avgRating ? Number(destination.avgRating) : 0;
-  let newAvgRating = 0;
-  if (initialRating > 0) {
-    newAvgRating = (initialRating + sumRating) / (1 + totalReviews);
-  } else {
-    newAvgRating = sumRating / totalReviews;
+      const destination = await this.destinationService.findRatingTarget(destinationId);
+      if (!destination) return;
+      const { sumRating, totalReviews } = await this.reviewRepository.calculateAvgRating(destinationId);
+      if (totalReviews === 0) return;
+      const initialRating = destination.avgRating ? Number(destination.avgRating) : 0;
+      const newAvgRating = initialRating > 0
+        ? (initialRating + sumRating) / (1 + totalReviews)
+        : sumRating / totalReviews;
+      await this.destinationService.updateAvgRating(destinationId, Number(newAvgRating.toFixed(1)));
+    }
   }
-  await this.prisma.destination.update({
-    where: { id: destinationId },
-    data: {
-      avgRating: Number(newAvgRating.toFixed(1)),
-    },
-  });
-}
-}

@@ -13,6 +13,6 @@ import { LodgingRepository } from './repositories/lodging.repository';
   ],
   controllers: [LodgingController],
   providers: [LodgingService, LodgingRepository],
-  exports: [LodgingService, LodgingRepository],
+  exports: [LodgingService],
 })
 export class LodgingModule { }

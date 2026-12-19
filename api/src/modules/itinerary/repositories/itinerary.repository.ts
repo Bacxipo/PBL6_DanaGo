@@ -162,12 +162,7 @@ export class ItineraryRepository {
    * Lưu toàn bộ lịch trình cùng danh sách hoạt động và checklist items vào Database
    */
   async saveFullItinerary(dto: SaveFullItineraryDto) {
-    // 1. Xác định user hợp lệ
-    let userId = dto.userId;
-    if (!userId) {
-      const defaultUser = await this.prisma.user.findFirst();
-      userId = defaultUser ? defaultUser.id : 1;
-    }
+    const userId = dto.userId!;
 
     // 2. Tạo hoặc cập nhật Itinerary
     let itineraryId = dto.id && !isNaN(Number(dto.id)) ? Number(dto.id) : null;
@@ -218,69 +213,11 @@ export class ItineraryRepository {
             const act = activities[orderIndex];
             const itemType = act.tag || act.type || act.itemType || 'attraction';
 
-            // Phân biệt destinationId vs lodgingId vs diningId
-            let validDestId: number | null = null;
-            let validLodgingId: bigint | null = null;
-            let validDiningId: bigint | null = null;
-
-            const rawType = String(act.type || act.itemType || '').toLowerCase();
-            const rawLabel = String(act.label || act.tag || '').toLowerCase();
-
-            const isLodgingType =
-              Boolean(act.lodgingId) ||
-              ['checkin', 'checkout', 'return', 'lodging'].includes(String(itemType).toLowerCase()) ||
-              ['checkin', 'checkout', 'return', 'lodging'].includes(rawType) ||
-              rawLabel.includes('khách sạn') ||
-              rawLabel.includes('nhận phòng') ||
-              rawLabel.includes('trả phòng');
-
-            const isDiningType =
-              !isLodgingType &&
-              (Boolean(act.diningId) ||
-                ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(String(itemType).toLowerCase()) ||
-                ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(rawType) ||
-                rawLabel.includes('bữa sáng') ||
-                rawLabel.includes('bữa trưa') ||
-                rawLabel.includes('bữa tối') ||
-                rawLabel.includes('ẩm thực') ||
-                rawLabel.includes('quán ăn') ||
-                rawLabel.includes('nhà hàng') ||
-                rawLabel.includes('cà phê'));
-
-            if (isLodgingType) {
-              const loId = act.lodgingId || act.placeId || act.id;
-              if (loId && !isNaN(Number(loId)) && Number(loId) > 0 && Number(loId) < 1000000000) {
-                const loExists = await this.prisma.lodging.findUnique({
-                  where: { id: BigInt(loId) },
-                  select: { id: true },
-                });
-                if (loExists) {
-                  validLodgingId = loExists.id;
-                }
-              }
-            } else if (isDiningType) {
-              const dinId = act.diningId || act.placeId || act.id;
-              if (dinId && !isNaN(Number(dinId)) && Number(dinId) > 0 && Number(dinId) < 1000000000) {
-                const dinExists = await this.prisma.dining.findUnique({
-                  where: { id: BigInt(dinId) },
-                  select: { id: true },
-                });
-                if (dinExists) {
-                  validDiningId = dinExists.id;
-                }
-              }
-            } else {
-              const destId = act.destinationId || act.placeId || act.id;
-              if (destId && !isNaN(Number(destId)) && Number(destId) > 0 && Number(destId) < 1000000000) {
-                const destExists = await this.prisma.destination.findUnique({
-                  where: { id: Number(destId) },
-                  select: { id: true },
-                });
-                if (destExists) {
-                  validDestId = destExists.id;
-                }
-              }
-            }
+            const validDestId: number | null = act._resolvedDestId ?? null;
+            const validLodgingId: bigint | null =
+              act._resolvedLodgingId != null ? BigInt(act._resolvedLodgingId) : null;
+            const validDiningId: bigint | null =
+              act._resolvedDiningId != null ? BigInt(act._resolvedDiningId) : null;
 
             const createdItem = await this.prisma.itineraryItem.create({
               data: {

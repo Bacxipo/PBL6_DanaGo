@@ -1,6 +1,10 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ItineraryRepository } from '../repositories/itinerary.repository';
 import { CreateChecklistDto, UpdateChecklistDto, SaveFullItineraryDto } from '../dto/checklist.dto';
+import { DestinationService } from '../../destination/services/destination.service';
+import { LodgingService } from '../../lodging/services/lodging.service';
+import { DiningService } from '../../dining/services/dining.service';
+import { UserService } from '../../identity/services/user.service';
 
 type Requester = { sub: number; role?: string };
 
@@ -8,7 +12,13 @@ const canManageAll = (user: Requester) => user.role === 'ADMIN' || user.role ===
 
 @Injectable()
 export class ItineraryService {
-  constructor(private readonly itineraryRepository: ItineraryRepository) { }
+  constructor(
+    private readonly itineraryRepository: ItineraryRepository,
+    private readonly destinationService: DestinationService,
+    private readonly lodgingService: LodgingService,
+    private readonly diningService: DiningService,
+    private readonly userService: UserService,
+  ) { }
 
   async getUserItineraries(userId: number, user: Requester) {
     if (userId !== Number(user.sub) && !canManageAll(user)) {
@@ -112,10 +122,85 @@ export class ItineraryService {
       }
     }
 
+    const resolvedUserId = userId || (await this.userService.findFirstUserId()) || 1;
+    const resolvedDays = await this.resolveDayReferences(dto.days);
+
     return this.itineraryRepository.saveFullItinerary({
       ...dto,
       id: databaseId,
-      userId,
+      userId: resolvedUserId,
+      days: resolvedDays,
     });
+  }
+
+  async getRecentBudgets(userId: number, limit = 3): Promise<number[]> {
+    const list = await this.itineraryRepository.findByUserId(userId);
+    return list
+      .slice(0, limit)
+      .map((it) => Number(it.budget || 0))
+      .filter((b) => b >= 300000);
+  }
+
+  private async resolveDayReferences(days?: Record<string, any[]>) {
+    if (!days || typeof days !== 'object') return days;
+    const resolved: Record<string, any[]> = {};
+    for (const [dayKey, activities] of Object.entries(days)) {
+      if (!Array.isArray(activities)) {
+        resolved[dayKey] = activities;
+        continue;
+      }
+      resolved[dayKey] = await Promise.all(
+        activities.map(async (act) => {
+          const itemType = String(act.tag || act.type || act.itemType || 'attraction').toLowerCase();
+          const rawType = String(act.type || act.itemType || '').toLowerCase();
+          const rawLabel = String(act.label || act.tag || '').toLowerCase();
+
+          const isLodgingType =
+            Boolean(act.lodgingId) ||
+            ['checkin', 'checkout', 'return', 'lodging'].includes(itemType) ||
+            ['checkin', 'checkout', 'return', 'lodging'].includes(rawType) ||
+            rawLabel.includes('khách sạn') ||
+            rawLabel.includes('nhận phòng') ||
+            rawLabel.includes('trả phòng');
+
+          const isDiningType =
+            !isLodgingType &&
+            (Boolean(act.diningId) ||
+              ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(itemType) ||
+              ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(rawType) ||
+              rawLabel.includes('bữa sáng') ||
+              rawLabel.includes('bữa trưa') ||
+              rawLabel.includes('bữa tối') ||
+              rawLabel.includes('ẩm thực') ||
+              rawLabel.includes('quán ăn') ||
+              rawLabel.includes('nhà hàng') ||
+              rawLabel.includes('cà phê'));
+
+          let _resolvedLodgingId: number | null = null;
+          let _resolvedDiningId: number | null = null;
+          let _resolvedDestId: number | null = null;
+
+          if (isLodgingType) {
+            const loId = Number(act.lodgingId || act.placeId || act.id);
+            if (Number.isInteger(loId) && loId > 0 && loId < 1000000000 && (await this.lodgingService.existsById(loId))) {
+              _resolvedLodgingId = loId;
+            }
+          } else if (isDiningType) {
+            const dinId = Number(act.diningId || act.placeId || act.id);
+            if (Number.isInteger(dinId) && dinId > 0 && dinId < 1000000000 && (await this.diningService.existsById(dinId))) {
+              _resolvedDiningId = dinId;
+            }
+          } else {
+            const destId = Number(act.destinationId || act.placeId || act.id);
+            if (Number.isInteger(destId) && destId > 0 && destId < 1000000000 && (await this.destinationService.existsById(destId))) {
+              _resolvedDestId = destId;
+            }
+          }
+
+          return { ...act, _resolvedLodgingId, _resolvedDiningId, _resolvedDestId };
+        }),
+      );
+    }
+    return resolved;
   }
 }

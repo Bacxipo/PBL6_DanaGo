@@ -13,6 +13,6 @@ import { DiningRepository } from './repositories/dining.repository';
   ],
   controllers: [DiningController],
   providers: [DiningService, DiningRepository],
-  exports: [DiningService, DiningRepository],
+  exports: [DiningService],
 })
 export class DiningModule {}

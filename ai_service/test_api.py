@@ -1,15 +1,17 @@
 """
-test_api.py - Script tự động kiểm thử 5 endpoint chính của DanaGO AI Service:
+test_api.py - Script tự động kiểm thử 6 endpoint chính của DanaGO AI Service:
   1. GET  /health     : Kiểm tra nạp dữ liệu và model embedding
   2. POST /lodging    : Lấy danh sách nơi nghỉ theo vùng và ngân sách
-  3. POST /candidates : Gợi ý địa điểm theo mô tả ngữ nghĩa
-  4. POST /plan       : Lập lịch trình 2 ngày với ngân sách 3.000.000đ
-  5. POST /reload     : Đồng bộ dữ liệu từ Backend (nếu có) và nạp lại AI
+  3. POST /dining     : Tìm kiếm quán ăn / nhà hàng / cà phê ngữ nghĩa
+  4. POST /candidates : Gợi ý địa điểm theo mô tả ngữ nghĩa
+  5. POST /plan       : Lập lịch trình 2 ngày với ngân sách 3.000.000đ
+  6. POST /reload     : Đồng bộ dữ liệu từ Backend (nếu có) và nạp lại AI
 
 Cách chạy:
   python test_api.py
-  (hoặc: .\\venv\\Scripts\\python test_api.py)
+  python test_api.py --url https://ttoannp--danago-ai-service-fastapi-app.us-east.modal.run
 """
+import argparse
 import urllib.request
 import urllib.parse
 import json
@@ -148,10 +150,29 @@ def test_plan():
 
 
 # ==============================================================================
-# TEST 4: POST /candidates
+# TEST 4: POST /dining
+# ==============================================================================
+def test_dining():
+    print_separator("TEST 4: TÌM KIẾM ẨM THỰC & CÀ PHÊ (POST /dining)")
+    payload = {
+        "query": "mì quảng ngon",
+        "region": "Đà Nẵng nội thành",
+        "top_k": 5,
+    }
+    status, data = send_request("/dining", method="POST", body=payload)
+    print(f"HTTP Status: {status}")
+    print(f"Tìm thấy: {data.get('count', 0)} quán phù hợp:")
+    for i, item in enumerate(data.get("items", []), start=1):
+        print(f"  {i}. {item.get('name')} ({item.get('district')}) - ⭐ {item.get('avg_rating')}")
+    assert status == 200 and data.get("count", 0) > 0, f"/dining thất bại: {status} {data}"
+    print("\n✅ /dining: ĐẠT")
+
+
+# ==============================================================================
+# TEST 5: POST /candidates
 # ==============================================================================
 def test_candidates():
-    print_separator("TEST 4: GỢI Ý ĐỊA ĐIỂM NGỮ NGHĨA (POST /candidates)")
+    print_separator("TEST 5: GỢI Ý ĐỊA ĐIỂM NGỮ NGHĨA (POST /candidates)")
     payload = {
         "query": "bãi biển đẹp ngắm hoàng hôn và ăn hải sản",
         "region": "Đà Nẵng nội thành",
@@ -167,10 +188,10 @@ def test_candidates():
 
 
 # ==============================================================================
-# TEST 5: POST /reload
+# TEST 6: POST /reload
 # ==============================================================================
 def test_reload():
-    print_separator("TEST 5: ĐỒNG BỘ & NẠP LẠI DỮ LIỆU AI (POST /reload)")
+    print_separator("TEST 6: ĐỒNG BỘ & NẠP LẠI DỮ LIỆU AI (POST /reload)")
     status, data = send_request("/reload", method="POST")
     print(f"HTTP Status: {status}")
     print(
@@ -186,9 +207,15 @@ def test_reload():
 
 
 if __name__ == "__main__":
-    print("🚀 BẮT ĐẦU CHẠY BỘ KIỂM THỬ API DANAGO...")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", default=BASE_URL, help="URL của AI Service")
+    args = ap.parse_args()
+    BASE_URL = args.url.rstrip("/")
+
+    print(f"🚀 BẮT ĐẦU CHẠY BỘ KIỂM THỬ API DANAGO ({BASE_URL})...")
     test_health()
     test_lodging()
+    test_dining()
     test_candidates()
     test_plan()
     test_reload()

@@ -13,6 +13,6 @@ import { NotificationRepository } from './repositories/notification.repository';
   ],
   controllers: [NotificationController],
   providers: [NotificationService, NotificationRepository],
-  exports: [NotificationService, NotificationRepository],
+  exports: [NotificationService],
 })
-export class NotificationModule {}
+export class NotificationModule { }

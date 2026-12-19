@@ -2,10 +2,12 @@ import { BadRequestException, Injectable, ForbiddenException, Logger, NotFoundEx
 import { FeedRepository } from '../repositories/feed.repository';
 import { CreateFeedPostDto, CreateFeedCommentDto } from '../dto/create-feed-post.dto';
 import { FeedPostNotFoundException } from '../exceptions/feed-post-not-found.exception';
-import { ContentStatus, FeedPostType, UserRole } from '@prisma/client';
+import { ContentStatus, FeedPostType, NotificationType, UserRole } from '@prisma/client';
 import { UpdateFeedPostDto } from '../dto/update-feed-post.dto';
 import { UpdateFeedCommentDto } from '../dto/update-feed-comment.dto';
 import { DestinationService } from '../../destination/services/destination.service';
+import { NotificationService } from '../../notification/services/notification.service';
+import { UserService } from '../../identity/services/user.service';
 import { extractCoordinates } from '../../../shared/utils/map.utils';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 @Injectable()
@@ -14,7 +16,9 @@ export class FeedService {
   constructor(
     private readonly feedRepository: FeedRepository,
     private readonly storageService: SupabaseStorageService,
-    private readonly destinationService: DestinationService
+    private readonly destinationService: DestinationService,
+    private readonly notificationService: NotificationService,
+    private readonly userService: UserService,
   ) { }
 
   async createPostWithImages(userId: number, dto: CreateFeedPostDto, files: Express.Multer.File[]) {
@@ -90,7 +94,7 @@ export class FeedService {
       }
 
       if (dto.proposal.categoryId != null) {
-        const exists = await this.feedRepository.categoryExists(
+        const exists = await this.destinationService.categoryExists(
           dto.proposal.categoryId,
         );
 
@@ -164,11 +168,35 @@ export class FeedService {
   }
 
   async updatePostStatus(id: number, status: ContentStatus) {
-    return this.feedRepository.moderatePost(id, status);
+    const updated = await this.feedRepository.moderatePost(id, status);
+    const isApproved = status === ContentStatus.APPROVED;
+    await this.notificationService.createNotification({
+      userId: updated.userId,
+      type: NotificationType.COMMUNITY,
+      title: isApproved ? 'Bài viết đã được duyệt' : 'Bài viết bị từ chối',
+      content: isApproved
+        ? 'Bài viết của bạn đã được Admin phê duyệt và hiển thị trên bảng tin cộng đồng!'
+        : 'Bài viết của bạn chưa phù hợp với tiêu chuẩn cộng đồng DanaGo và đã bị từ chối.',
+      referenceType: 'POST',
+      referenceId: id,
+    });
+    return updated;
   }
   async toggleLike(postId: number, userId: number) {
     await this.getApprovedPost(postId);
-    return this.feedRepository.toggleLike(postId, userId);
+    const { liked, postUserId } = await this.feedRepository.toggleLike(postId, userId);
+    if (liked && postUserId && postUserId !== userId) {
+      const likerName = (await this.userService.findDisplayName(userId)) || 'Một người dùng';
+      await this.notificationService.createNotification({
+        userId: postUserId,
+        type: NotificationType.COMMUNITY,
+        title: 'Lượt thích mới',
+        content: `${likerName} đã thích bài viết của bạn.`,
+        referenceType: 'POST',
+        referenceId: postId,
+      });
+    }
+    return { liked };
   }
 
   async addComment(postId: number, userId: number, dto: CreateFeedCommentDto) {
@@ -179,10 +207,45 @@ export class FeedService {
         'Bình luận không được để trống.',
       );
     }
-    return this.feedRepository.addComment(postId, userId, {
-      content,
-      replyToUserId: dto.replyToUserId,
-    });
+      const { comment, postUserId } = await this.feedRepository.addComment(postId, userId, {
+        content,
+        replyToUserId: dto.replyToUserId,
+      });
+
+      const commenterName = comment.user.fullName || comment.user.username || 'Một người dùng';
+      const truncated = content.length > 50 ? `${content.slice(0, 50)}...` : content;
+      const notifiedUserIds = new Set<number>([userId]);
+
+      if(
+      typeof dto.replyToUserId === 'number' &&
+        Number.isInteger(dto.replyToUserId) &&
+        !notifiedUserIds.has(dto.replyToUserId)
+    ) {
+      if (await this.userService.userExists(dto.replyToUserId)) {
+        await this.notificationService.createNotification({
+          userId: dto.replyToUserId,
+          type: NotificationType.COMMUNITY,
+          title: 'Phản hồi bình luận',
+          content: `${commenterName} đã trả lời bình luận của bạn: "${truncated}"`,
+          referenceType: 'POST',
+          referenceId: postId,
+        });
+        notifiedUserIds.add(dto.replyToUserId);
+      }
+    }
+
+    if (postUserId && !notifiedUserIds.has(postUserId)) {
+      await this.notificationService.createNotification({
+        userId: postUserId,
+        type: NotificationType.COMMUNITY,
+        title: 'Bình luận mới',
+        content: `${commenterName} đã bình luận: "${truncated}"`,
+        referenceType: 'POST',
+        referenceId: postId,
+      });
+    }
+
+    return comment;
   }
 
   async getComments(postId: number) {
@@ -212,7 +275,10 @@ export class FeedService {
     for (const imageUrl of imageUrls) {
       // A NEW_DESTINATION post can share its images with destination_image.
       // Keep a file that is still referenced by another database record.
-      if (await this.feedRepository.hasStorageReference(imageUrl)) continue;
+      if (
+        (await this.feedRepository.hasStorageReference(imageUrl)) ||
+        (await this.destinationService.imageUrlExists(imageUrl))
+      ) continue;
 
       const deleted = await this.storageService.deleteFileByUrl(imageUrl, bucket);
       if (!deleted) {

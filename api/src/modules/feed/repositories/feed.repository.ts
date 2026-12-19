@@ -2,7 +2,7 @@ import { timeToMinutes } from '../../../shared/utils/time.utils';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { CreateFeedPostDto, CreateFeedCommentDto } from '../dto/create-feed-post.dto';
-import { ContentStatus, FeedPostType, NotificationType, Prisma } from '@prisma/client';
+import { ContentStatus, FeedPostType, Prisma } from '@prisma/client';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 
 const feedPostInclude = {
@@ -17,15 +17,6 @@ const feedPostInclude = {
 @Injectable()
 export class FeedRepository {
   constructor(private readonly prisma: PrismaService) { }
-
-  async categoryExists(id: number): Promise<boolean> {
-    const category = await this.prisma.category.findUnique({
-      where: { id },
-      select: { id: true },
-    });
-
-    return category !== null;
-  }
 
   async createPost(userId: number, dto: CreateFeedPostDto, coordinates: { latitude: number; longitude: number } | null = null,) {
     return this.prisma.$transaction(async (tx) => {
@@ -146,20 +137,6 @@ export class FeedRepository {
         );
       }
 
-      const isApproved = status === ContentStatus.APPROVED;
-      await tx.notification.create({
-        data: {
-          userId: post.userId,
-          type: NotificationType.COMMUNITY,
-          title: isApproved ? 'Bài viết đã được duyệt' : 'Bài viết bị từ chối',
-          content: isApproved
-            ? 'Bài viết của bạn đã được Admin phê duyệt và hiển thị trên bảng tin cộng đồng!'
-            : 'Bài viết của bạn chưa phù hợp với tiêu chuẩn cộng đồng DanaGo và đã bị từ chối.',
-          referenceType: 'POST',
-          referenceId: id,
-        },
-      });
-
       return tx.feedPost.findUniqueOrThrow({
         where: { id },
         include: feedPostInclude,
@@ -194,12 +171,8 @@ export class FeedRepository {
   }
 
   async hasStorageReference(imageUrl: string): Promise<boolean> {
-    const [postImageCount, destinationImageCount] = await Promise.all([
-      this.prisma.feedPostImage.count({ where: { imageUrl } }),
-      this.prisma.destinationImage.count({ where: { imageUrl } }),
-    ]);
-
-    return postImageCount > 0 || destinationImageCount > 0;
+    const postImageCount = await this.prisma.feedPostImage.count({ where: { imageUrl } });
+    return postImageCount > 0;
   }
 
   async toggleLike(postId: number, userId: number) {
@@ -211,7 +184,7 @@ export class FeedRepository {
       await this.prisma.feedLike.delete({
         where: { postId_userId: { postId, userId } },
       });
-      return { liked: false };
+      return { liked: false, postUserId: null as number | null };
     } else {
       await this.prisma.feedLike.create({
         data: { postId, userId },
@@ -221,25 +194,8 @@ export class FeedRepository {
         where: { id: postId },
         select: { userId: true },
       });
-      if (post && post.userId !== userId) {
-        const liker = await this.prisma.user.findUnique({
-          where: { id: userId },
-          select: { fullName: true, username: true },
-        });
-        const likerName = liker?.fullName || liker?.username || 'Một người dùng';
-        await this.prisma.notification.create({
-          data: {
-            userId: post.userId,
-            type: NotificationType.COMMUNITY,
-            title: 'Lượt thích mới',
-            content: `${likerName} đã thích bài viết của bạn.`,
-            referenceType: 'POST',
-            referenceId: postId,
-          },
-        });
-      }
 
-      return { liked: true };
+      return { liked: true, postUserId: post?.userId ?? null };
     }
   }
 
@@ -260,49 +216,11 @@ export class FeedRepository {
       select: { userId: true },
     });
 
-    const commenterName = comment.user.fullName || comment.user.username || 'Một người dùng';
-    const truncated = dto.content.length > 50 ? `${dto.content.slice(0, 50)}...` : dto.content;
-    const notifiedUserIds = new Set<number>([userId]);
-
-    if (
-      typeof dto.replyToUserId === 'number' &&
-      Number.isInteger(dto.replyToUserId) &&
-      !notifiedUserIds.has(dto.replyToUserId)
-    ) {
-      const targetUser = await this.prisma.user.findUnique({
-        where: { id: dto.replyToUserId },
-        select: { id: true },
-      });
-      if (targetUser) {
-        await this.prisma.notification.create({
-          data: {
-            userId: targetUser.id,
-            type: NotificationType.COMMUNITY,
-            title: 'Phản hồi bình luận',
-            content: `${commenterName} đã trả lời bình luận của bạn: "${truncated}"`,
-            referenceType: 'POST',
-            referenceId: postId,
-          },
-        });
-        notifiedUserIds.add(targetUser.id);
-      }
-    }
-
-    if (post && !notifiedUserIds.has(post.userId)) {
-      await this.prisma.notification.create({
-        data: {
-          userId: post.userId,
-          type: NotificationType.COMMUNITY,
-          title: 'Bình luận mới',
-          content: `${commenterName} đã bình luận: "${truncated}"`,
-          referenceType: 'POST',
-          referenceId: postId,
-        },
-      });
-    }
-
     const { supabaseId, ...user } = comment.user;
-    return { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } };
+    return {
+      comment: { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } },
+      postUserId: post?.userId ?? null,
+    };
   }
 
   async getCommentsByPostId(postId: number) {

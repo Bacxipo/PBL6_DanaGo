@@ -285,18 +285,18 @@ export class DestinationRepository {
     });
     return true;
   }
-  async findFeatured(limit = 10): Promise<DestinationEntity[]>{
+  async findFeatured(limit = 10): Promise<DestinationEntity[]> {
     const destinations = await this.prisma.destination.findMany({
       where: {
         status: ContentStatus.APPROVED,
       },
       orderBy: [
-        {isFeatured: 'desc'},
-        {avgRating: 'desc'},
-        {createdAt: 'desc'},
+        { isFeatured: 'desc' },
+        { avgRating: 'desc' },
+        { createdAt: 'desc' },
       ],
       take: limit,
-      include:{
+      include: {
         images: true,
         category: true,
       }
@@ -304,25 +304,17 @@ export class DestinationRepository {
     return destinations.map((dest) => this.mapToEntity(dest));
   }
   //tìm địa điểm gợi ý theo sở thích
-  async findRecommended(userId?:  number, limit = 6): Promise<DestinationEntity[]>{
-    let categoryIds: number[] = [];
-    if(userId){
-      const prefs = await this.prisma.userPreference.findMany({
-        where: {userId},
-        select: {categoryId: true},
-      });
-      categoryIds = prefs.map((p)=> p.categoryId);
-    }
-    let destinations: any[] = [];
-    if(categoryIds.length > 0){
+  async findRecommended(categoryIds: number[] = [], limit = 6): Promise < DestinationEntity[] > {
+      let destinations: any[] = [];
+      if(categoryIds.length > 0){
       destinations = await this.prisma.destination.findMany({
-        where:{
+        where: {
           status: ContentStatus.APPROVED,
-          categoryId: {in: categoryIds},
+          categoryId: { in: categoryIds },
         },
-        orderBy: [{avgRating: 'desc'}, {createdAt: 'desc'}],
+        orderBy: [{ avgRating: 'desc' }, { createdAt: 'desc' }],
         take: limit,
-        include: {images: true, category: true},
+        include: { images: true, category: true },
       });
     }
     if (destinations.length < limit) {
@@ -338,41 +330,91 @@ export class DestinationRepository {
       });
       destinations = [...destinations, ...fallback];
     }
-    return destinations.map((d)=> this.mapToEntity(d));
+    return destinations.map((d) => this.mapToEntity(d));
   }
-  async findNearby(userLat?: number, userLng?: number, limit = 6): Promise<DestinationEntity[]>{
-      // Nếu chưa có GPS truyền lên, tự động lấy tọa độ Trung tâm Đà Nẵng làm mốc
-      const currentLat = userLat ?? 16.0614;
-      const currentLng = userLng ?? 108.2272;
-      const all = await this.prisma.destination.findMany({
-        where: {
-          status: ContentStatus.APPROVED,
-          latitude: { not: null },
-          longitude: { not: null },
-        },
-        include: { images: true, category: true },
-      });
-      // tính toán khoảng cách Haversine
-      const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-        const R = 6371; // bán kính trái đất tính bằng km
-        const dLat = ((lat2 - lat1) * Math.PI) / 180;
-        const dLon = ((lon2 - lon1) * Math.PI) / 180;
-        const a =
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos((lat1 * Math.PI) / 180) *
-            Math.cos((lat2 * Math.PI) / 180) *
-            Math.sin(dLon / 2) *
-            Math.sin(dLon / 2);
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return R * c;
-      };
-      const destinationsWithDistance = all.map((dest) => {
-        const dKm = calculateDistance(currentLat, currentLng, Number(dest.latitude), Number(dest.longitude));
-        const entity = this.mapToEntity(dest);
-        entity.distance = dKm < 1 ? `${Math.round(dKm * 1000)} m` : `${dKm.toFixed(1)} km`;
-        return { entity, distanceVal: dKm };
-      });
-      destinationsWithDistance.sort((a, b) => a.distanceVal - b.distanceVal);
-      return destinationsWithDistance.slice(0, limit).map((item) => item.entity);
+  async findNearby(userLat?: number, userLng?: number, limit = 6): Promise<DestinationEntity[]> {
+    // Nếu chưa có GPS truyền lên, tự động lấy tọa độ Trung tâm Đà Nẵng làm mốc
+    const currentLat = userLat ?? 16.0614;
+    const currentLng = userLng ?? 108.2272;
+    const all = await this.prisma.destination.findMany({
+      where: {
+        status: ContentStatus.APPROVED,
+        latitude: { not: null },
+        longitude: { not: null },
+      },
+      include: { images: true, category: true },
+    });
+    // tính toán khoảng cách Haversine
+    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+      const R = 6371; // bán kính trái đất tính bằng km
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    };
+    const destinationsWithDistance = all.map((dest) => {
+      const dKm = calculateDistance(currentLat, currentLng, Number(dest.latitude), Number(dest.longitude));
+      const entity = this.mapToEntity(dest);
+      entity.distance = dKm < 1 ? `${Math.round(dKm * 1000)} m` : `${dKm.toFixed(1)} km`;
+      return { entity, distanceVal: dKm };
+    });
+    destinationsWithDistance.sort((a, b) => a.distanceVal - b.distanceVal);
+    return destinationsWithDistance.slice(0, limit).map((item) => item.entity);
+  }
+
+  async findRatingTarget(id: number) {
+    return this.prisma.destination.findUnique({
+      where: { id },
+      select: { id: true, avgRating: true },
+    });
+  }
+
+  async updateAvgRating(id: number, avgRating: number) {
+    return this.prisma.destination.update({
+      where: { id },
+      data: { avgRating },
+    });
+  }
+
+  async existsById(id: number): Promise<boolean> {
+    const dest = await this.prisma.destination.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    return Boolean(dest);
+  }
+
+  async existsApproved(id: number): Promise<boolean> {
+    const dest = await this.prisma.destination.findFirst({
+      where: { id, status: ContentStatus.APPROVED },
+      select: { id: true },
+    });
+    return Boolean(dest);
+  }
+
+  async categoryExists(id: number): Promise<boolean> {
+    const cat = await this.prisma.category.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    return Boolean(cat);
+  }
+
+  async findCategoriesByIds(ids: number[]) {
+    return this.prisma.category.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+  }
+
+  async imageUrlExists(imageUrl: string): Promise<boolean> {
+    const count = await this.prisma.destinationImage.count({ where: { imageUrl } });
+    return count > 0;
   }
 }

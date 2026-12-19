@@ -5,14 +5,18 @@ import { UpdateEventDto } from '../dto/update-event.dto';
 import { UpdateEventStatusDto } from '../dto/update-event-status.dto';
 import { EventNotFoundException } from '../exceptions/event-not-found.exception';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, NotificationType } from '@prisma/client';
+import { UserService } from '../../identity/services/user.service';
+import { NotificationService } from '../../notification/services/notification.service';
 
 @Injectable()
 export class EventService {
   constructor(
     private readonly eventRepository: EventRepository,
     private readonly storageService: SupabaseStorageService,
-  ) {}
+    private readonly userService: UserService,
+    private readonly notificationService: NotificationService,
+  ) { }
 
   async createEvent(dto: CreateEventDto, userId?: number) {
     return this.eventRepository.create(dto, userId);
@@ -40,8 +44,63 @@ export class EventService {
   }
 
   async updateEventStatus(id: number, dto: UpdateEventStatusDto) {
-    await this.getEventById(id);
-    return this.eventRepository.updateStatus(id, dto.status);
+    const existing = await this.getEventById(id);
+    const updated = await this.eventRepository.updateStatus(id, dto.status);
+    if (
+      existing.status !== ContentStatus.APPROVED &&
+      dto.status === ContentStatus.APPROVED
+    ) {
+      await this.broadcastEventApprovedNotification(updated);
+    }
+    return updated;
+  }
+
+  private formatDateVi(d: Date): string {
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  private async broadcastEventApprovedNotification(event: {
+    id: number;
+    name: string;
+    description: string | null;
+    locationNote: string | null;
+    startDate: Date;
+    endDate: Date;
+    destination?: { name: string } | null;
+  }) {
+    try {
+      const userIds = await this.userService.findActiveUserIds();
+      if (userIds.length === 0) return;
+
+      const startStr = this.formatDateVi(new Date(event.startDate));
+      const endStr = this.formatDateVi(new Date(event.endDate));
+      const dateRange = startStr === endStr ? startStr : `${startStr} - ${endStr}`;
+      const location =
+        event.locationNote?.trim() ||
+        event.destination?.name ||
+        'Đà Nẵng';
+      const title = `Sự kiện mới: ${event.name}`.slice(0, 150);
+      const summary = event.description?.trim()
+        ? ` ${event.description.trim().slice(0, 160)}`
+        : '';
+      const content = `Diễn ra ${dateRange} tại ${location}.${summary}`;
+
+      await this.notificationService.createManyNotifications(
+        userIds.map((userId) => ({
+          userId,
+          type: NotificationType.PROMOTION,
+          title,
+          content,
+          referenceType: 'EVENT',
+          referenceId: event.id,
+        })),
+      );
+    } catch (err) {
+      console.error('broadcastEventApprovedNotification error:', err);
+    }
   }
 
   async deleteEvent(id: number) {

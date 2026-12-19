@@ -1,5 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, forwardRef } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { ChangePasswordDto } from '../dto/change-password.dto';
+import { DestinationService } from '../../destination/services/destination.service';
+import { NotificationService } from '../../notification/services/notification.service';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 import * as bcrypt from 'bcrypt';
 import { UserRepository } from '../repositories/user.repository';
@@ -82,9 +85,35 @@ export class UserService {
 
   async updatePreferences(userId: number, categoryIds: number[]) {
     this.validatePreferenceUser(userId);
-    const categories = await this.userRepository.findPreferenceCategories(categoryIds);
+    const categories = await this.destinationService.findCategoriesByIds(categoryIds);
     if (categories.length !== categoryIds.length) throw new BadRequestException('Danh mục sở thích không hợp lệ.');
     return this.userRepository.savePreferences(userId, categoryIds);
+  }
+
+  async getPreferenceCategoryIds(userId: number): Promise<number[]> {
+    const preferences = await this.userRepository.getPreferences(userId);
+    return preferences.map((item) => item.categoryId);
+  }
+
+  findActiveUserIds(): Promise<number[]> {
+    return this.userRepository.findActiveUserIds();
+  }
+
+  findFirstUserId(): Promise<number | null> {
+    return this.userRepository.findFirstUserId();
+  }
+
+  findDisplayName(id: number): Promise<string | null> {
+    return this.userRepository.findDisplayName(id);
+  }
+
+  findTravelProfile(userId: number) {
+    return this.userRepository.findTravelProfile(userId);
+  }
+
+  async userExists(id: number): Promise<boolean> {
+    const user = await this.userRepository.findById(id);
+    return Boolean(user);
   }
 
   private validatePreferenceUser(userId: number) {
@@ -94,6 +123,9 @@ export class UserService {
     private readonly userRepository: UserRepository,
     private readonly storageService: SupabaseStorageService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly notificationService: NotificationService,
+    @Inject(forwardRef(() => DestinationService))
+    private readonly destinationService: DestinationService,
   ) { }
 
   async getUserProfile(id: number): Promise<UserResponseDto> {
@@ -137,7 +169,7 @@ export class UserService {
     await this.getUserProfile(userId);
 
     if (dto.categoryIds !== undefined) {
-      const categories = await this.userRepository.findPreferenceCategories(dto.categoryIds);
+      const categories = await this.destinationService.findCategoriesByIds(dto.categoryIds);
       if (categories.length !== dto.categoryIds.length) throw new BadRequestException('Danh mục sở thích không hợp lệ.');
     }
     const user = await this.userRepository.updateProfile(userId, {
@@ -169,7 +201,19 @@ export class UserService {
   async toggleFollow(followerId: number, followingId: number) {
     const target = await this.userRepository.findById(followingId);
     if (!target) throw new UserNotFoundException(followingId);
-    return this.userRepository.toggleFollow(followerId, followingId);
+    const result = await this.userRepository.toggleFollow(followerId, followingId);
+    if (result.isFollowing && followerId !== followingId) {
+      const followerName = (await this.userRepository.findDisplayName(followerId)) || 'Một người dùng';
+      await this.notificationService.createNotification({
+        userId: followingId,
+        type: NotificationType.COMMUNITY,
+        title: 'Người theo dõi mới',
+        content: `${followerName} đã bắt đầu theo dõi bạn.`,
+        referenceType: 'USER',
+        referenceId: followerId,
+      });
+    }
+    return result;
   }
 
   async getFollowStats(targetUserId: number, currentUserId?: number) {

@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { DestinationNotFoundException } from '../../destination/exceptions/destination-not-found.exception';
+import { DestinationService } from '../../destination/services/destination.service';
 import {
   FavoriteResponseDto,
   FavoriteStatusResponseDto,
@@ -9,7 +10,10 @@ import { FavoriteRepository } from '../repositories/favorite.repository';
 
 @Injectable()
 export class FavoriteService {
-  constructor(private readonly favoriteRepository: FavoriteRepository) {}
+  constructor(
+    private readonly favoriteRepository: FavoriteRepository,
+    private readonly destinationService: DestinationService,
+  ) {}
 
   // Lấy danh sách yêu thích của người đang đăng nhập.
   async getUserFavorites(userId: number): Promise<FavoriteResponseDto[]> {
@@ -23,11 +27,11 @@ export class FavoriteService {
     destinationId: number,
   ): Promise<FavoriteStatusResponseDto> {
     this.validateUserId(userId);
-    const destination =
-      await this.favoriteRepository.findApprovedDestination(destinationId);
+    const isApproved =
+      await this.destinationService.isApprovedDestination(destinationId);
 
     // Chỉ cho lưu địa điểm đang được công khai.
-    if (!destination) {
+    if (!isApproved) {
       throw new DestinationNotFoundException(destinationId);
     }
 
@@ -44,6 +48,10 @@ export class FavoriteService {
     await this.favoriteRepository.remove(userId, destinationId);
 
     return { isFavorited: false };
+  }
+
+  getRecentDestinationNames(userId: number, limit = 5): Promise<string[]> {
+    return this.favoriteRepository.findRecentDestinationNames(userId, limit);
   }
 
   private validateUserId(userId: number): void {

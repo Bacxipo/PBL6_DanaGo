@@ -23,13 +23,6 @@ export class FavoriteRepository {
     }));
   }
 
-  async findApprovedDestination(destinationId: number) {
-    return this.prisma.destination.findFirst({
-      where: { id: destinationId, status: ContentStatus.APPROVED },
-      select: { id: true },
-    });
-  }
-
   async add(userId: number, destinationId: number): Promise<void> {
     await this.prisma.favorite.upsert({
       where: { userId_destinationId: { userId, destinationId } },
@@ -40,5 +33,15 @@ export class FavoriteRepository {
 
   async remove(userId: number, destinationId: number): Promise<void> {
     await this.prisma.favorite.deleteMany({ where: { userId, destinationId } });
+  }
+
+  async findRecentDestinationNames(userId: number, limit = 5): Promise<string[]> {
+    const rows = await this.prisma.favorite.findMany({
+      where: { userId },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: { destination: { select: { name: true } } },
+    });
+    return rows.map((r) => r.destination?.name).filter((n): n is string => Boolean(n));
   }
 }
