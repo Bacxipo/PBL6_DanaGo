@@ -31,5 +31,10 @@ class AuthConfig {
     'http://127.0.0.1:5000',
   );
 
+  static String get aiServiceUrl => _value(
+    'AI_SERVICE_URL',
+    const String.fromEnvironment('AI_SERVICE_URL'),
+  );
+
   static bool get isConfigured => googleWebClientId.isNotEmpty;
 }
