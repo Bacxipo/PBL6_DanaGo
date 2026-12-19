@@ -1,8 +1,10 @@
 """
-test_api.py - Script tự động kiểm thử 3 endpoint chính của DanaGO AI Service:
-  1. GET  /health   : Kiểm tra nạp dữ liệu và model embedding
-  2. POST /lodging  : Lấy danh sách nơi nghỉ theo vùng và ngân sách
-  3. POST /plan     : Lập lịch trình 2 ngày với ngân sách 3.000.000đ
+test_api.py - Script tự động kiểm thử 5 endpoint chính của DanaGO AI Service:
+  1. GET  /health     : Kiểm tra nạp dữ liệu và model embedding
+  2. POST /lodging    : Lấy danh sách nơi nghỉ theo vùng và ngân sách
+  3. POST /candidates : Gợi ý địa điểm theo mô tả ngữ nghĩa
+  4. POST /plan       : Lập lịch trình 2 ngày với ngân sách 3.000.000đ
+  5. POST /reload     : Đồng bộ dữ liệu từ Backend (nếu có) và nạp lại AI
 
 Cách chạy:
   python test_api.py
@@ -145,10 +147,50 @@ def test_plan():
     print("\n✅ /plan: ĐẠT")
 
 
+# ==============================================================================
+# TEST 4: POST /candidates
+# ==============================================================================
+def test_candidates():
+    print_separator("TEST 4: GỢI Ý ĐỊA ĐIỂM NGỮ NGHĨA (POST /candidates)")
+    payload = {
+        "query": "bãi biển đẹp ngắm hoàng hôn và ăn hải sản",
+        "region": "Đà Nẵng nội thành",
+        "top_k": 5,
+    }
+    status, data = send_request("/candidates", method="POST", body=payload)
+    print(f"HTTP Status: {status}")
+    print(f"Xếp hạng theo: {data.get('ranked_by')} | Số gợi ý top: {len(data.get('top', []))}")
+    for i, item in enumerate(data.get("top", []), start=1):
+        print(f"  {i}. {item.get('name')} ({item.get('region')}) - ⭐ {item.get('avg_rating')}")
+    assert status == 200 and len(data.get("top", [])) > 0, f"/candidates thất bại: {status} {data}"
+    print("\n✅ /candidates: ĐẠT")
+
+
+# ==============================================================================
+# TEST 5: POST /reload
+# ==============================================================================
+def test_reload():
+    print_separator("TEST 5: ĐỒNG BỘ & NẠP LẠI DỮ LIỆU AI (POST /reload)")
+    status, data = send_request("/reload", method="POST")
+    print(f"HTTP Status: {status}")
+    print(
+        f"Trạng thái: {data.get('status')} | Địa điểm: {data.get('places')} | "
+        f"Ẩm thực: {data.get('dinings')} | Lưu trú: {data.get('lodgings')}"
+    )
+    print(
+        f"Đồng bộ DB -> dest={data.get('synced_destinations_from_db')}, "
+        f"dining={data.get('synced_dinings_from_db')}, lodging={data.get('synced_lodgings_from_db')}"
+    )
+    assert status == 200 and data.get("status") == "reloaded", f"/reload thất bại: {status} {data}"
+    print("\n✅ /reload: ĐẠT")
+
+
 if __name__ == "__main__":
     print("🚀 BẮT ĐẦU CHẠY BỘ KIỂM THỬ API DANAGO...")
     test_health()
     test_lodging()
+    test_candidates()
     test_plan()
+    test_reload()
     print_separator("TẤT CẢ CÁC KIỂM THỬ ĐÃ HOÀN TẤT THÀNH CÔNG! 🎉")
 
