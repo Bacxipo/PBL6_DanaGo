@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import AvatarEditor from '@/components/comon/account/AvatarEditor';
 import ChangePasswordForm from '@/components/comon/account/ChangePasswordForm';
-import { getMyProfile, getFeedCategories, updateMyProfile } from '@/lib/feed-api';
+import { getFeedCategories } from '@/lib/feed-api';
+import { getMyProfile, updateMyProfile } from '@/lib/identity-api';
 import { getMyPreferences } from '@/lib/preference-api';
-export default function SettingInfo() {
+export default function SettingInfo({ mustChangePassword = false, onPasswordChanged }) {
     const [form, setForm] = useState({
         fullName: '',
         phoneNumber: '',
@@ -159,7 +160,14 @@ export default function SettingInfo() {
             </form>
 
             <hr className="my-8 border-gray-100" />
-            <ChangePasswordForm key={profile?.id || 'signed-out'} profile={profile} loading={loading} />
+            <ChangePasswordForm
+                key={profile?.id || 'signed-out'}
+                profile={profile}
+                loading={loading}
+                mustChangePassword={mustChangePassword}
+                onPasswordChanged={onPasswordChanged}
+                onPasswordSet={() => setProfile((previous) => (previous ? { ...previous, hasPassword: true } : previous))}
+            />
         </div>
     );
 }

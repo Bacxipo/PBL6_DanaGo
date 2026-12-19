@@ -30,6 +30,10 @@ export class EventService {
     return event;
   }
 
+  async getFavoriteEvents(userId: number) {
+    return this.eventRepository.findAllFavoritesByUserId(userId);
+  }
+
   async updateEvent(id: number, dto: UpdateEventDto) {
     await this.getEventById(id);
     return this.eventRepository.update(id, dto);

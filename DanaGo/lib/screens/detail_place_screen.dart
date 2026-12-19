@@ -11,6 +11,7 @@ import 'package:smarttrip/models/review_item.dart';
 import 'package:smarttrip/services/favorite_service.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DetailPlaceScreen extends StatefulWidget {
   final DestinationItem item;
@@ -48,6 +49,49 @@ class _DetailPlaceScreenState extends State<DetailPlaceScreen> {
       widget.item.id,
     );
     if (mounted) setState(() => _reviews = data);
+  }
+
+  Future<void> _openDirections() async {
+    Uri uri;
+    final rawUrl = widget.item.addressUrl?.trim() ?? '';
+
+    if (rawUrl.startsWith('http')) {
+      final dirUrl = rawUrl.replaceFirst(
+        '/maps/search/?api=1&query=',
+        '/maps/dir/?api=1&destination=',
+      );
+      uri = Uri.parse(dirUrl);
+    } else if (widget.item.latitude != null && widget.item.longitude != null) {
+      uri = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&destination=${widget.item.latitude},${widget.item.longitude}',
+      );
+    } else {
+      final q = Uri.encodeComponent(
+        '${widget.item.title} ${widget.item.address ?? 'Đà Nẵng'}',
+      );
+      uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$q');
+    }
+
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể mở Google Maps trên thiết bị.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể mở Google Maps trên thiết bị.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   final List<XFile> pickedImages = [];
@@ -339,7 +383,7 @@ class _DetailPlaceScreenState extends State<DetailPlaceScreen> {
                     address: widget.item.address ?? 'Quận Hải Châu',
                     openHours: widget.item.openHours ?? 'Cả ngày',
                     priceTag: widget.item.tag,
-                    onOpenMap: () {},
+                    onOpenMap: _openDirections,
                   ),
                   const SizedBox(height: 24),
                   DetailAboutSection(

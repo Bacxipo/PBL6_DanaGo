@@ -1,9 +1,10 @@
-import { BadRequestException, Injectable, ForbiddenException, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { FeedRepository } from '../repositories/feed.repository';
 import { CreateFeedPostDto, CreateFeedCommentDto } from '../dto/create-feed-post.dto';
 import { FeedPostNotFoundException } from '../exceptions/feed-post-not-found.exception';
 import { ContentStatus, FeedPostType, UserRole } from '@prisma/client';
 import { UpdateFeedPostDto } from '../dto/update-feed-post.dto';
+import { UpdateFeedCommentDto } from '../dto/update-feed-comment.dto';
 import { DestinationService } from '../../destination/services/destination.service';
 import { extractCoordinates } from '../../../shared/utils/map.utils';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
@@ -150,7 +151,8 @@ export class FeedService {
   }
 
   async getUserPosts(userId: number, currentUserId?: number) {
-    return this.feedRepository.findAllPosts(ContentStatus.APPROVED, currentUserId, userId);
+    const status = currentUserId && currentUserId === userId ? undefined : ContentStatus.APPROVED;
+    return this.feedRepository.findAllPosts(status, currentUserId, userId);
   }
 
   async getPostById(id: number) {
@@ -177,17 +179,21 @@ export class FeedService {
         'Bình luận không được để trống.',
       );
     }
-    return this.feedRepository.addComment(postId, userId, { content });
+    return this.feedRepository.addComment(postId, userId, {
+      content,
+      replyToUserId: dto.replyToUserId,
+    });
   }
 
   async getComments(postId: number) {
-    await this.getApprovedPost(postId);
+    await this.getPostById(postId);
     return this.feedRepository.getCommentsByPostId(postId);
   }
-  async deletePost(id: number, userId: number) {
+  async deletePost(id: number, userId: number, role?: UserRole) {
     const post = await this.getPostById(id);
+    const canModerate = role === UserRole.ADMIN || role === UserRole.STAFF;
 
-    if (post.userId !== userId) {
+    if (post.userId !== userId && !canModerate) {
       throw new ForbiddenException(
         'Bạn chỉ có thể xóa bài viết của chính mình.',
       );
@@ -195,10 +201,64 @@ export class FeedService {
 
     await this.feedRepository.deletePost(id);
 
+    const bucket = process.env.SUPABASE_BUCKET_FEED || 'feeds_image';
+    const imageUrls: string[] = Array.from(
+      new Set(
+        (post.images as Array<{ imageUrl: string }>).map(
+          (image) => image.imageUrl,
+        ),
+      ),
+    );
+    for (const imageUrl of imageUrls) {
+      // A NEW_DESTINATION post can share its images with destination_image.
+      // Keep a file that is still referenced by another database record.
+      if (await this.feedRepository.hasStorageReference(imageUrl)) continue;
+
+      const deleted = await this.storageService.deleteFileByUrl(imageUrl, bucket);
+      if (!deleted) {
+        this.logger.warn(`Không thể xóa ảnh feed khỏi storage: ${imageUrl}`);
+      }
+    }
+
     return {
       message: 'Xóa bài viết thành công.',
       id,
     };
+  }
+
+  async updateComment(
+    commentId: number,
+    userId: number,
+    dto: UpdateFeedCommentDto,
+  ) {
+    const comment = await this.feedRepository.findCommentById(commentId);
+    if (!comment) {
+      throw new NotFoundException('Không tìm thấy bình luận.');
+    }
+
+    if (comment.userId !== userId) {
+      throw new ForbiddenException(
+        'Bạn chỉ có thể chỉnh sửa bình luận của chính mình.',
+      );
+    }
+
+    return this.feedRepository.updateComment(commentId, dto.content.trim());
+  }
+
+  async deleteComment(commentId: number, userId: number) {
+    const comment = await this.feedRepository.findCommentById(commentId);
+    if (!comment) {
+      throw new NotFoundException('Không tìm thấy bình luận.');
+    }
+
+    if (comment.userId !== userId) {
+      throw new ForbiddenException(
+        'Bạn chỉ có thể xóa bình luận của chính mình.',
+      );
+    }
+
+    await this.feedRepository.deleteComment(commentId);
+    return { message: 'Xóa bình luận thành công.', id: commentId };
   }
 
   async updatePost(

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/notification_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
@@ -108,13 +109,13 @@ class NotificationItemTile extends StatelessWidget {
   }
 
   Widget _buildLeading() {
-    if (item.avatarUrl != null) {
+    if (item.avatarUrl != null && item.avatarUrl!.trim().isNotEmpty) {
       return Stack(
         clipBehavior: Clip.none,
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundImage: NetworkImage(item.avatarUrl!),
+            backgroundImage: CachedNetworkImageProvider(item.avatarUrl!),
             onBackgroundImageError: (_, __) {},
             backgroundColor: AppColors.bgSecondary,
           ),

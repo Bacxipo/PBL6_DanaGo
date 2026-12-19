@@ -10,32 +10,43 @@ import { AuthResponseDto } from '../dto/auth-response.dto';
 import { UserMapper } from '../mappers/user.mapper';
 import { UserAlreadyExistsException } from '../exceptions/user-already-exists.exception';
 import { InvalidCredentialsException } from '../exceptions/invalid-credentials.exception';
+import { LinkGoogleDto } from '../dto/google-login.dto';
+import { HttpException, HttpStatus } from '@nestjs/common';
+import { PasswordResetService } from './password-reset.service';
 
 @Injectable()
 export class AuthService {
+  private readonly linkAttempts = new Map<string, { count: number; expires: number }>();
   constructor(
     private readonly userRepository: UserRepository,
     private readonly jwtService: JwtService,
-  ) {}
+    private readonly passwordResetService: PasswordResetService,
+  ) { }
 
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
-    const existingEmail = await this.userRepository.findByEmail(dto.email);
+    const email = dto.email.trim().toLowerCase();
+    const username = dto.username.trim();
+    const existingEmail = await this.userRepository.findByEmail(email);
     if (existingEmail) {
-      throw new UserAlreadyExistsException('Email', dto.email);
+      if (!existingEmail.hasPassword) {
+        throw new ConflictException('Email này đã được tạo bằng Google. Vui lòng đăng nhập bằng Google.');
+      }
+      throw new UserAlreadyExistsException('Email', email);
     }
 
-    const existingUsername = await this.userRepository.findByUsername(dto.username);
+    const existingUsername = await this.userRepository.findByUsername(username);
     if (existingUsername) {
-      throw new UserAlreadyExistsException('Tên đăng nhập', dto.username);
+      throw new UserAlreadyExistsException('Tên đăng nhập', username);
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
     const newUser = await this.userRepository.create({
-      username: dto.username,
-      fullName: dto.fullName,
-      email: dto.email,
+      username,
+      fullName: dto.fullName.trim(),
+      email,
       passwordHash,
+      hasPassword: true,
       avatarUrl: dto.avatarUrl,
       bio: dto.bio,
       role: 'USER',
@@ -56,21 +67,35 @@ export class AuthService {
       throw new InvalidCredentialsException();
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new InvalidCredentialsException();
+    if (!user.hasPassword) {
+      throw new UnauthorizedException('Tài khoản này sử dụng đăng nhập bằng Google. Vui lòng chọn "Đăng nhập bằng Google".');
     }
 
     if (user.status === 'LOCKED') {
       throw new ForbiddenException('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
     }
 
-    const accessToken = this.generateToken(user.id, user.username, user.role);
+    const hasPendingReset = this.passwordResetService.hasPendingCredential(user.id);
+    const isResetPasswordLogin = hasPendingReset
+      && await this.passwordResetService.authenticateTemporaryPassword(user.id, dto.password);
+    if (hasPendingReset && !isResetPasswordLogin) {
+      throw new InvalidCredentialsException();
+    }
+    if (!hasPendingReset && !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new InvalidCredentialsException();
+    }
+
+    const accessToken = this.generateToken(user.id, user.username, user.role, isResetPasswordLogin);
 
     return {
       accessToken,
       user: UserMapper.toResponseDto(user),
+      passwordResetRequired: isResetPasswordLogin,
     };
+  }
+
+  requestPasswordReset(email: string) {
+    return this.passwordResetService.requestReset(email);
   }
 
   async loginWithGoogleIdToken(idToken: string): Promise<AuthResponseDto> {
@@ -97,7 +122,7 @@ export class AuthService {
     return this.loginWithGoogle(data.session.access_token);
   }
 
-  async loginWithGoogle(accessToken: string): Promise<AuthResponseDto> {
+  private async verifyGoogle(accessToken: string) {
     const url = process.env.SUPABASE_URL;
     const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY
       || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -109,7 +134,32 @@ export class AuthService {
       || !identity.identities?.some((item) => item.provider === 'google')) {
       throw new UnauthorizedException('Phiên đăng nhập Google không hợp lệ.');
     }
-    const googleIdentity = identity.identities.find((item) => item.provider === 'google');
+    return { ...identity, email: identity.email, identities: identity.identities! };
+  }
+
+  async linkGoogle(dto: LinkGoogleDto): Promise<AuthResponseDto> {
+    const identity = await this.verifyGoogle(dto.accessToken);
+    const now = Date.now();
+    for (const [key, attempt] of this.linkAttempts) {
+      if (attempt.expires <= now) this.linkAttempts.delete(key);
+    }
+    const attempt = this.linkAttempts.get(identity.id) ?? { count: 0, expires: now + 600000 };
+    if (attempt.count >= 5) throw new HttpException('Đã thử quá nhiều lần. Vui lòng thử lại sau 10 phút.', HttpStatus.TOO_MANY_REQUESTS);
+    attempt.count++;
+    this.linkAttempts.set(identity.id, attempt);
+    const user = await this.userRepository.findByEmail(identity.email!);
+    if (!user || !user.hasPassword || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new UnauthorizedException('Mật khẩu DanaGo không đúng.');
+    }
+    if (user.status !== 'ACTIVE') throw new ForbiddenException('Tài khoản chưa hoạt động hoặc đã bị khóa.');
+    const linked = await this.userRepository.linkSupabaseIdentity(user.id, identity.id, user.passwordHash);
+    this.linkAttempts.delete(identity.id);
+    return { accessToken: this.generateToken(linked.id, linked.username, linked.role), user: UserMapper.toResponseDto(linked) };
+  }
+
+  async loginWithGoogle(accessToken: string): Promise<AuthResponseDto> {
+    const identity = await this.verifyGoogle(accessToken);
+    const googleIdentity = identity.identities!.find((item) => item.provider === 'google');
     const picture = googleIdentity?.identity_data?.avatar_url
       || googleIdentity?.identity_data?.picture
       || identity.user_metadata.avatar_url
@@ -122,16 +172,23 @@ export class AuthService {
     }
     let user = await this.userRepository.findBySupabaseId(identity.id);
     if (!user) {
-      if (await this.userRepository.findByEmail(identity.email)) {
-        throw new ConflictException('Email đã có tài khoản DanaGo. Vui lòng đăng nhập bằng mật khẩu; liên kết Google chưa được hỗ trợ.');
+      const email = identity.email.trim().toLowerCase();
+      const existingUser = await this.userRepository.findByEmail(email);
+
+      if (existingUser) {
+        throw new ConflictException({
+          code: 'ACCOUNT_LINK_REQUIRED',
+          message: 'Nhập mật khẩu DanaGo để liên kết tài khoản Google.',
+        });
       }
       try {
         user = await this.userRepository.create({
           supabaseId: identity.id,
+          hasPassword: false,
           username: `gg_${identity.id.replace(/-/g, '')}`,
-          email: identity.email,
-          fullName: String(identity.user_metadata.full_name || identity.email.split('@')[0]).slice(0, 100),
-          // Google-only users have an unguessable password; password login cannot be used.
+          email,
+          fullName: String(identity.user_metadata.full_name || email.split('@')[0]).slice(0, 100),
+          // Google-only users start without a local password; password login cannot be used until they set one.
           passwordHash: await bcrypt.hash(randomBytes(48).toString('hex'), 10),
           role: 'USER', status: 'ACTIVE',
         });
@@ -149,8 +206,13 @@ export class AuthService {
     return { accessToken: this.generateToken(user.id, user.username, user.role), user: UserMapper.toResponseDto(user) };
   }
 
-  private generateToken(userId: number, username: string, role: string): string {
-    const payload = { sub: userId, username, role };
+  private generateToken(
+    userId: number,
+    username: string,
+    role: string,
+    passwordResetRequired = false,
+  ): string {
+    const payload = { sub: userId, username, role, passwordResetRequired };
     return this.jwtService.sign(payload);
   }
 }

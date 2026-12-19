@@ -14,3 +14,5 @@ allowBuilds:
   prisma: true
   unrs-resolver: true
   workerd: true
+minimumReleaseAgeExclude:
+  - nodemailer@10.6.6

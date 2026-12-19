@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/search_result_item.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class SearchResultCard extends StatelessWidget {
   final SearchResultItem item;
@@ -21,18 +22,15 @@ class SearchResultCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          color: AppColors.surfaceGrouped(context),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: AppColors.hairlineBorder(context),
+            width: 0.85,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,12 +38,13 @@ class SearchResultCard extends StatelessWidget {
             // Ảnh điểm đến sạch sẽ, không còn badge đè lên góc ảnh
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                item.imageUrl,
+              child: AppCachedImage(
+                imageUrl: item.imageUrl,
                 width: 95,
                 height: 95,
+                memCacheWidth: 240,
                 fit: BoxFit.cover,
-                errorBuilder: (ctx, err, _) => Container(
+                errorWidget: Container(
                   width: 95,
                   height: 95,
                   color: isDark
@@ -128,10 +127,10 @@ class SearchResultCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         '${item.rating}',
-                        style: const TextStyle(
-                          fontSize: 12,
+                        style: TextStyle(
+                          fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: AppColors.labelPrimary(context),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -148,6 +147,39 @@ class SearchResultCard extends StatelessWidget {
                           color: AppColors.textTertiary,
                         ),
                       ),
+                      if (item.matchScore != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome,
+                                size: 11,
+                                color: Color(0xFF059669),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${(item.matchScore! <= 1.0 ? item.matchScore! * 100 : item.matchScore!).round()}%',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF047857),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   // Thời gian mở cửa / Trạng thái
@@ -201,12 +233,5 @@ class SearchResultCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatReviewCount(int count) {
-    if (count >= 1000) {
-      return '${(count / 1000).toStringAsFixed(1)}k';
-    }
-    return '$count';
   }
 }

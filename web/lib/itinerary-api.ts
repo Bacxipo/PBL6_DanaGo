@@ -26,19 +26,33 @@ export function getCurrentUserId(): number | null {
   return null;
 }
 
-export async function saveItineraryFull(itineraryData: any) {
-  try {
-    return await fetchApi('/itineraries/save-full', {
-      method: 'POST',
-      body: JSON.stringify(itineraryData),
-    });
-  } catch (err) {
-    console.warn('Lưu vào API backend thất bại (sử dụng local fallback):', err);
-    return null;
-  }
+// Khóa localStorage lưu lịch trình theo từng tài khoản (chưa đăng nhập -> 'guest')
+// để các tài khoản dùng chung một trình duyệt không thấy lịch trình của nhau.
+export function getItinerariesStorageKey(): string {
+  const userId = getCurrentUserId();
+  return `danago_itineraries:${userId ?? 'guest'}`;
 }
 
-export async function fetchItinerariesByUser(userId: number | string = 1) {
+export async function saveItineraryFull(itineraryData: any) {
+  const candidate = Number(itineraryData.id);
+
+  const databaseId =
+    Number.isInteger(candidate) &&
+      candidate > 0 &&
+      candidate <= 2147483647
+      ? candidate
+      : undefined;
+
+  return fetchApi<{ id: number }>('/itineraries/save-full', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...itineraryData,
+      id: databaseId,
+    }),
+  });
+}
+
+export async function fetchItinerariesByUser(userId: number | string) {
   try {
     return await fetchApi<any[]>(`/itineraries/user/${userId}`);
   } catch (err) {

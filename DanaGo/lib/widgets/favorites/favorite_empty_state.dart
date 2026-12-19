@@ -3,10 +3,14 @@ import 'package:smarttrip/theme/app_colors.dart';
 
 class FavoriteEmptyState extends StatelessWidget {
   final VoidCallback onExploreTap;
+  final String title;
+  final String description;
 
   const FavoriteEmptyState({
     super.key,
     required this.onExploreTap,
+    this.title = 'Chưa có địa điểm yêu thích',
+    this.description = 'Hãy khám phá những danh lam thắng cảnh và ẩm thực tuyệt vời tại Đà Nẵng rồi lưu lại đây nhé!',
   });
 
   @override
@@ -31,8 +35,8 @@ class FavoriteEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Chưa có địa điểm yêu thích',
+            Text(
+              title,
               style: TextStyle(
                 fontFamily: 'Be Vietnam Pro',
                 fontSize: 18,
@@ -41,8 +45,8 @@ class FavoriteEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Hãy khám phá những danh lam thắng cảnh và ẩm thực tuyệt vời tại Đà Nẵng rồi lưu lại đây nhé!',
+            Text(
+              description,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Be Vietnam Pro',

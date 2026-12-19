@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Rating from "../ui/Rating";
 import { Clock } from "lucide-react";
 
@@ -10,10 +11,13 @@ export default function PlaceReview({ avataUrl, name, stars, comment, createdAt,
             <div className='flex items-start justify-between gap-2'>
                 <div className='flex items-center gap-x-3'>
                     <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0 border border-gray-100">
-                        <img 
-                            src={displayAvatar} 
-                            alt={name} 
-                            className="w-full h-full object-cover" 
+                        <Image
+                            src={displayAvatar}
+                            alt={name}
+                            fill
+                            unoptimized
+                            sizes="40px"
+                            className="object-cover"
                         />
                     </div>
                     <div>
@@ -43,10 +47,13 @@ export default function PlaceReview({ avataUrl, name, stars, comment, createdAt,
                                 rel="noreferrer" 
                                 className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200 hover:opacity-90 transition-opacity"
                             >
-                                <img 
-                                    src={imgUrl} 
-                                    alt={`Ảnh review ${idx + 1}`} 
-                                    className="w-full h-full object-cover" 
+                                <Image
+                                    src={imgUrl}
+                                    alt={`Ảnh review ${idx + 1}`}
+                                    fill
+                                    unoptimized
+                                    sizes="64px"
+                                    className="object-cover"
                                 />
                             </a>
                         );

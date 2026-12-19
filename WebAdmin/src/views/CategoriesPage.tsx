@@ -42,9 +42,9 @@ export default function CategoriesPage() {
   };
 
   const remove = (c: Category) => {
-    if (!window.confirm(`Xóa danh mục "${c.name}"?`)) return;
+    if (!window.confirm(`Xóa danh mục "${c.name}"? Các điểm đến sẽ mất danh mục này và sở thích người dùng liên quan sẽ bị gỡ.`)) return;
     run(async () => {
-      await categoryApi.remove(c.id); // backend chặn xóa khi còn điểm đến thuộc danh mục
+      await categoryApi.remove(c.id);
       setData((xs) => removeById(xs, c.id));
     }, 'Đã xóa danh mục.');
   };

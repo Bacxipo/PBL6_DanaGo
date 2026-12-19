@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import { updateMyAvatar } from '@/lib/feed-api';
+import { updateMyAvatar } from '@/lib/identity-api';
 
 export default function AvatarEditor({ profile, onSaved }) {
   const inputRef = useRef(null);

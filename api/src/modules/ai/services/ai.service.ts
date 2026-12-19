@@ -1,11 +1,52 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { AiRepository } from '../repositories/ai.repository';
 import { SendChatMessageDto, GenerateItineraryAiDto } from '../dto/chat-ai.dto';
 import { ChatSessionNotFoundException } from '../exceptions/chat-session-not-found.exception';
 
 @Injectable()
 export class AiService {
-  constructor(private readonly aiRepository: AiRepository) {}
+  constructor(private readonly aiRepository: AiRepository) { }
+
+  private getAiServiceUrls(): string[] {
+    return [
+      process.env.AI_SERVICE_URL,
+      'http://localhost:8000',
+      'http://host.docker.internal:8000',
+    ].filter(Boolean) as string[];
+  }
+
+  private async postToAiService(path: string, body: Record<string, any>): Promise<any> {
+    const urls = this.getAiServiceUrls();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+    if (process.env.DANAGO_API_KEY) {
+      headers['X-API-Key'] = process.env.DANAGO_API_KEY;
+    }
+
+    let lastError = 'AI Service chưa phản hồi';
+    for (const base of urls) {
+      try {
+        const res = await fetch(`${base.replace(/\/$/, '')}${path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        });
+        if (res.ok) {
+          return await res.json();
+        }
+        const errData = await res.json().catch(() => ({}));
+        lastError = errData?.detail || `HTTP ${res.status}`;
+        if (res.status >= 400 && res.status !== 404) {
+          break;
+        }
+      } catch (err: any) {
+        lastError = err?.message || String(err);
+      }
+    }
+    throw new ServiceUnavailableException(`Không thể kết nối Trợ lý AI: ${lastError}`);
+  }
 
   async getUserSessions(userId: number) {
     return this.aiRepository.findSessionsByUserId(userId);
@@ -19,46 +60,79 @@ export class AiService {
     return session;
   }
 
-  async sendMessage(userId: number, dto: SendChatMessageDto) {
-    let targetSessionId: number;
-
-    if (!dto.sessionId) {
-      const newSession = await this.aiRepository.createSession(
-        userId,
-        dto.message.slice(0, 30) + '...',
-      );
-      targetSessionId = newSession.id;
-    } else {
-      await this.getSessionDetail(dto.sessionId, userId);
-      targetSessionId = dto.sessionId;
+  async deleteSession(sessionId: number, userId: number) {
+    const ok = await this.aiRepository.deleteSession(sessionId, userId);
+    if (!ok) {
+      throw new ChatSessionNotFoundException(sessionId);
     }
+    return { message: 'Đã xóa cuộc trò chuyện.' };
+  }
 
-    // 1. Lưu câu hỏi của User
-    await this.aiRepository.addMessage(targetSessionId, 'user', dto.message);
+  async sendMessage(userId: number, dto: SendChatMessageDto) {
+      let targetSessionId: number;
+      let historyMessages: { role: string; content: string }[] = [];
 
-    // 2. Tạm thời phản hồi giả lập (Hoặc sẵn sàng gọi sang LLM ngoài như Gemini/OpenAI hoặc Python Service)
-    const assistantReply = `Tôi đã nhận được câu hỏi: "${dto.message}". Hệ thống AI DanaGo sẵn sàng tư vấn cho bạn!`;
+        if (!dto.sessionId) {
+          const cleanTitle = dto.message.trim().slice(0, 50) + (dto.message.trim().length > 50 ? '...' : '');
+          const newSession = await this.aiRepository.createSession(userId, cleanTitle);
+          targetSessionId = newSession.id;
+        } else {
+          const existingSession = await this.getSessionDetail(dto.sessionId, userId);
+          targetSessionId = existingSession.id;
+          historyMessages = (existingSession.messages || []).slice(-8).map((m) => ({
+            role: m.sender === 'assistant' ? 'assistant' : 'user',
+            content: m.message,
+          }));
+        }
 
-    // 3. Lưu câu trả lời của AI Assistant
-    const savedReply = await this.aiRepository.addMessage(targetSessionId, 'assistant', assistantReply);
+      // 1. Lưu câu hỏi của User đã đăng nhập
+      await this.aiRepository.addMessage(targetSessionId, 'user', dto.message);
+
+      // 2. Nạp hồ sơ sở thích của User và gọi sang Python AI Service (Modal Qwen-v6 + Tools)
+      const userProfile = await this.aiRepository.getUserTravelProfile(userId);
+
+      let assistantReply = '';
+      let cards: any[] = [];
+      let plan: any = null;
+      let toolTraces: any[] = [];
+
+      try {
+        const aiData = await this.postToAiService('/chat', {
+          message: dto.message,
+          history: historyMessages,
+          user_profile: userProfile,
+        });
+        assistantReply = aiData?.reply || 'Dạ, mình sẵn sàng hỗ trợ chuyến đi Đà Nẵng - Quảng Nam của bạn!';
+        cards = Array.isArray(aiData?.cards) ? aiData.cards : [];
+        plan = aiData?.plan || null;
+        toolTraces = Array.isArray(aiData?.tool_traces) ? aiData.tool_traces : [];
+      } catch (err: any) {
+        assistantReply =
+          err?.message ||
+          'Trợ lý AI hiện đang tạm nghỉ hoặc đang khởi động GPU trên Modal. Bạn vui lòng thử gửi lại sau vài giây nhé!';
+      }
+
+      // 3. Lưu câu trả lời của AI Assistant vào Database
+      const savedReply = await this.aiRepository.addMessage(targetSessionId, 'assistant', assistantReply);
 
     return {
       sessionId: targetSessionId,
       reply: savedReply,
+      cards,
+      plan,
+      toolTraces,
     };
   }
 
   async generateItinerary(userId: number, dto: GenerateItineraryAiDto) {
-    // Sẵn sàng gọi HTTP POST tới Python Service gợi ý lịch trình
-    return {
-      message: 'Gợi ý lịch trình từ AI Service',
-      prompt: dto.prompt,
-      days: dto.days || 3,
-      suggestedItinerary: [
-        { day: 1, title: 'Khám phá Bán đảo Sơn Trà & Bãi biển Mỹ Khê' },
-        { day: 2, title: 'Vui chơi tại Bà Nà Hills' },
-        { day: 3, title: 'Tham quan Ngũ Hành Sơn & Phố cổ Hội An' },
-      ],
-    };
-  }
+  const chatRes = await this.sendMessage(userId, {
+    message: `${dto.prompt} (${dto.days || 3} ngày)`,
+  });
+  return {
+    sessionId: chatRes.sessionId,
+    reply: chatRes.reply,
+    plan: chatRes.plan,
+    cards: chatRes.cards,
+  };
+}
 }

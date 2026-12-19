@@ -6,7 +6,7 @@ export default function Rating({ rating = 0 }) {
   return (
     <div className="flex items-center gap-1">
       <div className="flex">
-        {[1, 2, 3, 4, 5].map((star) => (
+        {[1].map((star) => (
           <Star
             key={star}
             size={12}

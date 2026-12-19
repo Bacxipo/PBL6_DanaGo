@@ -10,11 +10,14 @@ export class UserMapper {
       email: entity.email,
       avatarUrl: entity.avatarUrl,
       authProvider: entity.supabaseId ? 'google' : 'password',
+      hasPassword: entity.hasPassword,
       bio: entity.bio,
       role: entity.role,
       status: entity.status,
       createdAt: entity.createdAt.toISOString(),
       phoneNumber: entity.phoneNumber,
+      followersCount: entity.followersCount ?? 0,
+      followingCount: entity.followingCount ?? 0,
     };
   }
 }

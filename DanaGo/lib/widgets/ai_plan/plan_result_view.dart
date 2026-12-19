@@ -31,6 +31,7 @@ class PlanResultView extends StatefulWidget {
 class _PlanResultViewState extends State<PlanResultView> {
   int _activeDayTab = 0; // 0 = all days
   bool _isSaving = false;
+  bool _savedSuccess = false;
   final Set<String> _checkedChecklists = {};
 
   String _formatVND(int amount) {
@@ -48,6 +49,7 @@ class _PlanResultViewState extends State<PlanResultView> {
   }
 
   Future<void> _handleSaveItinerary() async {
+    if (_isSaving || _savedSuccess) return;
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
 
@@ -64,6 +66,16 @@ class _PlanResultViewState extends State<PlanResultView> {
                 'lodging'
               ].contains(it.type) ||
               (it.label != null && it.label!.toLowerCase().contains('khách sạn'));
+          final isDiningItem = !isLodgingItem &&
+              [
+                'breakfast',
+                'lunch',
+                'dinner',
+                'meal',
+                'food',
+                'dining',
+                'cafe'
+              ].contains(it.type);
 
           final checklists = <Map<String, dynamic>>[];
           if (it.type == 'attraction') {
@@ -87,8 +99,9 @@ class _PlanResultViewState extends State<PlanResultView> {
           itemsList.add({
             'id': it.id > 0 ? it.id : DateTime.now().millisecondsSinceEpoch + idx,
             'placeId': it.id > 0 ? it.id : null,
-            'destinationId': !isLodgingItem && it.id > 0 ? it.id : null,
+            'destinationId': !isLodgingItem && !isDiningItem && it.id > 0 ? it.id : null,
             'lodgingId': isLodgingItem && it.id > 0 ? it.id : null,
+            'diningId': isDiningItem && it.id > 0 ? it.id : null,
             'name': it.name,
             'location': it.district != null
                 ? '${it.district}, ${it.region ?? "Đà Nẵng"}'
@@ -121,28 +134,33 @@ class _PlanResultViewState extends State<PlanResultView> {
       final success = await AiService.instance.saveItineraryFull(payload);
 
       if (mounted) {
+        setState(() => _savedSuccess = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                Icon(
+                  success ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     success
-                        ? '✅ Đã lưu lịch trình thành công vào mục Lịch trình!'
-                        : 'Lưu lịch trình thành công vào thiết bị!',
+                        ? 'Đã lưu lịch trình thành công vào mục Lịch trình!'
+                        : 'Không thể lưu lịch trình. Vui lòng đăng nhập và thử lại.',
                   ),
                 ),
               ],
             ),
-            backgroundColor: AppColors.primary,
+            backgroundColor: success ? AppColors.primary : Colors.red,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 3),
           ),
         );
 
-        if (widget.onSavedSuccess != null) {
+        if (success && widget.onSavedSuccess != null) {
           widget.onSavedSuccess!();
         }
       }
@@ -458,16 +476,23 @@ class _PlanResultViewState extends State<PlanResultView> {
               Expanded(
                 flex: 3,
                 child: ElevatedButton.icon(
-                  onPressed: _isSaving ? null : _handleSaveItinerary,
+                  onPressed: (_isSaving || _savedSuccess) ? null : _handleSaveItinerary,
                   icon: _isSaving
                       ? const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : const Icon(Icons.bookmark_add_rounded, size: 18),
+                      : Icon(
+                          _savedSuccess ? Icons.check_circle_rounded : Icons.bookmark_add_rounded,
+                          size: 18,
+                        ),
                   label: Text(
-                    _isSaving ? 'Đang lưu...' : 'LƯU LỊCH TRÌNH',
+                    _isSaving
+                        ? 'Đang lưu...'
+                        : _savedSuccess
+                            ? 'ĐÃ LƯU LỊCH TRÌNH'
+                            : 'LƯU LỊCH TRÌNH',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                   style: ElevatedButton.styleFrom(

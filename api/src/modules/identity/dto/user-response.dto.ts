@@ -1,5 +1,6 @@
 export class UserResponseDto {
   authProvider: 'google' | 'password';
+  hasPassword: boolean;
   id: number;
   username: string;
   fullName: string;
@@ -10,4 +11,6 @@ export class UserResponseDto {
   status: string;
   createdAt: string;
   phoneNumber?: string | null;
+  followersCount?: number;
+  followingCount?: number;
 }

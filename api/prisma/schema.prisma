@@ -51,6 +51,8 @@ enum ContactType {
 enum NotificationType {
   ITINERARY_REMINDER
   PROMOTION
+  COMMUNITY
+  SYSTEM
 
   @@map("notification_type")
 }
@@ -61,6 +63,7 @@ model User {
   fullName     String     @map("full_name") @db.VarChar(100)
   email        String     @unique @db.VarChar(150)
   supabaseId   String?    @unique @map("supabase_id") @db.Uuid
+  hasPassword  Boolean    @default(true) @map("has_password")
   passwordHash String     @map("password_hash") @db.VarChar(255)
   avatarUrl    String?    @map("avatar_url") @db.VarChar(255)
   bio          String?    @db.Text
@@ -84,7 +87,9 @@ model User {
   createdEvents        Event[]            @relation("CreatedEvents")
   uploadedEventImages  EventImage[]
   eventFavorites       EventFavorite[]
-
+  createdDinings       Dining[]           @relation("CreatedDinings")
+  following            UserFollow[]       @relation("UserFollowing")
+  followers            UserFollow[]       @relation("UserFollowers")     
   @@map("user")
 }
 
@@ -192,6 +197,7 @@ model ItineraryItem {
   itineraryId   Int      @map("itinerary_id")
   destinationId Int?     @map("destination_id")
   lodgingId     BigInt?  @map("lodging_id")
+  diningId      BigInt?  @map("dining_id")
   dayIndex      Int      @map("day_index")
   orderIndex    Int      @default(0) @map("order_index")
   budget        Decimal? @default(0) @db.Decimal(12, 0)
@@ -206,6 +212,7 @@ model ItineraryItem {
   itinerary   Itinerary       @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
   destination Destination?    @relation(fields: [destinationId], references: [id])
   lodging     Lodging?        @relation(fields: [lodgingId], references: [id])
+  dining      Dining?         @relation(fields: [diningId], references: [id], onDelete: SetNull)
   checklists  ChecklistItem[]
 
   @@map("itinerary_item")
@@ -266,13 +273,15 @@ model Favorite {
 }
 
 model Notification {
-  id        Int              @id @default(autoincrement())
-  userId    Int              @map("user_id")
-  type      NotificationType
-  title     String?          @db.VarChar(150)
-  content   String?          @db.Text
-  isRead    Boolean          @default(false) @map("is_read")
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamp()
+  id            Int              @id @default(autoincrement())
+  userId        Int              @map("user_id")
+  type          NotificationType
+  title         String?          @db.VarChar(150)
+  content       String?          @db.Text
+  referenceType String?          @map("reference_type") @db.VarChar(30)
+  referenceId   Int?             @map("reference_id")
+  isRead        Boolean          @default(false) @map("is_read")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamp()
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -410,26 +419,28 @@ model EventFavorite {
 }
 
 model Lodging {
-  id            BigInt    @id @default(autoincrement())
-  name          String
-  type          String
-  district      String?
-  latitude      Decimal   @db.Decimal
-  longitude     Decimal   @db.Decimal
-  pricePerNight Int       @map("price_per_night")
-  maxGuests     Int       @map("max_guests") @db.SmallInt
-  checkin       DateTime  @db.Time
-  checkout      DateTime  @db.Time
-  avgRating     Decimal?  @map("avg_rating") @db.Decimal
-  description   String?   @db.Text
-  status        String
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  addressUrl    String?   @map("address_url") @db.Text
-  website       String?   @db.Text
+  id               BigInt           @id @default(autoincrement())
+  name             String
+  type             String
+  district         String?
+  latitude         Decimal          @db.Decimal(9, 6)
+  longitude        Decimal          @db.Decimal(9, 6)
+  pricePerNight    Int              @map("price_per_night")
+  maxGuests        Int              @default(2) @map("max_guests") @db.SmallInt
+  checkin          DateTime         @default(dbgenerated("'14:00:00'::time without time zone")) @db.Time(6)
+  checkout         DateTime         @default(dbgenerated("'12:00:00'::time without time zone")) @db.Time(6)
+  avgRating        Decimal?         @map("avg_rating") @db.Decimal(2, 1)
+  description      String?          @db.Text
+  status           String           @default("APPROVED")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  addressUrl       String?          @map("address_url") @db.Text
+  website          String?          @db.Text
 
-  images        LodgingImage[]
-  itineraryItems ItineraryItem[]
+  images           LodgingImage[]
+  itineraryItems   ItineraryItem[]
+  lodgingAmenities LodgingAmenity[]
 
+  @@index([status], map: "idx_lodging_status")
   @@map("lodging")
 }
 
@@ -437,9 +448,81 @@ model LodgingImage {
   id        Int      @id @default(autoincrement())
   lodgingId BigInt   @map("lodging_id")
   imageUrl  String   @map("image_url") @db.VarChar
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  lodging Lodging @relation(fields: [lodgingId], references: [id], onDelete: Cascade)
+  lodging Lodging @relation(fields: [lodgingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("lodging_image")
+}
+
+model Amenity {
+  id               Int              @id @db.SmallInt
+  code             String           @unique
+  nameVi           String           @map("name_vi")
+  category         String
+  lodgingAmenities LodgingAmenity[]
+
+  @@map("amenity")
+}
+
+model LodgingAmenity {
+  lodgingId BigInt  @map("id_lodging")
+  amenityId Int     @map("amenity_id") @db.SmallInt
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lodging   Lodging @relation(fields: [lodgingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([lodgingId, amenityId])
+  @@index([amenityId], map: "idx_lodging_amenity_amenity")
+  @@map("lodging_amenity")
+}
+
+model Dining {
+  id          BigInt        @id @default(autoincrement())
+  name        String        @db.Text
+  type        String        @db.Text
+  address     String        @db.Text
+  district    String        @db.Text
+  latitude    Decimal       @db.Decimal(9, 6)
+  longitude   Decimal       @db.Decimal(9, 6)
+  dishes      String?       @db.Text
+  priceMin    Int?          @map("price_min")
+  priceMax    Int?          @map("price_max")
+  priceUnit   String        @default("per_person") @map("price_unit") @db.Text
+  description String?       @db.Text
+  addressUrl  String?       @map("address_url") @db.Text
+  openTime    DateTime      @default(dbgenerated("'06:00:00'::time without time zone")) @map("open_time") @db.Time(6)
+  closeTime   DateTime      @default(dbgenerated("'22:00:00'::time without time zone")) @map("close_time") @db.Time(6)
+  avgRating   Decimal?      @map("avg_rating") @db.Decimal(2, 1)
+  status      ContentStatus @default(APPROVED)
+  createdBy   Int?          @map("created_by")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
+
+  creator        User?           @relation("CreatedDinings", fields: [createdBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  images         DiningImage[]
+  itineraryItems ItineraryItem[]
+
+  @@index([district], map: "idx_dining_district")
+  @@index([type], map: "idx_dining_type")
+  @@map("dining")
+}
+
+model DiningImage {
+  id       Int    @id @default(autoincrement())
+  diningId BigInt @map("dining_id")
+  imageUrl String @map("image_url") @db.VarChar(255)
+
+  dining   Dining @relation(fields: [diningId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([diningId], map: "idx_dining_image_dining_id")
+  @@map("dining_image")
+}
+
+model UserFollow {
+  followerId  Int      @map("follower_id")
+  followingId Int      @map("following_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp()
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+  @@id([followerId, followingId])
+  @@map("user_follow")
 }

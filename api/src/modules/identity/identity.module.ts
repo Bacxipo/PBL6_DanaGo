@@ -5,6 +5,7 @@ import { UserController } from './controllers/user.controller';
 import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
 import { UserRepository } from './repositories/user.repository';
+import { PasswordResetService } from './services/password-reset.service';
 
 @Module({
   imports: [
@@ -14,7 +15,7 @@ import { UserRepository } from './repositories/user.repository';
     }),
   ],
   controllers: [AuthController, UserController],
-  providers: [AuthService, UserService, UserRepository],
-  exports: [AuthService, UserService, UserRepository, JwtModule],
+  providers: [AuthService, UserService, UserRepository, PasswordResetService],
+  exports: [AuthService, UserService, UserRepository, PasswordResetService, JwtModule],
 })
 export class IdentityModule {}

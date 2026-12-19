@@ -1,0 +1,191 @@
+﻿id,query,expected_tool,must_have,must_not_have,category,source
+1,đi thăm thánh địa Chăm cổ,search_places,interest_group=Văn hóa & lịch sử,,search_places,eval_queries.csv
+2,đi cáp treo và chụp ảnh cầu có hai bàn tay vàng,search_places,,,search_places,eval_queries.csv
+3,xem rồng phun lửa cuối tuần,search_places,,,search_places,eval_queries.csv
+4,bãi biển nổi tiếng nhất Đà Nẵng,search_places,interest_group=Biển & đảo;region=Đà Nẵng nội thành,,search_places,eval_queries.csv
+5,"bãi biển đẹp, ít người, muốn yên tĩnh",search_places,interest_group=Biển & đảo,,search_places,eval_queries.csv
+6,ngắm bình minh trên bán đảo Sơn Trà,search_places,region=Đà Nẵng nội thành,,search_places,eval_queries.csv
+7,đi chùa linh thiêng trên Sơn Trà,search_places,region=Đà Nẵng nội thành,,search_places,eval_queries.csv
+8,làng làm gốm truyền thống ở Hội An,search_places,region=Hội An - Điện Bàn,,search_places,eval_queries.csv
+9,làng trồng rau thư giãn đạp xe,search_places,,,search_places,eval_queries.csv
+10,làng mộc truyền thống ở Hội An,search_places,region=Hội An - Điện Bàn,,search_places,eval_queries.csv
+11,đảo ngoài khơi lặn ngắm san hô,search_places,interest_group=Biển & đảo,,search_places,eval_queries.csv
+12,phố cổ di sản thế giới để đi bộ buổi tối,search_places,interest_group=Văn hóa & lịch sử,,search_places,eval_queries.csv
+13,cầu cổ biểu tượng của Hội An,search_places,region=Hội An - Điện Bàn,,search_places,eval_queries.csv
+14,đèo đẹp để chụp ảnh và lái xe,search_places,,,search_places,eval_queries.csv
+15,chợ ăn vặt buổi tối ở Đà Nẵng,search_places,region=Đà Nẵng nội thành,,search_places,eval_queries.csv
+16,khu chợ cổ mua đồ lưu niệm ở Đà Nẵng,search_places,region=Đà Nẵng nội thành,,search_places,eval_queries.csv
+17,khám phá hang động và núi đá Ngũ Hành Sơn,search_places,region=Đà Nẵng nội thành,,search_places,eval_queries.csv
+18,"đi chơi với trẻ nhỏ, có công viên và trò chơi",search_places,interest_group=Vui chơi & check-in,,search_places,eval_queries.csv
+19,xem show diễn ban đêm về Hội An xưa,search_places,region=Hội An - Điện Bàn,,search_places,eval_queries.csv
+20,tắm thác nước mát mùa hè ở Hòa Vang,search_places,interest_group=Thiên nhiên & khám phá;region=Hòa Vang - Bà Nà,,search_places,eval_queries.csv
+21,đi trekking săn mây ở vùng núi Quảng Nam,search_places,interest_group=Thiên nhiên & khám phá,,search_places,eval_queries.csv
+22,muốn đi thác nước và suối trong rừng,search_places,interest_group=Thiên nhiên & khám phá,,search_places,eval_queries.csv
+23,Bà Nà Hills mở cửa mấy giờ và giá vé bao nhiêu?,search_places,,is_food,search_places,custom
+24,Có địa điểm di tích lịch sử nào miễn phí vé vào cổng không?,search_places,interest_group=Văn hóa & lịch sử;max_price=0,region,search_places,custom
+25,Ở Hội An có khu vui chơi hay điểm check-in nào dưới 200k không?,search_places,region=Hội An - Điện Bàn;max_price=200000,,search_places,custom
+26,Cho mình hỏi giá vé Công viên nước Mikazuki Đà Nẵng,search_places,,,search_places,custom
+27,Bảo tàng Điêu khắc Chăm đóng cửa lúc mấy giờ vậy bạn?,search_places,,,search_places,custom
+28,Tìm vài điểm tham quan miễn phí gần trung tâm Đà Nẵng,search_places,region=Đà Nẵng nội thành;max_price=0,,search_places,custom
+29,Khu du lịch Núi Thần Tài có vé dưới 500k không?,search_places,max_price=500000,,search_places,custom
+30,Gợi ý chỗ cắm trại glamping ven sông ở Hòa Vang,search_places,region=Hòa Vang - Bà Nà,,search_places,custom
+31,Đi Cù Lao Chàm có những bãi biển nào đẹp?,search_places,interest_group=Biển & đảo;region=Cù Lao Chàm,,search_places,custom
+32,Ở Nam Quảng Nam có điểm check-in làng bích họa nào không?,search_places,region=Nam Quảng Nam,,search_places,custom
+33,quán cà phê view đẹp ở Hội An,search_dining,type=ca_phe;region=Hội An - Điện Bàn,,search_dining,eval_queries.csv
+34,chỗ cà phê yên tĩnh để làm việc ở Hội An,search_dining,type=ca_phe;region=Hội An - Điện Bàn,,search_dining,eval_queries.csv
+35,muốn ăn mì Quảng ngon ở Đà Nẵng,search_dining,type=quan_an;region=Đà Nẵng nội thành,,search_dining,eval_queries.csv
+36,đặc sản bánh tráng cuốn thịt heo ở Đà Nẵng,search_dining,region=Đà Nẵng nội thành,,search_dining,eval_queries.csv
+37,ăn bánh xèo giòn ngon,search_dining,type=quan_an,,search_dining,eval_queries.csv
+38,ăn cao lầu Hội An,search_dining,type=quan_an;region=Hội An - Điện Bàn,,search_dining,eval_queries.csv
+39,quán cơm gà ngon ở Hội An,search_dining,type=quan_an;region=Hội An - Điện Bàn,,search_dining,eval_queries.csv
+40,ăn hải sản tươi ở Cửa Đại,search_dining,region=Hội An - Điện Bàn,,search_dining,eval_queries.csv
+41,Tìm giúp mình quán mì Quảng ngon ở quận Hải Châu tầm dưới 60k,search_dining,type=quan_an;district=Hải Châu;price_max=60000,,search_dining,custom
+42,Tối nay nhóm mình muốn ăn hải sản ở nhà hàng khu Sơn Trà ngân sách khoảng 300k/người,search_dining,type=nha_hang;district=Sơn Trà;price_max=300000,,search_dining,custom
+43,Tìm quán trà sữa hay cafe mở tối ở Hải Châu giá dưới 80k,search_dining,type=ca_phe;district=Hải Châu;price_max=80000,,search_dining,custom
+44,Cho mình xin vài quán bún chả cá địa phương ở Thanh Khê,search_dining,type=quan_an;district=Thanh Khê,,search_dining,custom
+45,Ở quận Ngũ Hành Sơn có quán kem bơ hay ăn vặt nào rẻ dưới 40k không?,search_dining,type=quan_an;district=Ngũ Hành Sơn;price_max=40000,,search_dining,custom
+46,Gợi ý nhà hàng view sông Hàn sang trọng ở Hải Châu tầm 500k,search_dining,type=nha_hang;district=Hải Châu;price_max=500000,,search_dining,custom
+47,Quán bê thui Cầu Mống ngon ở Điện Bàn,search_dining,type=quan_an;district=Điện Bàn,,search_dining,custom
+48,Tìm quán cf ngắm hoàng hôn sông Hàn bên Sơn Trà,search_dining,type=ca_phe;district=Sơn Trà,,search_dining,custom
+49,Có nhà hàng chay nào yên tĩnh ở Hải Châu giá dưới 150k không?,search_dining,type=nha_hang;district=Hải Châu;price_max=150000,,search_dining,custom
+50,Tối nay muốn ăn ốc hút hoặc nướng vỉa hè ở Hải Châu,search_dining,type=quan_an;district=Hải Châu,,search_dining,custom
+51,"Bánh mì Phượng hay bánh mì Bà Lan ngon hơn, mở cửa mấy giờ?",search_dining,type=quan_an,,search_dining,custom
+52,Gợi ý nhà hàng đồ Ý hoặc pizza ở trung tâm Đà Nẵng,search_dining,type=nha_hang;region=Đà Nẵng nội thành,,search_dining,custom
+53,Tìm quán chè ngon rẻ ở Hải Châu dưới 30k,search_dining,type=quan_an;district=Hải Châu;price_max=30000,,search_dining,custom
+54,Quán cà phê nào ở Liên Chiểu có nhạc acoustic buổi tối?,search_dining,type=ca_phe;district=Liên Chiểu,,search_dining,custom
+55,Muốn tìm nhà hàng hải sản sát biển Mỹ Khê dưới 400k/người,search_dining,type=nha_hang;price_max=400000,,search_dining,custom
+56,Quán bún mắm nêm thịt quay ngon ở quận Hải Châu,search_dining,type=quan_an;district=Hải Châu,,search_dining,custom
+57,Đi Duy Xuyên có quán cà phê đồng lúa nào chụp hình đẹp không?,search_dining,type=ca_phe;district=Duy Xuyên,,search_dining,custom
+58,Tìm quán ăn sáng bún bò hoặc bánh canh ở Hải Châu dưới 50k,search_dining,type=quan_an;district=Hải Châu;price_max=50000,,search_dining,custom
+59,Gợi ý nhà hàng cơm niêu gia đình ở Đà Nẵng dưới 200k,search_dining,type=nha_hang;region=Đà Nẵng nội thành;price_max=200000,,search_dining,custom
+60,Ở Hội An có quán trà thảo mộc hay quán chè nào mát không?,search_dining,region=Hội An - Điện Bàn,,search_dining,custom
+61,Tìm quán buffet nướng BBQ Hàn Quốc ở Hải Châu tầm 350k,search_dining,type=nha_hang;district=Hải Châu;price_max=350000,,search_dining,custom
+62,Quán cf phong cách bao cấp ở Bạch Đằng Đà Nẵng,search_dining,type=ca_phe;region=Đà Nẵng nội thành,,search_dining,custom
+63,Cho mình mấy quán ăn khuya ở Đà Nẵng mở tới tối muộn,search_dining,type=quan_an;region=Đà Nẵng nội thành,,search_dining,custom
+64,"villa có bàn bi a, hồ bơi, vibe chill",search_lodging,,,search_lodging,lodging_eval_queries.csv
+65,"homestay chill với người thương, có bếp nấu ăn, có các trò chơi",search_lodging,,,search_lodging,lodging_eval_queries.csv
+66,khách sạn vừa sang vừa rẻ có đồ ăn ngon,search_lodging,,,search_lodging,lodging_eval_queries.csv
+67,"homestay giá rẻ, ở nhanh gọn cho 4 người",search_lodging,max_guests=4,,search_lodging,lodging_eval_queries.csv
+68,"nhà nghỉ gần trung tâm thành phố, yên tĩnh thư giãn",search_lodging,,,search_lodging,lodging_eval_queries.csv
+69,"cả nhà đi Bà Nà Hills, muốn ở khách sạn ngay khu vui chơi, có buffet ngon, giường êm, và được nhân viên đón ra tận cáp treo",search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+70,"mình muốn ở trên đỉnh Bà Nà để trải nghiệm thời tiết 4 mùa trong một ngày, có kiến trúc làng Pháp đẹp để chụp ảnh",search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+71,"gợi ý khách sạn hoặc resort ở Hòa Vang có tắm suối khoáng nóng, nhiều hồ ngâm, đi nghỉ cuối tuần",search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+72,tìm resort sinh thái ven sông ở Hòa Vang có phòng suite view toàn cảnh và bể bơi ngoài trời,search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+73,"nhóm mình muốn thuê villa rộng gần chân Bà Nà, yên tĩnh, tổ chức BBQ ngoài trời",search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+74,"khu nghỉ dưỡng Hòa Bắc sạch sẽ, có thiên nhiên, khu chơi cho trẻ con và bể bơi",search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+75,"chỗ nghỉ Hòa Bắc giá tốt có bữa sáng buffet và bể bơi, check-in check-out không phải chờ lâu",search_lodging,region=Hòa Vang - Bà Nà,,search_lodging,lodging_eval_queries.csv
+76,"homestay nhà gỗ ở Hòa Vang có bếp riêng để tự nấu, nhà 4 người, có thuê xe máy được không",search_lodging,region=Hòa Vang - Bà Nà;max_guests=4,,search_lodging,lodging_eval_queries.csv
+77,"ra Cù Lao Chàm tìm nhà nghỉ sạch sẽ gần cầu cảng Bãi Làng để tiện thuê xe, chủ nhà dễ thương",search_lodging,region=Cù Lao Chàm,,search_lodging,lodging_eval_queries.csv
+78,"nhà nghỉ giá rẻ ở Cù Lao Chàm, đi bộ 2 phút ra Bãi Ông, gần chợ, nhiều cây xanh và yên tĩnh",search_lodging,region=Cù Lao Chàm,,search_lodging,lodging_eval_queries.csv
+79,"homestay Bãi Làng Cù Lao Chàm có sân ngồi chơi và được cô chú nấu cơm nhà, vừa ngon vừa rẻ",search_lodging,region=Cù Lao Chàm,,search_lodging,lodging_eval_queries.csv
+80,"muốn ở homestay trên đảo gần bãi biển hoang sơ, mang không khí địa phương, có sáng và tối ăn ngon",search_lodging,,,search_lodging,lodging_eval_queries.csv
+81,"homestay sát biển Cù Lao Chàm có view biển đẹp, chủ nhà hiếu khách, có đón từ bến tàu",search_lodging,region=Cù Lao Chàm,,search_lodging,lodging_eval_queries.csv
+82,nhóm 4 người muốn nhà nghỉ khoảng 250k một người một đêm sát biển Bãi Ông Cù Lao Chàm,search_lodging,region=Cù Lao Chàm;max_guests=4;max_price_pp_night=250000,,search_lodging,lodging_eval_queries.csv
+83,"gia đình có em bé muốn ở khách sạn gần Thánh địa Mỹ Sơn, phòng mát, hồ bơi rộng, nhận phòng sớm cho bé ngủ trưa",search_lodging,region=Duy Xuyên - Mỹ Sơn,,search_lodging,lodging_eval_queries.csv
+84,muốn ngủ ngay gần đền tháp Mỹ Sơn để sáng sớm vào tham quan trước khi đông khách,search_lodging,region=Duy Xuyên - Mỹ Sơn,,search_lodging,lodging_eval_queries.csv
+85,"gia đình 4 người cần phòng thông nhau, bể bơi cho trẻ em, có xe đạp miễn phí đi xem phố Hội An",search_lodging,region=Hội An - Điện Bàn;max_guests=4,,search_lodging,lodging_eval_queries.csv
+86,"muốn ở gần phố cổ Hội An nhưng yên tĩnh, có phòng ban công nhìn ra sông để hóng mát buổi tối",search_lodging,region=Hội An - Điện Bàn,,search_lodging,lodging_eval_queries.csv
+87,"resort sát biển Tam Thanh Tam Kỳ, cạnh làng bích họa, hồ bơi sạch và đồ ăn nhà hàng ngon",search_lodging,region=Nam Quảng Nam,,search_lodging,lodging_eval_queries.csv
+88,"khu nghỉ dưỡng sinh thái bên hồ Phú Ninh, rừng cây mát, yên tĩnh, có tắm khoáng và đi thuyền ngắm đảo",search_lodging,region=Nam Quảng Nam,,search_lodging,lodging_eval_queries.csv
+89,"muốn tìm chỗ ở ẩn trên đảo Tam Hải, không khí trong lành, nội thất gỗ, có bãi biển riêng để chữa lành",search_lodging,region=Nam Quảng Nam,,search_lodging,lodging_eval_queries.csv
+90,"khách sạn Biển Rạng gần sân bay Chu Lai, phòng rộng, bể bơi lớn, ban công ngắm bình minh",search_lodging,region=Nam Quảng Nam,,search_lodging,lodging_eval_queries.csv
+91,"resort 5 sao ở Tam Tiến có bãi biển riêng, trò chơi dưới nước và bar bên bờ biển",search_lodging,region=Nam Quảng Nam,,search_lodging,lodging_eval_queries.csv
+92,"tối nay bay sáng mai ở Chu Lai, tìm chỗ ngủ một đêm gần sân bay, sạch và nhân viên lịch sự",search_lodging,region=Nam Quảng Nam,,search_lodging,lodging_eval_queries.csv
+93,"tìm homestay săn mây ở vùng núi Quảng Nam, sáng dậy đón bình minh trên đỉnh",search_lodging,,,search_lodging,lodging_eval_queries.csv
+94,"khách sạn gần biển Mỹ Khê có kiến trúc nhiều cây xanh, bể bơi đón bình minh và phòng thông minh",search_lodging,region=Đà Nẵng nội thành,,search_lodging,lodging_eval_queries.csv
+95,"gia đình có bé muốn ở khách sạn ven biển Mỹ Khê, có trà chiều miễn phí, bé ngủ dậy có đồ ăn nhẹ",search_lodging,region=Đà Nẵng nội thành,,search_lodging,lodging_eval_queries.csv
+96,"khách sạn boutique phong cách nhiệt đới, đi bộ vài phút ra biển Mỹ Khê, lễ tân thân thiện",search_lodging,region=Đà Nẵng nội thành,,search_lodging,lodging_eval_queries.csv
+97,"khách sạn tầm 600k/người/đêm cách biển Mỹ Khê 2 phút đi bộ, sạch đẹp, ăn sáng ngon, có chỗ đậu xe",search_lodging,region=Đà Nẵng nội thành;max_price_pp_night=600000,,search_lodging,lodging_eval_queries.csv
+98,"đại gia đình 8 người muốn thuê biệt thự nguyên căn sát biển Đà Nẵng, có hồ bơi riêng",search_lodging,region=Đà Nẵng nội thành;max_guests=8,,search_lodging,lodging_eval_queries.csv
+99,Lên lịch trình đi Đà Nẵng 3 ngày với ngân sách 3 triệu mỗi người thích biển và ẩm thực,plan_trip,num_days=3;budget_pp=3000000;region=Đà Nẵng nội thành,selected_ids;lodging_ids,plan_trip,custom
+100,Tạo giúp mình kế hoạch du lịch Hội An 2 ngày ngân sách 2 triệu/người thiên về văn hóa lịch sử,plan_trip,num_days=2;budget_pp=2000000;region=Hội An - Điện Bàn,selected_ids,plan_trip,custom
+101,Xếp lịch 4 ngày khám phá Đà Nẵng - Hội An tầm 5 triệu một người,plan_trip,num_days=4;budget_pp=5000000,,plan_trip,custom
+102,Đi 1 ngày ở Hòa Vang Bà Nà ngân sách 1 triệu 5 thì đi sao cho hợp lý?,plan_trip,num_days=1;budget_pp=1500000;region=Hòa Vang - Bà Nà,,plan_trip,custom
+103,Lập lịch trình 2 ngày 1 đêm vui chơi check-in Đà Nẵng kinh phí 2.5 triệu/người,plan_trip,num_days=2;budget_pp=2500000;region=Đà Nẵng nội thành,,plan_trip,custom
+104,"Mình định đi Đà Nẵng 3 ngày 2 đêm tầm 4tr/người, ưu tiên nghỉ dưỡng biển và ăn hải sản",plan_trip,num_days=3;budget_pp=4000000;region=Đà Nẵng nội thành,,plan_trip,custom
+105,Lên plan 5 ngày xuyên Đà Nẵng - Hội An - Mỹ Sơn với kinh phí 6 triệu mỗi người,plan_trip,num_days=5;budget_pp=6000000,,plan_trip,custom
+106,Cho mình lịch đi Cù Lao Chàm 2 ngày ngân sách 1.8 triệu/người,plan_trip,num_days=2;budget_pp=1800000;region=Cù Lao Chàm,,plan_trip,custom
+107,Sinh viên đi Đà Nẵng 2 ngày tiết kiệm 1 triệu 2 mỗi người thì đi những đâu?,plan_trip,num_days=2;budget_pp=1200000;region=Đà Nẵng nội thành,,plan_trip,custom
+108,Lập lịch 1 ngày khám phá di sản Mỹ Sơn ngân sách 800k/người,plan_trip,num_days=1;budget_pp=800000;region=Duy Xuyên - Mỹ Sơn,,plan_trip,custom
+109,"Cuối tuần rảnh 2 ngày có 2tr5 mỗi người, xếp lịch đi chơi Đà Nẵng thiên nhiên suối thác giúp mình",plan_trip,num_days=2;budget_pp=2500000;region=Đà Nẵng nội thành,,plan_trip,custom
+110,"Gia đình mình đi Hội An 3 ngày 2 đêm, chi phí khoảng 4.5 triệu/người",plan_trip,num_days=3;budget_pp=4500000;region=Hội An - Điện Bàn,,plan_trip,custom
+111,Tạo lịch trình 3 ngày ở Nam Quảng Nam ngân sách 3 triệu mỗi người,plan_trip,num_days=3;budget_pp=3000000;region=Nam Quảng Nam,,plan_trip,custom
+112,Đi chơi 1 ngày trong nội thành Đà Nẵng budget 700k/người thích ăn vặt và chụp ảnh,plan_trip,num_days=1;budget_pp=700000;region=Đà Nẵng nội thành,,plan_trip,custom
+113,Nhóm bạn đi Đà Nẵng 4 ngày 3 đêm ngân sách 5.5 triệu/người thích vui chơi check-in,plan_trip,num_days=4;budget_pp=5500000;region=Đà Nẵng nội thành,,plan_trip,custom
+114,Xếp giúp mình tour tự túc 2 ngày ở Hòa Vang - Bà Nà khoảng 3 triệu mỗi người,plan_trip,num_days=2;budget_pp=3000000;region=Hòa Vang - Bà Nà,,plan_trip,custom
+115,Lịch trình 3 ngày 2 đêm Đà Nẵng tầm 2tr mỗi người cho cặp đôi thích biển,plan_trip,num_days=3;budget_pp=2000000;region=Đà Nẵng nội thành,,plan_trip,custom
+116,"Mình có 7 triệu/người đi 5 ngày quanh Đà Nẵng Quảng Nam, lên kế hoạch giúp nhé",plan_trip,num_days=5;budget_pp=7000000,,plan_trip,custom
+117,Xếp lịch 2 ngày ở Hội An tầm 1tr5 một người chủ yếu đi phố cổ và ăn đặc sản,plan_trip,num_days=2;budget_pp=1500000;region=Hội An - Điện Bàn,,plan_trip,custom
+118,Đi Đà Nẵng 1 ngày duy nhất với 1 triệu thì sắp xếp sao cho hợp lý?,plan_trip,num_days=1;budget_pp=1000000;region=Đà Nẵng nội thành,,plan_trip,custom
+119,Lên lịch 3 ngày nghỉ dưỡng cao cấp ở Đà Nẵng kinh phí 8 triệu/người,plan_trip,num_days=3;budget_pp=8000000;region=Đà Nẵng nội thành,,plan_trip,custom
+120,Tạo kế hoạch 2 ngày khám phá thiên nhiên Hòa Vang budget 2 triệu mỗi người,plan_trip,num_days=2;budget_pp=2000000;region=Hòa Vang - Bà Nà,,plan_trip,custom
+121,Đi công tác kết hợp du lịch 2 ngày ở Đà Nẵng ngân sách 3tr/người,plan_trip,num_days=2;budget_pp=3000000;region=Đà Nẵng nội thành,,plan_trip,custom
+122,"Xếp lịch 6 ngày đi hết Đà Nẵng, Hội An, Cù Lao Chàm tầm 8tr5/người",plan_trip,num_days=6;budget_pp=8500000,,plan_trip,custom
+123,"Lập lịch trình 3 ngày thích văn hóa lịch sử và ẩm thực ở Hội An, ngân sách 3.5tr/người",plan_trip,num_days=3;budget_pp=3500000;region=Hội An - Điện Bàn,,plan_trip,custom
+124,Đi 4 ngày ở Đà Nẵng chi phí 4 triệu/người ưu tiên biển đảo,plan_trip,num_days=4;budget_pp=4000000;region=Đà Nẵng nội thành,,plan_trip,custom
+125,Cho mình lịch trình 1 ngày ở Hội An với 600k/người,plan_trip,num_days=1;budget_pp=600000;region=Hội An - Điện Bàn,,plan_trip,custom
+126,Lên lịch 2 ngày 1 đêm ở Cù Lao Chàm kinh phí 2tr2 mỗi người,plan_trip,num_days=2;budget_pp=2200000;region=Cù Lao Chàm,,plan_trip,custom
+127,Tạo lịch trình 3 ngày 2 đêm khám phá Đà Nẵng ngân sách 2.800.000đ/người,plan_trip,num_days=3;budget_pp=2800000;region=Đà Nẵng nội thành,,plan_trip,custom
+128,Xếp giúp mình lịch 2 ngày đi Đà Nẵng tầm 1.8tr/người thích vui chơi và chụp hình,plan_trip,num_days=2;budget_pp=1800000;region=Đà Nẵng nội thành,,plan_trip,custom
+129,Gợi ý địa điểm đi chơi hợp với sở thích của mình đi,get_user_profile,,,get_user_profile,custom
+130,Lên lịch trình 2 ngày như mọi khi giúp mình nhé,get_user_profile,,,get_user_profile,custom
+131,Hôm nay cuối tuần mình muốn đi đâu đó đúng gu của mình,get_user_profile,,,get_user_profile,custom
+132,Xem lại hồ sơ sở thích du lịch mình đã lưu trên hệ thống giúp mình,get_user_profile,,,get_user_profile,custom
+133,Đề xuất vài nơi ở Đà Nẵng phù hợp với phong cách của mình,get_user_profile,,,get_user_profile,custom
+134,Mình nên đi đâu ở Hội An theo đúng sở thích mình từng chọn nhỉ?,get_user_profile,,,get_user_profile,custom
+135,Tìm điểm du lịch giống mấy chuyến trước mình hay đi,get_user_profile,,,get_user_profile,custom
+136,Lập kế hoạch 3 ngày đúng theo gu và mức ngân sách quen thuộc của mình,get_user_profile,,,get_user_profile,custom
+137,"Bạn nhớ sở thích của mình là gì không, gợi ý chỗ đi chơi giúp mình với",get_user_profile,,,get_user_profile,custom
+138,"Cuối tuần này rảnh, chọn giúp mình vài điểm hợp gu cá nhân nhé",get_user_profile,,,get_user_profile,custom
+139,Gợi ý quán ngon hay điểm chơi theo profile của mình đi bạn,get_user_profile,,,get_user_profile,custom
+140,"Mình thích đi kiểu nào trên hồ sơ vậy, tìm điểm tương ứng giúp mình",get_user_profile,,,get_user_profile,custom
+141,Cho mình lịch trình 2 ngày hợp với tài khoản của mình nhất,get_user_profile,,,get_user_profile,custom
+142,Cá nhân hóa gợi ý du lịch Đà Nẵng cho mình nhé,get_user_profile,,,get_user_profile,custom
+143,Tìm vài địa điểm ở Đà Nẵng đúng sở thích đã đăng ký của mình,get_user_profile,,,get_user_profile,custom
+144,Gợi ý chỗ nghỉ và điểm tham quan hợp ngân sách quen dùng của mình,get_user_profile,,,get_user_profile,custom
+145,"Lâu rồi mới quay lại Đà Nẵng, xếp lịch như gu cũ của mình đi",get_user_profile,,,get_user_profile,custom
+146,Dựa vào sở thích của mình thì nên đi khu nào ở Quảng Nam?,get_user_profile,,,get_user_profile,custom
+147,Kiểm tra giúp mình xem mình đã lưu những sở thích nào rồi,get_user_profile,,,get_user_profile,custom
+148,Bạn tự xem hồ sơ của mình rồi đề xuất chỗ đi chơi cuối tuần nhé,get_user_profile,,,get_user_profile,custom
+149,Gợi ý mấy điểm check-in hoặc thư giãn hợp gu mình với,get_user_profile,,,get_user_profile,custom
+150,"Mình không biết đi đâu, bạn chọn theo sở thích cá nhân của mình đi",get_user_profile,,,get_user_profile,custom
+151,Xếp lịch đi chơi ngày mai hợp với mức chi tiêu thường ngày của mình,get_user_profile,,,get_user_profile,custom
+152,Hồ sơ của mình phù hợp nhất với địa điểm nào ở Đà Nẵng?,get_user_profile,,,get_user_profile,custom
+153,Lấy thông tin sở thích của mình để gợi ý chuyến đi sắp tới,get_user_profile,,,get_user_profile,custom
+154,Tìm vài điểm mới mẻ nhưng vẫn đúng gu của mình nhé,get_user_profile,,,get_user_profile,custom
+155,Gợi ý theo sở thích mình đã chọn lúc tạo tài khoản đi bạn,get_user_profile,,,get_user_profile,custom
+156,Đề xuất 1 ngày đi chơi Đà Nẵng đúng kiểu mình thích,get_user_profile,,,get_user_profile,custom
+157,Mình hay đi du lịch với ngân sách tầm bao nhiêu trong hồ sơ nhỉ?,get_user_profile,,,get_user_profile,custom
+158,Bạn xem profile mình thích gì rồi gợi ý vài điểm ở Đà Nẵng nhé,get_user_profile,,,get_user_profile,custom
+159,"Xin chào bạn, bạn có thể giúp gì cho mình?",NONE,,,no_tool_greeting,custom
+160,Hello DanaGO!,NONE,,,no_tool_greeting,custom
+161,"Chào buổi sáng, hôm nay bạn khỏe không?",NONE,,,no_tool_greeting,custom
+162,"Cảm ơn bạn nhiều nhé, thông tin rất hữu ích!",NONE,,,no_tool_greeting,custom
+163,"Ok cảm ơn bạn nha, tạm biệt!",NONE,,,no_tool_greeting,custom
+164,Bạn là ai và hỗ trợ khu vực nào vậy?,NONE,,,no_tool_greeting,custom
+165,"Tuyệt vời quá, cảm ơn trợ lý nhiều!",NONE,,,no_tool_greeting,custom
+166,"Hi bạn, mình sắp đi du lịch nên muốn hỏi chút thông tin",NONE,,,no_tool_greeting,custom
+167,"Tốt quá, để mình xem lại lịch trình rồi nhắn tiếp nhé",NONE,,,no_tool_greeting,custom
+168,"Bye bye, hẹn gặp lại bạn sau",NONE,,,no_tool_greeting,custom
+169,Viết giúp mình đoạn code Python sắp xếp mảng bằng quicksort,NONE,,,no_tool_oos,custom
+170,Thời tiết ở Hà Nội tuần sau thế nào?,NONE,,,no_tool_oos,custom
+171,Gợi ý lịch trình du lịch Phú Quốc 3 ngày 2 đêm,NONE,,,no_tool_oos,custom
+172,Giải giúp mình phương trình bậc 2 x^2 - 5x + 6 = 0,NONE,,,no_tool_oos,custom
+173,Tìm khách sạn đẹp ở Đà Lạt gần hồ Xuân Hương,NONE,,,no_tool_oos,custom
+174,Hướng dẫn mình cách nấu phở bò Hà Nội tại nhà,NONE,,,no_tool_oos,custom
+175,Giá vàng SJC hôm nay tăng hay giảm vậy bạn?,NONE,,,no_tool_oos,custom
+176,Cho mình xin vài địa điểm du lịch nổi tiếng ở Sapa,NONE,,,no_tool_oos,custom
+177,Dịch đoạn văn tiếng Anh này sang tiếng Việt giúp mình,NONE,,,no_tool_oos,custom
+178,So sánh React và Vue cái nào dễ học hơn?,NONE,,,no_tool_oos,custom
+179,Lập giúp mình lịch trình đi Đà Nẵng nhé,NONE,,,missing_info_ask_back,custom
+180,Mình muốn đi du lịch Hội An tầm 3 triệu thì xếp lịch sao?,NONE,,,missing_info_ask_back,custom
+181,Xếp giúp mình lịch đi chơi 3 ngày ở Đà Nẵng,NONE,,,missing_info_ask_back,custom
+182,Tạo cho mình kế hoạch du lịch Đà Nẵng - Hội An với,NONE,,,missing_info_ask_back,custom
+183,"Mình có ngân sách 2 triệu mỗi người, lên lịch đi Đà Nẵng giúp mình",NONE,,,missing_info_ask_back,custom
+184,Lên lịch 2 ngày ở Hội An cho cặp đôi thích chụp ảnh,NONE,,,missing_info_ask_back,custom
+185,"Sắp tới mình đi Đà Nẵng 4 ngày, lập lịch trình giúp mình nhé",NONE,,,missing_info_ask_back,custom
+186,Bạn xếp giúp mình chuyến đi Cù Lao Chàm với,NONE,,,missing_info_ask_back,custom
+187,Tạo lịch trình du lịch biển và ẩm thực Đà Nẵng ngân sách 4 triệu,NONE,,,missing_info_ask_back,custom
+188,"Mình định đi Hòa Vang - Bà Nà 1 ngày, lên lịch trình chi tiết giúp mình",NONE,,,missing_info_ask_back,custom
+189,Xếp lịch đi chơi cuối tuần ở Đà Nẵng đi bạn,NONE,,,missing_info_ask_back,custom
+190,Lập kế hoạch 3 ngày 2 đêm ở Đà Nẵng cho gia đình 4 người,NONE,,,missing_info_ask_back,custom

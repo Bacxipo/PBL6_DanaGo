@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import Image from 'next/image';
 import { Star, Send, X, Loader2, UploadCloud } from 'lucide-react';
 import { uploadReviewImage, createReview } from '@/lib/review-api';
 
@@ -193,7 +194,14 @@ export default function ReviewForm({ destinationId, onSuccess }) {
                     <div className="flex flex-wrap gap-2.5 pt-2">
                         {previewUrls.map((url, index) => (
                             <div key={index} className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200 shadow-xs group">
-                                <img src={url} alt={`Ảnh xem trước ${index + 1}`} className="w-full h-full object-cover" />
+                                <Image
+                                    src={url}
+                                    alt={`Ảnh xem trước ${index + 1}`}
+                                    fill
+                                    unoptimized
+                                    sizes="80px"
+                                    className="object-cover"
+                                />
                                 <button
                                     type="button"
                                     onClick={() => handleRemoveImage(index)}

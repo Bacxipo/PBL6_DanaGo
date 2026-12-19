@@ -20,7 +20,10 @@ import { DestinationService } from '../services/destination.service';
 import { DestinationResponseDto, DestinationImageDto } from '../dto/destination-response.dto';
 import { CreateDestinationDto } from '../dto/create-destination.dto';
 import { UpdateDestinationDto } from '../dto/update-destination.dto';
+import { CreateCategoryDto } from '../dto/create-category.dto';
+import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { UpdateDestinationStatusDto } from '../dto/update-destination-status.dto';
+import { UpdateDestinationFeaturedDto } from '../dto/update-destination-featured.dto';
 import { OptionalJwtAuthGuard } from '../../../shared/guards/optional-jwt-auth.guard';
 import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
@@ -76,18 +79,43 @@ export class DestinationController {
   async getCategories() {
     return this.destinationService.getAllCategories();
   }
+  @Post('categories')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  createCategory(@Body() dto: CreateCategoryDto) {
+    return this.destinationService.createCategory(dto);
+  }
+
+  @Put('categories/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  updateCategory(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCategoryDto,
+  ) {
+    return this.destinationService.updateCategory(id, dto);
+  }
+
+  @Delete('categories/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  deleteCategory(@Param('id', ParseIntPipe) id: number) {
+    return this.destinationService.deleteCategory(id);
+  }
   @Get('featured')
   @ApiOperation({summary: 'Lấy danh sách địa điểm nổi bật'})
   async getFeature(@Query('limit') limit?: number){
     return this.destinationService.getFeatured(limit ? Number(limit) : 6);
   }
-    @Get('recommended')
+  @Get('recommended')
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Lấy danh sách địa điểm gợi ý theo sở thích người dùng' })
   async getRecommended(
-    @CurrentUser('sub') userId?: number,
+    @CurrentUser('sub') currentUserId?: number,
+    @Query('userId') queryUserId?: string,
     @Query('limit') limit?: number,
   ): Promise<DestinationResponseDto[]> {
+    const userId = currentUserId || (queryUserId ? Number(queryUserId) : undefined);
     return this.destinationService.getRecommended(userId, limit ? Number(limit) : 6);
   }
   @Get('nearby')
@@ -134,6 +162,17 @@ export class DestinationController {
     @Body() dto: UpdateDestinationStatusDto,
   ): Promise<DestinationResponseDto> {
     return this.destinationService.updateDestinationStatus(id, dto);
+  }
+
+  @Patch(':id/featured')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: 'Bật/tắt địa điểm nổi bật (chỉ địa điểm đã duyệt)' })
+  async updateFeatured(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateDestinationFeaturedDto,
+  ): Promise<DestinationResponseDto> {
+    return this.destinationService.updateDestinationFeatured(id, dto);
   }
 
   @Delete(':id')

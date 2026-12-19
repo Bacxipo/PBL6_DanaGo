@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class DetailImageHeader extends StatefulWidget {
   final List<String> images;
@@ -37,12 +38,13 @@ class _DetailImageHeaderState extends State<DetailImageHeader> {
               final imageUrl = widget.images.isNotEmpty
                   ? widget.images[index]
                   : 'https://via.placeholder.com/600x400';
-              return Image.network(
-                imageUrl,
+              return AppCachedImage(
+                imageUrl: imageUrl,
                 width: double.infinity,
                 height: 320,
+                memCacheWidth: 1080,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
+                errorWidget: Container(
                   color: Colors.grey[300],
                   child: const Icon(Icons.image_not_supported, size: 50),
                 ),

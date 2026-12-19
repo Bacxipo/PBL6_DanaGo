@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/itinerary_model.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class ItineraryTimelineItem extends StatelessWidget {
   final ItineraryPlace place;
   final int index;
   final int total;
   final VoidCallback? onTap;
+  final VoidCallback? onRemove;
 
   const ItineraryTimelineItem({
     super.key,
@@ -14,6 +16,7 @@ class ItineraryTimelineItem extends StatelessWidget {
     required this.index,
     required this.total,
     this.onTap,
+    this.onRemove,
   });
 
   Color _priceColor(String price) {
@@ -126,11 +129,21 @@ class ItineraryTimelineItem extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Icon(
-                                Icons.drag_indicator_rounded,
-                                color: AppColors.border,
-                                size: 18,
-                              ),
+                              if (onRemove != null)
+                                GestureDetector(
+                                  onTap: onRemove,
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    color: AppColors.textTertiary,
+                                    size: 18,
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.drag_indicator_rounded,
+                                  color: AppColors.border,
+                                  size: 18,
+                                ),
                             ],
                           ),
                         ),
@@ -143,12 +156,13 @@ class ItineraryTimelineItem extends StatelessWidget {
                               // Image
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  place.imageUrl,
+                                child: AppCachedImage(
+                                  imageUrl: place.imageUrl,
                                   width: 76,
                                   height: 76,
+                                  memCacheWidth: 200,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
+                                  errorWidget: Container(
                                     width: 76,
                                     height: 76,
                                     color: AppColors.border,

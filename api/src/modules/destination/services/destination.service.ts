@@ -1,10 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DestinationRepository } from '../repositories/destination.repository';
 import { DestinationMapper } from '../mappers/destination.mapper';
 import { DestinationResponseDto, DestinationImageDto } from '../dto/destination-response.dto';
 import { CreateDestinationDto } from '../dto/create-destination.dto';
 import { UpdateDestinationDto } from '../dto/update-destination.dto';
 import { UpdateDestinationStatusDto } from '../dto/update-destination-status.dto';
+import { UpdateDestinationFeaturedDto } from '../dto/update-destination-featured.dto';
+import { CreateCategoryDto } from '../dto/create-category.dto';
+import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { DestinationNotFoundException } from '../exceptions/destination-not-found.exception';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 import { ContentStatus } from '@prisma/client';
@@ -16,12 +19,32 @@ export class DestinationService {
     private readonly storageService: SupabaseStorageService,
   ) { }
 
+  private notifyAiServiceReload(): void {
+    const urls = [
+      process.env.AI_SERVICE_URL,
+      'http://localhost:8000',
+      'http://host.docker.internal:8000',
+    ].filter(Boolean) as string[];
+
+    void (async () => {
+      for (const base of urls) {
+        try {
+          const res = await fetch(`${base.replace(/\/$/, '')}/reload`, { method: 'POST' });
+          if (res.ok) break;
+        } catch {
+          // Bỏ qua nếu AI Service chưa bật
+        }
+      }
+    })();
+  }
+
   getCategories() {
     return this.destinationRepository.findCategories();
   }
 
   async createDestination(dto: CreateDestinationDto, userId?: number): Promise<DestinationResponseDto> {
     const created = await this.destinationRepository.create(dto, userId);
+    this.notifyAiServiceReload();
     return DestinationMapper.toResponseDto(created);
   }
 
@@ -50,18 +73,31 @@ export class DestinationService {
   async updateDestination(id: number, dto: UpdateDestinationDto): Promise<DestinationResponseDto> {
     await this.getDestinationById(id);
     const updated = await this.destinationRepository.update(id, dto);
+    this.notifyAiServiceReload();
     return DestinationMapper.toResponseDto(updated);
   }
 
   async updateDestinationStatus(id: number, dto: UpdateDestinationStatusDto): Promise<DestinationResponseDto> {
     await this.getDestinationById(id);
     const updated = await this.destinationRepository.updateStatus(id, dto.status);
+    this.notifyAiServiceReload();
+    return DestinationMapper.toResponseDto(updated);
+  }
+
+  // Bật/tắt "địa điểm nổi bật" (hiện ở trang chủ). Chỉ địa điểm đã duyệt mới được đặt nổi bật.
+  async updateDestinationFeatured(id: number, dto: UpdateDestinationFeaturedDto): Promise<DestinationResponseDto> {
+    const current = await this.getDestinationById(id);
+    if (dto.isFeatured && current.status !== ContentStatus.APPROVED) {
+      throw new BadRequestException('Chỉ địa điểm đã được duyệt mới có thể đặt làm nổi bật.');
+    }
+    const updated = await this.destinationRepository.updateFeatured(id, dto.isFeatured);
     return DestinationMapper.toResponseDto(updated);
   }
 
   async deleteDestination(id: number): Promise<{ message: string }> {
     await this.getDestinationById(id);
     await this.destinationRepository.delete(id);
+    this.notifyAiServiceReload();
     return { message: `Đã xóa điểm đến ID ${id} thành công.` };
   }
 
@@ -107,17 +143,60 @@ export class DestinationService {
 
     return { message: `Đã xóa ảnh ID ${imageId} thành công.` };
   }
-  
-  async getFeatured(limit = 10):Promise<DestinationResponseDto[]>{
-      const destinations = await this.destinationRepository.findFeatured(limit);
-    return destinations.map((dest)=> DestinationMapper.toResponseDto(dest));
+
+  async getFeatured(limit = 10): Promise<DestinationResponseDto[]> {
+    const destinations = await this.destinationRepository.findFeatured(limit);
+    return destinations.map((dest) => DestinationMapper.toResponseDto(dest));
   }
-   async getRecommended(userId?: number, limit = 6): Promise<DestinationResponseDto[]> {
+  async getRecommended(userId?: number, limit = 6): Promise<DestinationResponseDto[]> {
     const list = await this.destinationRepository.findRecommended(userId, limit);
     return list.map((dest) => DestinationMapper.toResponseDto(dest));
   }
   async getNearby(lat?: number, lng?: number, limit = 6): Promise<DestinationResponseDto[]> {
     const list = await this.destinationRepository.findNearby(lat, lng, limit);
     return list.map((dest) => DestinationMapper.toResponseDto(dest));
+  }
+  async createCategory(dto: CreateCategoryDto) {
+    const name = dto.name.trim();
+
+    const duplicate = await this.destinationRepository.findCategoryByName(name);
+    if (duplicate) {
+      throw new ConflictException('Tên danh mục đã tồn tại.');
+    }
+
+    return this.destinationRepository.createCategory({
+      name,
+      iconUrl: dto.iconUrl?.trim(),
+    });
+  }
+
+  async updateCategory(id: number, dto: UpdateCategoryDto) {
+    const existing = await this.destinationRepository.findCategoryById(id);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy danh mục.');
+    }
+
+    const name = dto.name?.trim();
+    if (name) {
+      const duplicate = await this.destinationRepository.findCategoryByName(name, id);
+      if (duplicate) {
+        throw new ConflictException('Tên danh mục đã tồn tại.');
+      }
+    }
+
+    return this.destinationRepository.updateCategory(id, {
+      ...(name === undefined ? {} : { name }),
+      ...(dto.iconUrl === undefined ? {} : { iconUrl: dto.iconUrl?.trim() ?? null }),
+    });
+  }
+
+  async deleteCategory(id: number) {
+    const existing = await this.destinationRepository.findCategoryById(id);
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy danh mục.');
+    }
+
+    await this.destinationRepository.deleteCategory(id);
+    return { message: 'Đã xóa danh mục thành công.' };
   }
 }

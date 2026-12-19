@@ -1,16 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import { getMyProfile } from '@/lib/feed-api';
+import { getMyProfile } from '@/lib/identity-api';
 import { useEffect, useState } from 'react';
+import { ArrowUpRight, Bell, Menu, X } from 'lucide-react';
+import { getMyNotifications } from '@/lib/notification-api';
 
 export default function Header() {
     const [profile, setProfile] = useState(null);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [authReady, setAuthReady] = useState(false);
+    const [unreadNotifications, setUnreadNotifications] = useState(0);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const pathname = usePathname();
 
@@ -23,10 +28,24 @@ export default function Header() {
             setIsLoggedIn(Boolean(token));
             setAuthReady(true);
             setProfile(null);
-            if (!token) return;
+            if (!token) {
+                setUnreadNotifications(0);
+                return;
+            }
             try {
-                const user = await getMyProfile(token);
-                if (active && request === generation && token === sessionStorage.getItem('accessToken')) setProfile(user);
+                const [userResult, notificationsResult] = await Promise.allSettled([
+                    getMyProfile(token),
+                    getMyNotifications(token),
+                ]);
+                if (userResult.status === 'fulfilled' &&
+                    active &&
+                    request === generation &&
+                    token === sessionStorage.getItem('accessToken')
+                )
+                    setProfile(userResult.value);
+                if (notificationsResult.status === 'fulfilled' && active && token === sessionStorage.getItem('accessToken')) {
+                    setUnreadNotifications(notificationsResult.value.filter((item) => !item.isRead).length);
+                }
             } catch {
                 if (active && request === generation) setProfile(null);
             }
@@ -42,32 +61,57 @@ export default function Header() {
         };
     }, [pathname]);
 
+    useEffect(() => {
+        setMobileMenuOpen(false);
+    }, [pathname]);
+
     const getLinkClass = (path) => {
-        const isActive = pathname === path || (path !== '/' && pathname?.startsWith(path));
+        const isActive =
+            pathname === path || (path !== '/' && pathname?.startsWith(path));
         return isActive
-            ? "text-[#006971] font-bold text-sm border-b-2 border-[#006971] pb-1"
-            : "text-gray-600 hover:text-[#006971] text-sm font-semibold transition-colors";
+            ? 'whitespace-nowrap rounded-full bg-teal-50 px-4 py-2 text-sm font-semibold text-[#006971]'
+            : 'whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-[#006971]';
     };
 
     return (
-        <header className="bg-white shadow-md w-full py-4 sticky top-0 z-50">
-            <div className="max-w-7xl mx-auto px-4 flex justify-between items-center">
-                <Link href="/" className="text-[#006971] font-bold text-xl flex items-center gap-2">
-                    DanaGo
+        <header className="sticky top-0 z-50 w-full border-b border-slate-200/70 bg-white/95 backdrop-blur-xl">
+            <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-4">
+                <div className="flex items-center justify-between gap-3">
+                <Link
+                    href="/"
+                    className="flex shrink-0 items-center gap-2.5 text-2xl font-extrabold tracking-tight text-[#006971]"
+                >
+                    <Image src="/danago_logo_mark.svg" alt="DanaGo" width={36} height={36} unoptimized className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
+                    <span><span className="text-[#006971]">Dana</span><span className="text-[#ed9b50]">Go</span></span>
                 </Link>
-                <nav className="flex space-x-6 gap-x-8">
+                <nav
+                    aria-label="Điều hướng chính"
+                    className="hidden items-center gap-1 lg:flex"
+                >
                     <Link href="/" className={getLinkClass('/')}>
                         Trang chủ
                     </Link>
                     <Link href="/explore" className={getLinkClass('/explore')}>
                         Khám phá
                     </Link>
+                    <Link href="/dining" className={getLinkClass('/dining')}>
+                        Ẩm thực
+                    </Link>
+                    <Link href="/lodging" className={getLinkClass('/lodging')}>
+                        Nơi lưu trú
+                    </Link>
                     {authReady && isLoggedIn && (
-                        <Link href="/itinerary" className={getLinkClass('/itinerary')}>
+                        <Link
+                            href="/itinerary"
+                            className={getLinkClass('/itinerary')}
+                        >
                             Lịch trình
                         </Link>
                     )}
-                    <Link href="/community" className={getLinkClass('/community')}>
+                    <Link
+                        href="/community"
+                        className={getLinkClass('/community')}
+                    >
                         Cộng đồng
                     </Link>
                     <Link
@@ -82,9 +126,11 @@ export default function Header() {
                         <span>AI Plan</span>
                     </Link>
                 </nav>
-                <div className="flex min-w-24 items-center justify-end">
-                    {authReady && (
-                        isLoggedIn ? (
+                <div className="flex items-center justify-end gap-2">
+                    <div className="hidden min-w-24 items-center justify-end gap-3 lg:flex">
+                    {authReady &&
+                        (isLoggedIn ? (
+                            <>
                             <Link
                                 href="/personal"
                                 aria-label="Trang cá nhân"
@@ -92,16 +138,67 @@ export default function Header() {
                             >
                                 <UserAvatar user={profile} size={32} />
                             </Link>
+                            <Link href="/notifications" aria-label="Thông báo" className="relative text-gray-600 transition-colors hover:text-[#006971]">
+                                <Bell size={21} />
+                                {unreadNotifications > 0 && <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
+                            </Link>
+                            </>
                         ) : (
                             <Link
                                 href="/login"
-                                className="text-sm font-semibold text-gray-600 hover:text-[#006971]"
+                                className="inline-flex items-center gap-2 rounded-full bg-[#006971] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#005258]"
                             >
-                                Đăng nhập
+                                Đăng nhập{' '}
+                                <ArrowUpRight size={15} aria-hidden="true" />
                             </Link>
-                        )
-                    )}
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+                        aria-expanded={mobileMenuOpen}
+                        onClick={() => setMobileMenuOpen((open) => !open)}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:border-[#006971] hover:bg-teal-50 hover:text-[#006971] lg:hidden"
+                    >
+                        {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+                    </button>
                 </div>
+                </div>
+
+                {mobileMenuOpen && (
+                    <div className="mt-3 border-t border-slate-100 pt-3 lg:hidden">
+                        <nav aria-label="Điều hướng di động" className="grid gap-1">
+                            <Link href="/" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/')}>Trang chủ</Link>
+                            <Link href="/explore" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/explore')}>Khám phá</Link>
+                            <Link href="/dining" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/dining')}>Ẩm thực</Link>
+                            <Link href="/lodging" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/lodging')}>Nơi lưu trú</Link>
+                            {authReady && isLoggedIn && <Link href="/itinerary" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/itinerary')}>Lịch trình</Link>}
+                            <Link href="/community" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/community')}>Cộng đồng</Link>
+                            <Link href="/ai-plan" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/ai-plan')}>✨ AI Plan</Link>
+                        </nav>
+
+                        {authReady && (
+                            <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+                                {isLoggedIn ? (
+                                    <>
+                                        <Link href="/personal" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                            <UserAvatar user={profile} size={30} />
+                                            <span className="truncate">Trang cá nhân</span>
+                                        </Link>
+                                        <Link href="/notifications" onClick={() => setMobileMenuOpen(false)} aria-label="Thông báo" className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-50 hover:text-[#006971]">
+                                            <Bell size={20} />
+                                            {unreadNotifications > 0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
+                                        </Link>
+                                    </>
+                                ) : (
+                                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#006971] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#005258]">
+                                        Đăng nhập <ArrowUpRight size={15} aria-hidden="true" />
+                                    </Link>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </header>
     );

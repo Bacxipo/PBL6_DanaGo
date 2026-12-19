@@ -1,4 +1,4 @@
-import { CONTENT_STATUSES, type AuthResponse, type Category, type CategoryInput, type ContentStatus, type CreateUserInput, type Destination, type DestinationImage, type DestinationInput, type EventInput, type EventItem, type FeedPost, type Review, type Trends, type User, type UserRole, type UserStatus } from './types';
+import { CONTENT_STATUSES, type AmenityItem, type AuthResponse, type Category, type CategoryInput, type ContentStatus, type CreateUserInput, type Destination, type DestinationImage, type DestinationInput, type Dining, type DiningInput, type EventInput, type EventItem, type FeedPost, type Lodging, type LodgingInput, type Review, type Trends, type User, type UserRole, type UserStatus } from './types';
 
 // Luôn gọi backend thật; đặt NEXT_PUBLIC_API_URL khi cần trỏ sang host khác (mặc định localhost:5000).
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -124,7 +124,13 @@ export const userApi = {
   list: () => api.get<User[]>('/identity/users'),
   create: (input: CreateUserInput) => api.post<User>('/identity/users', input),
   setStatus: (id: number, status: UserStatus) => api.patch<User>(`/identity/users/${id}/status`, { status }),
-  setRole: (id: number, role: UserRole) => api.patch<User>(`/identity/users/${id}/role`, { role })
+  setRole: (id: number, role: UserRole) => api.patch<User>(`/identity/users/${id}/role`, { role }),
+  // Đổi ảnh đại diện của chính mình (mọi vai trò đều gọi được) - PATCH /identity/users/me/avatar, field "file"
+  updateMyAvatar: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.patch<User>('/identity/users/me/avatar', formData);
+  }
 };
 
 export const destinationApi = {
@@ -134,6 +140,8 @@ export const destinationApi = {
   create: (input: DestinationInput) => createApproved<Destination>('/destinations', input),
   update: (id: number, input: DestinationInput) => api.put<Destination>(`/destinations/${id}`, input),
   setStatus: (id: number, status: ContentStatus) => setStatus<Destination>('/destinations', id, status),
+  // Bật/tắt địa điểm nổi bật (trang chủ du khách) - chỉ địa điểm đã duyệt
+  setFeatured: (id: number, isFeatured: boolean) => api.patch<Destination>(`/destinations/${id}/featured`, { isFeatured }),
   remove: (id: number) => api.delete(`/destinations/${id}`),
   // Upload danh sách file ảnh lên backend (POST /destinations/:id/images)
   uploadImages: (destinationId: number, files: File[]) => {
@@ -162,22 +170,23 @@ export const eventApi = {
 };
 
 export const categoryApi = {
-  list: async () => {
-    try {
-      return await api.get<Category[]>('/destinations/categories');
-    } catch {
-      return api.get<Category[]>('/categories');
-    }
-  },
-  create: (input: CategoryInput) => api.post<Category>('/categories', input),
-  update: (id: number, input: CategoryInput) => api.put<Category>(`/categories/${id}`, input),
-  remove: (id: number) => api.delete(`/categories/${id}`)
+  list: () => api.get<Category[]>('/destinations/categories'),
+  create: (input: CategoryInput) =>
+    api.post<Category>('/destinations/categories', input),
+
+  update: (id: number, input: CategoryInput) =>
+    api.put<Category>(`/destinations/categories/${id}`, input),
+
+  remove: (id: number) =>
+    api.delete(`/destinations/categories/${id}`)
 };
 
 export const reviewApi = {
   // Review giờ luôn APPROVED ngay khi tạo/sửa -> chỉ còn ý nghĩa xem danh sách đã duyệt
   listApproved: () => api.get<Review[]>('/community/reviews/admin/approved'),
-  setStatus: (id: number, status: ContentStatus) => setStatus<Review>('/community/reviews', id, status)
+  setStatus: (id: number, status: ContentStatus) => setStatus<Review>('/community/reviews', id, status),
+  // Xóa hẳn đánh giá (ADMIN xóa được của mọi người; backend tự tính lại điểm sao trung bình của điểm đến)
+  remove: (id: number) => api.delete<{ message: string }>(`/community/reviews/${id}`)
 };
 
 export const statsApi = {
@@ -186,5 +195,39 @@ export const statsApi = {
 
 export const feedApi = {
   listByStatus: (status: ContentStatus) => api.get<FeedPost[]>('/feed/posts', { status }),
-  setStatus: (id: number, status: ContentStatus) => setStatus<FeedPost>('/feed/posts', id, status)
+  setStatus: (id: number, status: ContentStatus) => setStatus<FeedPost>('/feed/posts', id, status),
+  remove: (id: number) => api.delete<{ message: string; id: number }>(`/feed/posts/${id}`)
+};
+
+export const lodgingApi = {
+  listAll: () => api.get<Lodging[]>('/lodgings', { status: 'ALL' }),
+  listByStatus: (status: ContentStatus) => api.get<Lodging[]>('/lodgings', { status }),
+  getById: (id: number) => api.get<Lodging>(`/lodgings/${id}`),
+  getAmenities: () => api.get<AmenityItem[]>('/lodgings/amenities'),
+  create: (input: LodgingInput) => api.post<Lodging>('/lodgings', input),
+  update: (id: number, input: LodgingInput) => api.put<Lodging>(`/lodgings/${id}`, input),
+  setStatus: (id: number, status: ContentStatus) => setStatus<Lodging>('/lodgings', id, status),
+  remove: (id: number) => api.delete(`/lodgings/${id}`),
+  uploadImages: (lodgingId: number, files: File[]) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    return api.post<DestinationImage[]>(`/lodgings/${lodgingId}/images`, formData);
+  },
+  deleteImage: (imageId: number) => api.delete<{ message: string }>(`/lodgings/images/${imageId}`)
+};
+
+export const diningApi = {
+  listAll: () => api.get<Dining[]>('/dinings', { status: 'ALL' }),
+  listByStatus: (status: ContentStatus) => api.get<Dining[]>('/dinings', { status }),
+  getById: (id: number) => api.get<Dining>(`/dinings/${id}`),
+  create: (input: DiningInput) => api.post<Dining>('/dinings', input),
+  update: (id: number, input: DiningInput) => api.put<Dining>(`/dinings/${id}`, input),
+  setStatus: (id: number, status: ContentStatus) => setStatus<Dining>('/dinings', id, status),
+  remove: (id: number) => api.delete(`/dinings/${id}`),
+  uploadImages: (diningId: number, files: File[]) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    return api.post<DestinationImage[]>(`/dinings/${diningId}/images`, formData);
+  },
+  deleteImage: (imageId: number) => api.delete<{ message: string }>(`/dinings/images/${imageId}`)
 };
