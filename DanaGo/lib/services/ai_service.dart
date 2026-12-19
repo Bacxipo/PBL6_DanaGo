@@ -13,8 +13,10 @@ class AiService {
 
   final http.Client _client = http.Client();
 
-  /// Địa chỉ của AI Service (FastAPI cổng 8000)
+  /// Địa chỉ của AI Service (ưu tiên AI_SERVICE_URL từ config, fallback về local cổng 8000)
   String get aiBaseUrl {
+    final configured = AuthConfig.aiServiceUrl.replaceFirst(RegExp(r'/+$'), '');
+    if (configured.isNotEmpty) return configured;
     if (kIsWeb) return 'http://localhost:8000';
     try {
       final apiUri = Uri.tryParse(AuthConfig.apiUrl);
@@ -33,7 +35,7 @@ class AiService {
 
   List<String> get _aiBaseUrlCandidates {
     final primary = aiBaseUrl;
-    if (kIsWeb) return [primary];
+    if (AuthConfig.aiServiceUrl.isNotEmpty || kIsWeb) return [primary];
     try {
       if (Platform.isAndroid) {
         final fallback = primary.contains('127.0.0.1')
@@ -71,7 +73,7 @@ class AiService {
               headers: {'Content-Type': 'application/json'},
               body: jsonEncode(payload),
             )
-            .timeout(const Duration(seconds: 20));
+            .timeout(const Duration(seconds: 45));
 
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -106,7 +108,7 @@ class AiService {
 
     debugPrint('Lỗi searchCandidates AI: $lastError');
     throw Exception(
-      'Không thể kết nối tới AI Service (cổng 8000). Vui lòng đảm bảo server AI đang chạy.',
+      'Không thể kết nối tới AI Service. Máy chủ AI có thể đang khởi động, vui lòng thử lại sau giây lát.',
     );
   }
 
@@ -156,7 +158,7 @@ class AiService {
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 25));
+        .timeout(const Duration(seconds: 60));
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -202,7 +204,7 @@ class AiService {
 
     final response = await _client
         .post(uri, headers: {'Content-Type': 'application/json'})
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 45));
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));

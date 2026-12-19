@@ -1,4 +1,5 @@
 {
   "GOOGLE_WEB_CLIENT_ID": "183137693725-6976epg3rada8kpujvss6ltasp3ugj20.apps.googleusercontent.com",
-  "API_URL": "https://pbl6-danago.onrender.com"
+  "API_URL": "https://pbl6-danago.onrender.com",
+  "AI_SERVICE_URL": "https://ttoannp--danago-ai-service-fastapi-app.us-east.modal.run"
 }
