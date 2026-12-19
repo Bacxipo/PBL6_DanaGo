@@ -50,4 +50,18 @@ export class NotificationRepository {
       data,
     });
   }
+
+  async createMany(
+    data: Array<{
+      userId: number;
+      type: NotificationType;
+      title?: string;
+      content?: string;
+      referenceType?: string;
+      referenceId?: number;
+    }>,
+  ) {
+    if (data.length === 0) return { count: 0 };
+    return this.prisma.notification.createMany({ data });
+  }
 }

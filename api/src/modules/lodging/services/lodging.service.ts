@@ -42,6 +42,11 @@ export class LodgingService {
     return LodgingMapper.toResponseDto(entity);
   }
 
+  async existsById(id: number): Promise<boolean> {
+    const entity = await this.lodgingRepository.findById(id);
+    return Boolean(entity);
+  }
+
   private notifyAiServiceReload(): void {
     const urls = [
       process.env.AI_SERVICE_URL,

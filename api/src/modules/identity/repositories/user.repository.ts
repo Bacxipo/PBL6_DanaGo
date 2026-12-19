@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/database/prisma.service';
-import { NotificationType, UserRole, UserStatus } from '@prisma/client';
+import { UserRole, UserStatus } from '@prisma/client';
 import { UserEntity } from '../entities/user.entity';
 
 @Injectable()
@@ -39,8 +39,38 @@ export class UserRepository {
     return this.prisma.userPreference.findMany({ where: { userId }, select: { categoryId: true } });
   }
 
-  async findPreferenceCategories(categoryIds: number[]) {
-    return this.prisma.category.findMany({ where: { id: { in: categoryIds } }, select: { id: true } });
+  async findActiveUserIds(): Promise<number[]> {
+    const users = await this.prisma.user.findMany({
+      where: { status: UserStatus.ACTIVE },
+      select: { id: true },
+    });
+    return users.map((u) => u.id);
+  }
+
+  async findFirstUserId(): Promise<number | null> {
+    const user = await this.prisma.user.findFirst({ select: { id: true } });
+    return user ? user.id : null;
+  }
+
+  async findDisplayName(id: number): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { fullName: true, username: true },
+    });
+    return user ? (user.fullName || user.username || null) : null;
+  }
+
+  async findTravelProfile(userId: number) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        preferences: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
   }
 
   async savePreferences(userId: number, categoryIds: number[]) {
@@ -178,24 +208,6 @@ export class UserRepository {
         data: { followerId, followingId },
       });
       isFollowing = true;
-
-      if (followerId !== followingId) {
-        const follower = await this.prisma.user.findUnique({
-          where: { id: followerId },
-          select: { fullName: true, username: true },
-        });
-        const followerName = follower?.fullName || follower?.username || 'Một người dùng';
-        await this.prisma.notification.create({
-          data: {
-            userId: followingId,
-            type: NotificationType.COMMUNITY,
-            title: 'Người theo dõi mới',
-            content: `${followerName} đã bắt đầu theo dõi bạn.`,
-            referenceType: 'USER',
-            referenceId: followerId,
-          },
-        });
-      }
     }
     const followersCount = await this.prisma.userFollow.count({
       where: { followingId },

@@ -37,6 +37,11 @@ export class DiningService {
     return DiningMapper.toResponseDto(entity);
   }
 
+  async existsById(id: number): Promise<boolean> {
+    const entity = await this.diningRepository.findById(id);
+    return Boolean(entity);
+  }
+
   private notifyAiServiceReload(): void {
     const urls = [
       process.env.AI_SERVICE_URL,

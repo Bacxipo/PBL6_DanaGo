@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { NotificationMapper } from '../mappers/notification.mapper';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
@@ -33,6 +34,30 @@ export class NotificationService {
   async deleteNotification(id: number, user: Requester) {
     await this.findOwned(id, user);
     return this.notificationRepository.deleteNotification(id);
+  }
+
+  createNotification(data: {
+    userId: number;
+    type: NotificationType;
+    title?: string;
+    content?: string;
+    referenceType?: string;
+    referenceId?: number;
+  }) {
+    return this.notificationRepository.create(data);
+  }
+
+  createManyNotifications(
+    data: Array<{
+      userId: number;
+      type: NotificationType;
+      title?: string;
+      content?: string;
+      referenceType?: string;
+      referenceId?: number;
+    }>,
+  ) {
+    return this.notificationRepository.createMany(data);
   }
 
   private async findOwned(id: number, user: Requester) {

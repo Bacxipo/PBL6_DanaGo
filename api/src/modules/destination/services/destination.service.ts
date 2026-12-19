@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, forwardRef } from '@nestjs/common';
 import { DestinationRepository } from '../repositories/destination.repository';
+import { UserService } from '../../identity/services/user.service';
 import { DestinationMapper } from '../mappers/destination.mapper';
 import { DestinationResponseDto, DestinationImageDto } from '../dto/destination-response.dto';
 import { CreateDestinationDto } from '../dto/create-destination.dto';
@@ -17,6 +18,8 @@ export class DestinationService {
   constructor(
     private readonly destinationRepository: DestinationRepository,
     private readonly storageService: SupabaseStorageService,
+    @Inject(forwardRef(() => UserService))
+    private readonly userService: UserService,
   ) { }
 
   private notifyAiServiceReload(): void {
@@ -149,7 +152,8 @@ export class DestinationService {
     return destinations.map((dest) => DestinationMapper.toResponseDto(dest));
   }
   async getRecommended(userId?: number, limit = 6): Promise<DestinationResponseDto[]> {
-    const list = await this.destinationRepository.findRecommended(userId, limit);
+    const categoryIds = userId ? await this.userService.getPreferenceCategoryIds(userId) : [];
+    const list = await this.destinationRepository.findRecommended(categoryIds, limit);
     return list.map((dest) => DestinationMapper.toResponseDto(dest));
   }
   async getNearby(lat?: number, lng?: number, limit = 6): Promise<DestinationResponseDto[]> {
@@ -198,5 +202,33 @@ export class DestinationService {
 
     await this.destinationRepository.deleteCategory(id);
     return { message: 'Đã xóa danh mục thành công.' };
+  }
+
+  findRatingTarget(id: number) {
+    return this.destinationRepository.findRatingTarget(id);
+  }
+
+  updateAvgRating(id: number, avgRating: number) {
+    return this.destinationRepository.updateAvgRating(id, avgRating);
+  }
+
+  existsById(id: number): Promise<boolean> {
+    return this.destinationRepository.existsById(id);
+  }
+
+  isApprovedDestination(id: number): Promise<boolean> {
+    return this.destinationRepository.existsApproved(id);
+  }
+
+  categoryExists(id: number): Promise<boolean> {
+    return this.destinationRepository.categoryExists(id);
+  }
+
+  findCategoriesByIds(ids: number[]) {
+    return this.destinationRepository.findCategoriesByIds(ids);
+  }
+
+  imageUrlExists(imageUrl: string): Promise<boolean> {
+    return this.destinationRepository.imageUrlExists(imageUrl);
   }
 }

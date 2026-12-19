@@ -111,6 +111,17 @@ export class ReviewRepository {
     });
   }
 
+  async findByUserAndDestination(userId: number, destinationId: number) {
+    return this.prisma.review.findUnique({
+      where: {
+        userId_destinationId: {
+          userId,
+          destinationId,
+        },
+      },
+    });
+  }
+
   // 5. Cập nhật nội dung review (User sửa)
   async update(id: number, userId: number, dto: UpdateReviewDto) {
     return this.prisma.review.update({

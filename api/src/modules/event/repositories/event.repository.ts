@@ -122,67 +122,7 @@ export class EventRepository {
       },
     });
 
-    // Khi Admin duyệt sự kiện sang APPROVED (lần đầu), tự động gửi thông báo sự kiện mới cho toàn bộ người dùng đang hoạt động
-    if (
-      existing &&
-      existing.status !== ContentStatus.APPROVED &&
-      status === ContentStatus.APPROVED
-    ) {
-      await this.broadcastEventApprovedNotification(updated);
-    }
-
     return updated;
-  }
-
-  private formatDateVi(d: Date): string {
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
-  }
-
-  private async broadcastEventApprovedNotification(event: {
-    id: number;
-    name: string;
-    description: string | null;
-    locationNote: string | null;
-    startDate: Date;
-    endDate: Date;
-    destination?: { name: string } | null;
-  }) {
-    try {
-      const users = await this.prisma.user.findMany({
-        where: { status: UserStatus.ACTIVE },
-        select: { id: true },
-      });
-      if (users.length === 0) return;
-
-      const startStr = this.formatDateVi(new Date(event.startDate));
-      const endStr = this.formatDateVi(new Date(event.endDate));
-      const dateRange = startStr === endStr ? startStr : `${startStr} - ${endStr}`;
-      const location =
-        event.locationNote?.trim() ||
-        event.destination?.name ||
-        'Đà Nẵng';
-      const title = `Sự kiện mới: ${event.name}`.slice(0, 150);
-      const summary = event.description?.trim()
-        ? ` ${event.description.trim().slice(0, 160)}`
-        : '';
-      const content = `Diễn ra ${dateRange} tại ${location}.${summary}`;
-
-      await this.prisma.notification.createMany({
-        data: users.map((u) => ({
-          userId: u.id,
-          type: NotificationType.PROMOTION,
-          title,
-          content,
-          referenceType: 'EVENT',
-          referenceId: event.id,
-        })),
-      });
-    } catch (err) {
-      console.error('broadcastEventApprovedNotification error:', err);
-    }
   }
 
   async delete(id: number) {
