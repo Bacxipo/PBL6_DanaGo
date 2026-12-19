@@ -14,6 +14,11 @@ import { LinkGoogleDto } from '../dto/google-login.dto';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { PasswordResetService } from './password-reset.service';
 
+// Cổng đăng nhập: 'user' = web người dùng + mobile, 'admin' = WebAdmin
+export type LoginPortal = 'user' | 'admin';
+
+const isStaffRole = (role: string) => role === 'ADMIN' || role === 'STAFF';
+
 @Injectable()
 export class AuthService {
   private readonly linkAttempts = new Map<string, { count: number; expires: number }>();
@@ -61,7 +66,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto): Promise<AuthResponseDto> {
+  async login(dto: LoginDto, portal: LoginPortal = 'user'): Promise<AuthResponseDto> {
     const user = await this.userRepository.findByEmailOrUsername(dto.emailOrUsername);
     if (!user) {
       throw new InvalidCredentialsException();
@@ -84,6 +89,9 @@ export class AuthService {
     if (!hasPendingReset && !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new InvalidCredentialsException();
     }
+
+    // Kiểm tra cổng sau khi đúng mật khẩu, để người ngoài không dò được tài khoản nào là quản trị
+    this.assertPortal(user.role, portal);
 
     const accessToken = this.generateToken(user.id, user.username, user.role, isResetPasswordLogin);
 
@@ -152,6 +160,8 @@ export class AuthService {
       throw new UnauthorizedException('Mật khẩu DanaGo không đúng.');
     }
     if (user.status !== 'ACTIVE') throw new ForbiddenException('Tài khoản chưa hoạt động hoặc đã bị khóa.');
+    // Google chỉ dùng ở cổng người dùng: không liên kết Google cho tài khoản quản trị
+    this.assertPortal(user.role, 'user');
     const linked = await this.userRepository.linkSupabaseIdentity(user.id, identity.id, user.passwordHash);
     this.linkAttempts.delete(identity.id);
     return { accessToken: this.generateToken(linked.id, linked.username, linked.role), user: UserMapper.toResponseDto(linked) };
@@ -199,11 +209,22 @@ export class AuthService {
       }
     }
     if (user.status !== 'ACTIVE') throw new ForbiddenException('Tài khoản chưa hoạt động hoặc đã bị khóa.');
+    this.assertPortal(user.role, 'user');
     const hasCustomAvatar = user.avatarUrl && !/^https:\/\/[^/]*googleusercontent\.com\//i.test(user.avatarUrl);
     if (!hasCustomAvatar && (user.avatarUrl ?? null) !== avatarUrl) {
       user = await this.userRepository.update(user.id, { avatarUrl });
     }
     return { accessToken: this.generateToken(user.id, user.username, user.role), user: UserMapper.toResponseDto(user) };
+  }
+
+  // Tách cổng theo nghiệp vụ: ADMIN/STAFF chỉ vào WebAdmin, USER chỉ vào web người dùng + mobile
+  private assertPortal(role: string, portal: LoginPortal): void {
+    if (portal === 'user' && isStaffRole(role)) {
+      throw new ForbiddenException('Tài khoản quản trị chỉ được đăng nhập tại cổng quản trị (WebAdmin).');
+    }
+    if (portal === 'admin' && !isStaffRole(role)) {
+      throw new ForbiddenException('Tài khoản này không có quyền truy cập cổng quản trị (chỉ dành cho ADMIN và STAFF).');
+    }
   }
 
   private generateToken(
