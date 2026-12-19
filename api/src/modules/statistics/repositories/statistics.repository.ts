@@ -55,7 +55,7 @@ export class StatisticsRepository {
       by: ['destinationId'],
       where: { destinationId: { not: null }, itinerary: { createdAt: { gte: since } } },
       _count: { _all: true },
-    });
+    }) as unknown as Promise<CountByDestination[]>;
   }
 
   // Lượt yêu thích mới của mỗi điểm đến
@@ -64,7 +64,7 @@ export class StatisticsRepository {
       by: ['destinationId'],
       where: { createdAt: { gte: since } },
       _count: { _all: true },
-    });
+    }) as unknown as Promise<CountByDestination[]>;
   }
 
   // Đánh giá mới của mỗi điểm đến (không tính đánh giá bị từ chối)
@@ -73,7 +73,7 @@ export class StatisticsRepository {
       by: ['destinationId'],
       where: { createdAt: { gte: since }, status: { not: ContentStatus.REJECTED } },
       _count: { _all: true },
-    });
+    }) as unknown as Promise<CountByDestination[]>;
   }
 
   findDestinations(ids: number[]): Promise<DestinationInfo[]> {

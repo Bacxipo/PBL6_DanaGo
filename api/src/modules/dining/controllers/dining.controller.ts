@@ -78,13 +78,13 @@ export class DiningController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @UseGuards(JwtAuthGuard)
   async create(
     @Body() dto: CreateDiningDto,
-    @CurrentUser('id') userId?: number,
+    @CurrentUser('sub') userId?: number,
+    @CurrentUser('role') role?: UserRole,
   ): Promise<DiningResponseDto> {
-    return this.diningService.createDining(dto, userId);
+    return this.diningService.createDining(dto, userId, role);
   }
 
   @Put(':id')
@@ -122,13 +122,15 @@ export class DiningController {
   async uploadImages(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser('sub') userId?: number,
+    @CurrentUser('role') role?: UserRole,
   ): Promise<DiningImageDto[]> {
     if (!files || files.length === 0) {
       throw new BadRequestException(
         'Vui lòng chọn ít nhất 1 ảnh để tải lên (field: images).',
       );
     }
-    return this.diningService.uploadImages(id, files);
+    return this.diningService.uploadImages(id, files, userId, role);
   }
 
   @Delete('images/:imageId')

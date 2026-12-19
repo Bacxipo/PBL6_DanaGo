@@ -1,7 +1,6 @@
 packages:
   - 'web'
   - 'api'
-  - 'WebUser'
   - 'WebAdmin'
 allowBuilds:
   '@parcel/watcher': true

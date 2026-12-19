@@ -49,9 +49,9 @@ export class DestinationRepository {
   async create(data: CreateDestinationDto, userId?: number): Promise<DestinationEntity> {
     const created = await this.prisma.destination.create({
       data: {
-        name: data.name,
+        name: data.name ?? '',
         description: data.description,
-        district: data.district,
+        district: data.district ?? '',
         latitude: data.latitude,
         longitude: data.longitude,
         addressUrl: data.addressUrl,
@@ -122,9 +122,9 @@ export class DestinationRepository {
     const updated = await this.prisma.destination.update({
       where: { id },
       data: {
-        name: data.name,
+        name: data.name ?? '',
         description: data.description,
-        district: data.district,
+        district: data.district ?? '',
         latitude: data.latitude,
         longitude: data.longitude,
         addressUrl: data.addressUrl,
@@ -304,9 +304,9 @@ export class DestinationRepository {
     return destinations.map((dest) => this.mapToEntity(dest));
   }
   //tìm địa điểm gợi ý theo sở thích
-  async findRecommended(categoryIds: number[] = [], limit = 6): Promise < DestinationEntity[] > {
-      let destinations: any[] = [];
-      if(categoryIds.length > 0){
+  async findRecommended(categoryIds: number[] = [], limit = 6): Promise<DestinationEntity[]> {
+    let destinations: any[] = [];
+    if (categoryIds.length > 0) {
       destinations = await this.prisma.destination.findMany({
         where: {
           status: ContentStatus.APPROVED,

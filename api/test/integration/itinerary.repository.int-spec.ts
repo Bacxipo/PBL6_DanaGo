@@ -44,7 +44,8 @@ describe('ItineraryRepository (integration)', () => {
       },
     } as any);
 
-    const found = await repository.findById(saved.id);
+    expect(saved).not.toBeNull();
+    const found = await repository.findById(saved!.id);
     expect(found).not.toBeNull();
     expect(found!.items).toHaveLength(1);
 
@@ -57,7 +58,7 @@ describe('ItineraryRepository (integration)', () => {
     const updated = await repository.updateChecklistItem(checklist.id, { isChecked: true });
     expect(updated.isChecked).toBe(true);
 
-    await repository.deleteItinerary(saved.id);
-    expect(await repository.findById(saved.id)).toBeNull();
+    await repository.deleteItinerary(saved!.id);
+    expect(await repository.findById(saved!.id)).toBeNull();
   });
 });

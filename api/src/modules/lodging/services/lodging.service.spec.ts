@@ -1,6 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, UserRole } from '@prisma/client';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 import { LodgingNotFoundException } from '../exceptions/lodging-not-found.exception';
 import { LodgingRepository } from '../repositories/lodging.repository';
@@ -77,8 +77,17 @@ describe('LodgingService', () => {
       message: 'Đã xóa nơi lưu trú ID 1 thành công.',
     });
 
-    const imgs = await service.uploadImages(1, [{ originalname: 'l.jpg' } as any]);
+    lodgingRepository.findById.mockResolvedValue({ ...baseEntity, status: 'APPROVED' });
+    await expect(service.uploadImages(1, [{ originalname: 'l.jpg' } as any], UserRole.USER)).rejects.toThrow(
+      ForbiddenException,
+    );
+
+    lodgingRepository.findById.mockResolvedValue({ ...baseEntity, status: 'PENDING' });
+    const imgs = await service.uploadImages(1, [{ originalname: 'l.jpg' } as any], UserRole.USER);
     expect(imgs).toEqual([{ id: 3, imageUrl: 'https://cdn/l.jpg' }]);
+
+    await service.createLodging({ name: 'Hotel B', status: 'APPROVED' } as any, UserRole.USER);
+    expect(lodgingRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'PENDING' }));
 
     lodgingRepository.findImageById.mockResolvedValueOnce(null);
     await expect(service.deleteImage(8)).rejects.toThrow(NotFoundException);

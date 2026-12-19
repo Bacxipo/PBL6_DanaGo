@@ -9,7 +9,7 @@ export class DestinationImageEntity {
 export class DestinationEntity {
   id: number;
   name: string;
-  description?: string;
+  description?: string | null;
   district: string;
   latitude?: number;
   longitude?: number;

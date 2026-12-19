@@ -21,7 +21,7 @@ export function withConnectionLimit(databaseUrl: string | undefined): string | u
 }
 
 @Injectable()
-export class PrismaService extends (PrismaClient as any) implements OnModuleInit, OnModuleDestroy {
+export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor() {
     super({ datasources: { db: { url: withConnectionLimit(process.env.DATABASE_URL) } } });
   }

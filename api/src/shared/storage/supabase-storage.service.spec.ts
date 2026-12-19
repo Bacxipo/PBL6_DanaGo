@@ -14,7 +14,12 @@ describe('SupabaseStorageService', () => {
     remove: jest.Mock;
   };
 
+  const originalSupabaseUrl = process.env.SUPABASE_URL;
+  const originalSupabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   beforeEach(() => {
+    process.env.SUPABASE_URL = 'https://test.supabase.local';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
     bucketMock = {
       upload: jest.fn(),
       getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://cdn.test/img.jpg' } }),
@@ -24,6 +29,13 @@ describe('SupabaseStorageService', () => {
       storage: { from: jest.fn().mockReturnValue(bucketMock) },
     });
     service = new SupabaseStorageService();
+  });
+
+  afterEach(() => {
+    if (originalSupabaseUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = originalSupabaseUrl;
+    if (originalSupabaseKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = originalSupabaseKey;
   });
 
   it('ném BadRequestException khi thiếu file hoặc sai định dạng ảnh', async () => {

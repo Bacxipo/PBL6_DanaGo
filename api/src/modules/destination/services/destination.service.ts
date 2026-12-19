@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, forwardRef } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, forwardRef } from '@nestjs/common';
 import { DestinationRepository } from '../repositories/destination.repository';
 import { UserService } from '../../identity/services/user.service';
 import { DestinationMapper } from '../mappers/destination.mapper';
@@ -11,7 +11,7 @@ import { CreateCategoryDto } from '../dto/create-category.dto';
 import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { DestinationNotFoundException } from '../exceptions/destination-not-found.exception';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, UserRole } from '@prisma/client';
 
 @Injectable()
 export class DestinationService {
@@ -109,8 +109,13 @@ export class DestinationService {
     destinationId: number,
     files: Express.Multer.File[],
     userId?: number,
+    role?: UserRole,
   ): Promise<DestinationImageDto[]> {
-    await this.getDestinationById(destinationId);
+    const dest = await this.getDestinationById(destinationId);
+    const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
+    if (!isModerator && (dest.createdBy !== userId || dest.status !== ContentStatus.PENDING)) {
+      throw new ForbiddenException('Bạn chỉ có thể tải ảnh lên địa điểm đang chờ duyệt do chính bạn tạo.');
+    }
 
     const uploadedResults: DestinationImageDto[] = [];
     for (const file of files) {

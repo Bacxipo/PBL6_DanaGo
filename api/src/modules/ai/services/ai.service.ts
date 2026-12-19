@@ -133,9 +133,23 @@ export class AiService {
       plan = aiData?.plan || null;
       toolTraces = Array.isArray(aiData?.tool_traces) ? aiData.tool_traces : [];
     } catch (err: any) {
-      assistantReply =
+      // Không lưu thông báo lỗi kết nối vào DB để tránh làm nhiễu lịch sử chat
+      const fallbackMessage =
         err?.message ||
         'Trợ lý AI hiện đang tạm nghỉ hoặc đang khởi động GPU trên Modal. Bạn vui lòng thử gửi lại sau vài giây nhé!';
+      return {
+        sessionId: targetSessionId,
+        reply: {
+          id: 0,
+          sessionId: targetSessionId,
+          sender: 'assistant',
+          message: fallbackMessage,
+          createdAt: new Date(),
+        },
+        cards: [],
+        plan: null,
+        toolTraces: [],
+      };
     }
 
     // 3. Lưu câu trả lời của AI Assistant vào Database

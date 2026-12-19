@@ -97,10 +97,12 @@ export class LodgingController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.STAFF)
-  async create(@Body() dto: CreateLodgingDto): Promise<LodgingResponseDto> {
-    return this.lodgingService.createLodging(dto);
+  @UseGuards(JwtAuthGuard)
+  async create(
+    @Body() dto: CreateLodgingDto,
+    @CurrentUser('role') role?: UserRole,
+  ): Promise<LodgingResponseDto> {
+    return this.lodgingService.createLodging(dto, role);
   }
 
   @Put(':id')
@@ -138,13 +140,14 @@ export class LodgingController {
   async uploadImages(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser('role') role?: UserRole,
   ): Promise<LodgingImageDto[]> {
     if (!files || files.length === 0) {
       throw new BadRequestException(
         'Vui lòng chọn ít nhất 1 ảnh để tải lên (field: images).',
       );
     }
-    return this.lodgingService.uploadImages(id, files);
+    return this.lodgingService.uploadImages(id, files, role);
   }
 
   @Delete('images/:imageId')

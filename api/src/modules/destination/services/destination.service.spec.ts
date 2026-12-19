@@ -1,6 +1,6 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, UserRole } from '@prisma/client';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 import { UserService } from '../../identity/services/user.service';
 import { DestinationNotFoundException } from '../exceptions/destination-not-found.exception';
@@ -107,5 +107,19 @@ describe('DestinationService', () => {
     await service.deleteImage(10);
     expect(storageService.deleteFileByUrl).toHaveBeenCalledWith('https://cdn/x.jpg', 'destination_image');
     expect(destinationRepository.deleteImage).toHaveBeenCalledWith(10);
+  });
+
+  it('uploadImages cho phép chủ địa điểm PENDING hoặc ADMIN/STAFF, chặn user khác hoặc địa điểm đã APPROVED', async () => {
+    destinationRepository.findById.mockResolvedValue({ ...baseEntity, createdBy: 1, status: ContentStatus.PENDING });
+    destinationRepository.addImage.mockResolvedValue({ id: 5, imageUrl: 'https://cdn/dest.jpg' });
+
+    await expect(service.uploadImages(1, [{} as any], 2, UserRole.USER)).rejects.toThrow(ForbiddenException);
+    await expect(service.uploadImages(1, [{} as any], 1, UserRole.USER)).resolves.toEqual([
+      { id: 5, imageUrl: 'https://cdn/dest.jpg' },
+    ]);
+
+    destinationRepository.findById.mockResolvedValue({ ...baseEntity, createdBy: 1, status: ContentStatus.APPROVED });
+    await expect(service.uploadImages(1, [{} as any], 1, UserRole.USER)).rejects.toThrow(ForbiddenException);
+    await expect(service.uploadImages(1, [{} as any], 99, UserRole.ADMIN)).resolves.toHaveLength(1);
   });
 });

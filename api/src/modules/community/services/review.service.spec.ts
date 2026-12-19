@@ -88,12 +88,16 @@ describe('ReviewService', () => {
     expect(reviewRepository.delete).toHaveBeenCalledWith(1);
   });
 
-  it('moderateReview cập nhật status và tính lại avgRating', async () => {
+  it('moderateReview cập nhật status và tính lại avgRating (reset về 0 nếu không còn review)', async () => {
     reviewRepository.findById.mockResolvedValue(baseReview);
     reviewRepository.updateStatus.mockResolvedValue({ ...baseReview, status: ContentStatus.APPROVED });
 
     const res = await service.moderateReview(1, ContentStatus.APPROVED);
     expect(res.status).toBe(ContentStatus.APPROVED);
-    expect(destinationService.updateAvgRating).toHaveBeenCalled();
+    expect(destinationService.updateAvgRating).toHaveBeenCalledWith(5, 4);
+
+    reviewRepository.calculateAvgRating.mockResolvedValueOnce({ sumRating: 0, totalReviews: 0 });
+    await service.deleteReview(1, 10, false);
+    expect(destinationService.updateAvgRating).toHaveBeenLastCalledWith(5, 0);
   });
 });

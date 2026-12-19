@@ -74,19 +74,17 @@ describe('AiService', () => {
     expect(aiRepository.addMessage).toHaveBeenCalledWith(77, 'assistant', 'Bạn nên đi Mỹ Khê');
   });
 
-  it('sendMessage fallback an toàn khi AI service lỗi mạng', async () => {
+  it('sendMessage fallback an toàn và không lưu thông báo lỗi vào DB khi AI service lỗi mạng', async () => {
     aiRepository.createSession.mockResolvedValue({ id: 88 });
-    aiRepository.addMessage.mockResolvedValue({ id: 2, sender: 'assistant', message: 'fallback' });
+    aiRepository.addMessage.mockResolvedValue({ id: 1, sender: 'user', message: 'Hi' });
     userService.findTravelProfile.mockResolvedValue(null);
 
     global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED')) as any;
 
     const res = await service.sendMessage(1, { message: 'Hi' });
     expect(res.sessionId).toBe(88);
-    expect(aiRepository.addMessage).toHaveBeenLastCalledWith(
-      88,
-      'assistant',
-      expect.stringContaining('Không thể kết nối Trợ lý AI'),
-    );
+    expect(res.reply.message).toContain('Không thể kết nối Trợ lý AI');
+    expect(aiRepository.addMessage).toHaveBeenCalledTimes(1);
+    expect(aiRepository.addMessage).toHaveBeenCalledWith(88, 'user', 'Hi');
   });
 });

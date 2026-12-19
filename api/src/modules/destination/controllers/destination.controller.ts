@@ -34,7 +34,7 @@ import { ApiOperation } from '@nestjs/swagger';
 
 @Controller('destinations')
 export class DestinationController {
-  constructor(private readonly destinationService: DestinationService) {}
+  constructor(private readonly destinationService: DestinationService) { }
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -103,8 +103,8 @@ export class DestinationController {
     return this.destinationService.deleteCategory(id);
   }
   @Get('featured')
-  @ApiOperation({summary: 'Lấy danh sách địa điểm nổi bật'})
-  async getFeature(@Query('limit') limit?: number){
+  @ApiOperation({ summary: 'Lấy danh sách địa điểm nổi bật' })
+  async getFeature(@Query('limit') limit?: number) {
     return this.destinationService.getFeatured(limit ? Number(limit) : 6);
   }
   @Get('recommended')
@@ -192,11 +192,12 @@ export class DestinationController {
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() files: Express.Multer.File[],
     @CurrentUser('sub') userId: number,
+    @CurrentUser('role') role?: UserRole,
   ): Promise<DestinationImageDto[]> {
     if (!files || files.length === 0) {
       throw new BadRequestException('Vui lòng chọn ít nhất 1 ảnh để tải lên (field: images).');
     }
-    return this.destinationService.uploadImages(id, files, userId);
+    return this.destinationService.uploadImages(id, files, userId, role);
   }
 
   @Delete('images/:imageId')
@@ -208,5 +209,5 @@ export class DestinationController {
     return this.destinationService.deleteImage(imageId);
   }
 
-  
+
 }
