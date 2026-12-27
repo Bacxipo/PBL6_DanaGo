@@ -10,9 +10,9 @@ export default function Header({ title, breadcrumb }: { title: string; breadcrum
   const { counts } = usePending();
 
   const tasks = [
-    { label: 'đánh giá chờ duyệt', count: counts.reviews, href: '/moderation' },
-    { label: 'địa điểm đề xuất chờ duyệt', count: counts.destinations, href: '/moderation' },
-    { label: 'bài đăng cộng đồng chờ duyệt', count: counts.feedPosts, href: '/moderation' },
+    { label: 'đánh giá chờ duyệt', count: counts.reviews, href: '/moderation?tab=reviews' },
+    { label: 'địa điểm đề xuất chờ duyệt', count: counts.destinations, href: '/moderation?tab=pois' },
+    { label: 'bài đăng cộng đồng chờ duyệt', count: counts.feedPosts, href: '/moderation?tab=posts' },
     { label: 'sự kiện chờ duyệt', count: counts.events, href: '/events' }
   ].filter((t) => t.count > 0);
 
