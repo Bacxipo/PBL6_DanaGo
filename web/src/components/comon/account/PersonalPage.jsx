@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -9,10 +9,12 @@ import { getMyFeedPosts } from '@/lib/feed-api';
 import { getMyProfile } from '@/lib/identity-api';
 import { mapFeedPost, updatePostInList } from '@/lib/feed-utils';
 import StandardPostCard from '../community/StandardPostCard';
+import FollowListModal from './FollowListModal';
 
 export default function PersonalPage() {
     const [posts, setPosts] = useState([]);
     const [profile, setProfile] = useState(null);
+    const [followModalKind, setFollowModalKind] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [loggedIn, setLoggedIn] = useState(false);
@@ -89,8 +91,20 @@ export default function PersonalPage() {
                     {!loading && !error && loggedIn && (
                         <div className="flex flex-wrap gap-4 text-sm text-gray-500">
                             <span>{posts.length} bài viết</span>
-                            <span>{profile?.followersCount ?? 0} người theo dõi</span>
-                            <span>{profile?.followingCount ?? 0} đang theo dõi</span>
+                            <button
+                                type="button"
+                                onClick={() => setFollowModalKind('followers')}
+                                className="hover:text-[#006971] hover:underline cursor-pointer"
+                            >
+                                {profile?.followersCount ?? 0} người theo dõi
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setFollowModalKind('following')}
+                                className="hover:text-[#006971] hover:underline cursor-pointer"
+                            >
+                                {profile?.followingCount ?? 0} đang theo dõi
+                            </button>
                             <span>{totalLikes} lượt thích</span>
                         </div>
                     )}
@@ -137,6 +151,22 @@ export default function PersonalPage() {
                     ))
                 )}
             </div>
+            <FollowListModal
+                userId={profile?.id}
+                kind={followModalKind}
+                currentUserId={profile?.id}
+                onClose={() => setFollowModalKind(null)}
+                onFollowChanged={(isFollowing) =>
+                    setProfile((prev) =>
+                        prev
+                            ? {
+                                  ...prev,
+                                  followingCount: Math.max(0, (prev.followingCount ?? 0) + (isFollowing ? 1 : -1)),
+                              }
+                            : prev,
+                    )
+                }
+            />
         </div>
     );
 }

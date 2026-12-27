@@ -7,10 +7,12 @@ import { getFollowStats, getMyProfile, getPublicProfile, toggleFollow } from '@/
 import { mapFeedPost } from '@/lib/feed-utils';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 import StandardPostCard from './StandardPostCard';
+import FollowListModal from '../account/FollowListModal';
 
 export default function PublicProfile({ userId }) {
   const [profile, setProfile] = useState(null);
   const [posts, setPosts] = useState([]);
+  const [followModalKind, setFollowModalKind] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -97,8 +99,20 @@ export default function PublicProfile({ userId }) {
               <h1 className="text-2xl font-bold text-gray-900">{profile?.fullName || profile?.username}</h1>
               <div className="mt-2 flex flex-wrap gap-4 text-sm text-gray-500">
                 <span>{posts.length} bài viết</span>
-                <span>{followStats.followersCount} người theo dõi</span>
-                <span>{followStats.followingCount} đang theo dõi</span>
+                <button
+                  type="button"
+                  onClick={() => setFollowModalKind('followers')}
+                  className="hover:text-[#006971] hover:underline cursor-pointer"
+                >
+                  {followStats.followersCount} người theo dõi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFollowModalKind('following')}
+                  className="hover:text-[#006971] hover:underline cursor-pointer"
+                >
+                  {followStats.followingCount} đang theo dõi
+                </button>
                 <span>{totalLikes} lượt thích</span>
               </div>
               {profile?.bio && <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700">{profile.bio}</p>}
@@ -114,6 +128,12 @@ export default function PublicProfile({ userId }) {
           {posts.length === 0 ? <p className="py-12 text-center text-gray-500">Tài khoản này chưa có bài viết công khai.</p> : posts.map((post) => <StandardPostCard key={post.id} post={post} />)}
         </>
       )}
+
+      <FollowListModal
+        userId={profile?.id}
+        kind={followModalKind}
+        onClose={() => setFollowModalKind(null)}
+      />
     </div>
   );
 }

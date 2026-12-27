@@ -81,7 +81,7 @@ export default function ItineraryEditorView({
                         name: act.name,
                         start: act.time || '08:00',
                         end: act.endTime || '',
-                        type: act.type || 'destination',
+                        type: act.type || (act.lodgingId ? 'lodging' : act.diningId ? 'dining' : 'destination'),
                         label: act.tag || act.type || '',
                         district: act.location || '',
                         latitude: Number(act.latitude),

@@ -81,10 +81,10 @@ export function StatusBadge({ status, size = 'sm' }: { status: ContentStatus; si
 }
 
 // Nút lọc theo trạng thái duyệt
-export function StatusFilter({ value, onChange }: { value: ContentStatus; onChange: (s: ContentStatus) => void }) {
+export function StatusFilter({ value, onChange, statuses = CONTENT_STATUSES }: { value: ContentStatus; onChange: (s: ContentStatus) => void; statuses?: readonly ContentStatus[] }) {
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      {CONTENT_STATUSES.map((s) => (
+      {statuses.map((s) => (
         <button
           key={s}
           onClick={() => onChange(s)}
