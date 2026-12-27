@@ -27,9 +27,19 @@ export default function PlanResultView({
     onReset = () => { },
     includeMeals = true,
     includeLodging = true,
+    activeDay = null,
+    onActiveDayChange = null,
 }) {
     const router = useRouter();
-    const [activeDayTab, setActiveDayTab] = useState(0); // 0 = all days
+    const [internalDayTab, setInternalDayTab] = useState(0); // 0 = all days
+    const activeDayTab = onActiveDayChange ? (activeDay ?? 0) : internalDayTab;
+    const handleSelectDayTab = (day) => {
+        if (onActiveDayChange) {
+            onActiveDayChange(day === 0 ? null : day);
+        } else {
+            setInternalDayTab(day);
+        }
+    };
     const [isSaving, setIsSaving] = useState(false);
     const [savedSuccess, setSavedSuccess] = useState(false);
     const savingRef = useRef(false);
@@ -352,8 +362,8 @@ export default function PlanResultView({
             <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
                 <button
                     type="button"
-                    onClick={() => setActiveDayTab(0)}
-                    className={`px-4 py-2 rounded-xl font-bold whitespace-nowrap transition-all ${activeDayTab === 0
+                    onClick={() => handleSelectDayTab(0)}
+                    className={`px-4 py-2 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer ${activeDayTab === 0
                         ? 'bg-[#006971] text-white shadow-xs'
                         : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
                         }`}
@@ -364,8 +374,8 @@ export default function PlanResultView({
                     <button
                         key={d.day}
                         type="button"
-                        onClick={() => setActiveDayTab(d.day)}
-                        className={`px-4 py-2 rounded-xl font-bold whitespace-nowrap transition-all ${activeDayTab === d.day
+                        onClick={() => handleSelectDayTab(d.day)}
+                        className={`px-4 py-2 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer ${activeDayTab === d.day
                             ? 'bg-[#006971] text-white shadow-xs'
                             : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
                             }`}

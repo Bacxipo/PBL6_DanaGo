@@ -79,7 +79,7 @@ export default function HomeCategories() {
                             Chưa có danh mục địa điểm.
                         </p>
                     ) : (
-                        categories.slice(0, 5).map((item) => (
+                        categories.map((item) => (
                             <Link
                                 key={item.id}
                                 href={`/explore?category=${encodeURIComponent(item.name)}`}
