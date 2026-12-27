@@ -136,6 +136,17 @@ export default function LodgingPage() {
         fetchInitialData();
     }, []);
 
+    useEffect(() => {
+        if (loading || lodgings.length === 0 || typeof window === 'undefined') return;
+        const targetId = new URLSearchParams(window.location.search).get('id');
+        if (!targetId) return;
+        const found = lodgings.find((l) => String(l.id) === String(targetId));
+        if (found) {
+            setActiveLodging(found);
+            setActiveImgIdx(0);
+        }
+    }, [loading, lodgings]);
+
     // Danh sách quận/huyện tự động trích từ dữ liệu
     const availableDistricts = useMemo(() => {
         const set = new Set();

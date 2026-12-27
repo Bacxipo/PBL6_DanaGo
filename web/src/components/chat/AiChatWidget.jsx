@@ -342,8 +342,8 @@ export default function AiChatWidget() {
     };
 
     const getCardHref = (card) => {
-        if (card.card_type === 'dining') return '/dining';
-        if (card.card_type === 'lodging') return '/lodging';
+        if (card.card_type === 'dining') return `/dining?id=${card.id}`;
+        if (card.card_type === 'lodging') return `/lodging?id=${card.id}`;
         return `/explore/place/${card.id}`;
     };
 

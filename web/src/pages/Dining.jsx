@@ -132,6 +132,17 @@ export default function DiningPage() {
         fetchInitialData();
     }, []);
 
+    useEffect(() => {
+        if (loading || dinings.length === 0 || typeof window === 'undefined') return;
+        const targetId = new URLSearchParams(window.location.search).get('id');
+        if (!targetId) return;
+        const found = dinings.find((d) => String(d.id) === String(targetId));
+        if (found) {
+            setActiveDining(found);
+            setActiveImgIdx(0);
+        }
+    }, [loading, dinings]);
+
     const availableDistricts = useMemo(() => {
         const set = new Set();
         dinings.forEach((d) => {
