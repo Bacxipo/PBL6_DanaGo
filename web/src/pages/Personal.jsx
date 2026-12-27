@@ -8,6 +8,7 @@ import FavoritePlace from '../components/comon/place/FavoritePlace';
 import PersonalPage from '../components/comon/account/PersonalPage';
 import ItineraryDetail from '../components/comon/itinerary/ItineraryDetail';
 import MyReviews from '../components/comon/review/MyReviews';
+import AuthRequiredNotice from '../components/comon/auth/AuthRequiredNotice';
 
 export default function Personal() {
     const router = useRouter();
@@ -16,13 +17,50 @@ export default function Personal() {
         searchParams.get('tab') === 'accountSettings' ? 'accountSettings' : 'personalpage'
     ));
     const [mustChangePassword, setMustChangePassword] = useState(false);
+    const [authorized, setAuthorized] = useState(false);
+    const [authChecked, setAuthChecked] = useState(false);
 
     useEffect(() => {
-        if (localStorage.getItem('passwordResetRequired') === 'true') {
-            setMustChangePassword(true);
-            setActiveButton('accountSettings');
-        }
+        const checkAuth = () => {
+            const token = localStorage.getItem('accessToken');
+            if (!token) {
+                setAuthorized(false);
+                setAuthChecked(true);
+                return;
+            }
+            setAuthorized(true);
+            setAuthChecked(true);
+            if (localStorage.getItem('passwordResetRequired') === 'true') {
+                setMustChangePassword(true);
+                setActiveButton('accountSettings');
+            }
+        };
+
+        const onStorage = (event) => {
+            if (event.key === 'accessToken' || event.key === null) checkAuth();
+        };
+
+        checkAuth();
+        window.addEventListener('auth-changed', checkAuth);
+        window.addEventListener('storage', onStorage);
+        return () => {
+            window.removeEventListener('auth-changed', checkAuth);
+            window.removeEventListener('storage', onStorage);
+        };
     }, []);
+
+    if (!authChecked) {
+        return null;
+    }
+
+    if (!authorized) {
+        return (
+            <AuthRequiredNotice
+                title="Vui lòng đăng nhập"
+                message="Bạn cần đăng nhập để xem trang cá nhân, lịch trình và cài đặt tài khoản."
+            />
+        );
+    }
 
     function handlePasswordChanged() {
         localStorage.removeItem('passwordResetRequired');

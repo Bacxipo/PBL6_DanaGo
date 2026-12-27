@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Bell, CheckCheck } from 'lucide-react';
 import { getMyNotifications, markAllNotificationsAsRead, markNotificationAsRead } from '@/lib/notification-api';
+import AuthRequiredNotice from '@/components/comon/auth/AuthRequiredNotice';
 
 const FILTERS = [['ALL', 'Tất cả'], ['UNREAD', 'Chưa đọc'], ['COMMUNITY', 'Cộng đồng'], ['ITINERARY', 'Lịch trình'], ['PROMOTION', 'Sự kiện']];
 
@@ -61,7 +62,14 @@ export default function NotificationsPage() {
     setItems((current) => current.map((item) => ({ ...item, isRead: true })));
   }
 
-  if (!authenticated && !loading) return <div className="mx-auto max-w-3xl px-4 py-16 text-center"><p>Bạn cần đăng nhập để xem thông báo.</p><Link href="/login" className="mt-4 inline-block text-[#006971] underline">Đăng nhập</Link></div>;
+  if (!authenticated && !loading) {
+    return (
+      <AuthRequiredNotice
+        title="Vui lòng đăng nhập"
+        message="Bạn cần đăng nhập để xem thông báo của mình."
+      />
+    );
+  }
 
   return <section className="dana-content-page mx-auto min-h-screen max-w-3xl px-4 py-8"><div className="mb-5 flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-[#163438]">Thông báo</h1><p className="text-sm text-slate-500">Cập nhật hoạt động và lịch trình của bạn.</p></div><button type="button" onClick={readAll} disabled={!items.some((item) => !item.isRead)} className="inline-flex items-center gap-2 rounded-full border border-teal-100 px-3 py-2 text-sm font-semibold text-[#006971] disabled:opacity-40"><CheckCheck size={16} /> Đọc tất cả</button></div><div className="mb-5 flex gap-2 overflow-x-auto pb-1">{FILTERS.map(([key, label]) => <button key={key} type="button" onClick={() => setFilter(key)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${filter === key ? 'bg-[#006971] text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>{label}</button>)}</div>{loading ? <p role="status">Đang tải thông báo...</p> : error ? <p role="alert" className="text-red-600">{error}</p> : visible.length === 0 ? <div className="rounded-2xl border border-dashed border-teal-200 bg-teal-50/40 p-12 text-center text-slate-500"><Bell className="mx-auto mb-3" /><p>Không có thông báo nào.</p></div> : <div className="space-y-3">{visible.map((item) => { const href = hrefFor(item); const content = <div className={`flex gap-3 rounded-2xl border p-4 ${item.isRead ? 'border-slate-200 bg-white' : 'border-teal-200 bg-teal-50/60'}`}><Bell className="mt-1 shrink-0 text-[#006971]" size={20} /><div className="min-w-0 flex-1"><p className="font-semibold text-[#163438]">{item.title || 'Thông báo'}</p><p className="mt-1 text-sm text-slate-600">{item.content}</p><p className="mt-2 text-xs text-slate-400">{new Date(item.createdAt).toLocaleString('vi-VN')}</p></div></div>; return <div key={item.id} onClick={() => read(item)}>{href ? <Link href={href}>{content}</Link> : content}</div>; })}</div>}</section>;
 }
