@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { extractCoordinates } from '../../../shared/utils/map.utils';
 import { LodgingRepository } from '../repositories/lodging.repository';
 import { LodgingMapper } from '../mappers/lodging.mapper';
 import { LodgingResponseDto, LodgingImageDto, AmenityResponseDto } from '../dto/lodging-response.dto';
@@ -66,8 +68,15 @@ export class LodgingService {
     })();
   }
 
-  async createLodging(dto: CreateLodgingDto): Promise<LodgingResponseDto> {
-    const created = await this.lodgingRepository.create(dto);
+  async createLodging(dto: CreateLodgingDto, role?: UserRole): Promise<LodgingResponseDto> {
+    const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
+    const coords = dto.addressUrl ? extractCoordinates(dto.addressUrl) : null;
+    const created = await this.lodgingRepository.create({
+      ...dto,
+      latitude: dto.latitude ?? coords?.latitude,
+      longitude: dto.longitude ?? coords?.longitude,
+      status: isModerator ? dto.status : 'PENDING',
+    });
     this.notifyAiServiceReload();
     return LodgingMapper.toResponseDto(created);
   }
@@ -96,8 +105,13 @@ export class LodgingService {
   async uploadImages(
     lodgingId: number,
     files: Express.Multer.File[],
+    role?: UserRole,
   ): Promise<LodgingImageDto[]> {
-    await this.getLodgingById(lodgingId);
+    const lodging = await this.getLodgingById(lodgingId);
+    const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
+    if (!isModerator && lodging.status !== 'PENDING') {
+      throw new ForbiddenException('Chỉ có thể tải ảnh lên nơi lưu trú đang chờ duyệt.');
+    }
 
     const uploadedResults: LodgingImageDto[] = [];
     for (const file of files) {

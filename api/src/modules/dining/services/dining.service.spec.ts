@@ -1,6 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, UserRole } from '@prisma/client';
 import { SupabaseStorageService } from '../../../shared/storage/supabase-storage.service';
 import { DiningNotFoundException } from '../exceptions/dining-not-found.exception';
 import { DiningRepository } from '../repositories/dining.repository';
@@ -84,9 +84,20 @@ describe('DiningService', () => {
     });
   });
 
-  it('uploadImages và deleteImage gọi storageService', async () => {
-    diningRepository.findById.mockResolvedValueOnce(baseEntity);
-    const imgs = await service.uploadImages(1, [{ originalname: 'a.jpg' } as any]);
+  it('createDining ép status PENDING cho USER và uploadImages kiểm tra quyền chủ sở hữu PENDING', async () => {
+    await service.createDining({ name: 'Quán X', status: 'APPROVED' } as any, 1, UserRole.USER);
+    expect(diningRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: ContentStatus.PENDING }),
+      1,
+    );
+
+    diningRepository.findById.mockResolvedValueOnce({ ...baseEntity, status: ContentStatus.APPROVED, createdBy: 1 });
+    await expect(service.uploadImages(1, [{ originalname: 'a.jpg' } as any], 1, UserRole.USER)).rejects.toThrow(
+      ForbiddenException,
+    );
+
+    diningRepository.findById.mockResolvedValueOnce({ ...baseEntity, status: ContentStatus.PENDING, createdBy: 1 });
+    const imgs = await service.uploadImages(1, [{ originalname: 'a.jpg' } as any], 1, UserRole.USER);
     expect(imgs).toEqual([{ id: 2, imageUrl: 'https://cdn/d.jpg' }]);
 
     diningRepository.findImageById.mockResolvedValueOnce(null);

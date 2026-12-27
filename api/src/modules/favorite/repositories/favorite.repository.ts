@@ -20,7 +20,7 @@ export class FavoriteRepository {
         ...favorite.destination,
         categoryName: favorite.destination.category?.name,
       },
-    }));
+    })) as unknown as FavoriteEntity[];
   }
 
   async add(userId: number, destinationId: number): Promise<void> {

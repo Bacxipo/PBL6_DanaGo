@@ -4,22 +4,30 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 @Injectable()
 export class SupabaseStorageService {
   private readonly logger = new Logger(SupabaseStorageService.name);
-  private supabase: SupabaseClient;
+  private supabase: SupabaseClient | null = null;
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || 'https://jmwoffnpyqqglvvzgzah.supabase.co';
+    const supabaseUrl = process.env.SUPABASE_URL?.trim();
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
       || process.env.SUPABASE_SERVICE_KEY
       || process.env.SUPABASE_KEY
       || '';
 
-    if (!supabaseKey) {
-      this.logger.warn('SUPABASE_SERVICE_ROLE_KEY chưa được cấu hình trong .env. Việc upload ảnh có thể gặp lỗi!');
+      if (!supabaseUrl || !supabaseKey) {
+        this.logger.warn('SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY chưa được cấu hình trong .env. Việc upload ảnh sẽ không hoạt động!');
+        return;
+      }
+
+      this.supabase = createClient(supabaseUrl, supabaseKey, {
+        auth: { persistSession: false },
+      });
     }
 
-    this.supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: { persistSession: false },
-    });
+  private getClient(): SupabaseClient {
+    if (!this.supabase) {
+      throw new InternalServerErrorException('Supabase Storage chưa được cấu hình.');
+    }
+    return this.supabase;
   }
 
   /**
@@ -49,7 +57,8 @@ export class SupabaseStorageService {
     const fileName = `${Date.now()}-${Math.round(Math.random() * 1e6)}-${cleanOriginalName}`;
     const filePath = folder ? `${folder}/${fileName}` : fileName;
 
-    const { error } = await this.supabase.storage
+    const client = this.getClient();
+    const { error } = await client.storage
       .from(bucket)
       .upload(filePath, file.buffer, {
         contentType: file.mimetype,
@@ -62,7 +71,7 @@ export class SupabaseStorageService {
     }
 
     // Lấy Public URL của ảnh
-    const { data: publicUrlData } = this.supabase.storage
+    const { data: publicUrlData } = client.storage
       .from(bucket)
       .getPublicUrl(filePath);
 
@@ -83,7 +92,7 @@ export class SupabaseStorageService {
       if (urlParts.length < 2) return false;
 
       const filePath = decodeURIComponent(urlParts[1]);
-      const { error } = await this.supabase.storage.from(bucket).remove([filePath]);
+      const { error } = await this.getClient().storage.from(bucket).remove([filePath]);
 
       if (error) {
         this.logger.error(`Lỗi khi xóa file ${filePath}: ${error.message}`);

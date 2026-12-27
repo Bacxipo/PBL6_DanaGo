@@ -151,14 +151,11 @@ export class ReviewService {
 
   // Helper tính và cập nhật avgRating trong bảng Destination
   private async updateDestinationAvgRating(destinationId: number): Promise<void> {
-      const destination = await this.destinationService.findRatingTarget(destinationId);
-      if (!destination) return;
-      const { sumRating, totalReviews } = await this.reviewRepository.calculateAvgRating(destinationId);
-      if (totalReviews === 0) return;
-      const initialRating = destination.avgRating ? Number(destination.avgRating) : 0;
-      const newAvgRating = initialRating > 0
-        ? (initialRating + sumRating) / (1 + totalReviews)
-        : sumRating / totalReviews;
-      await this.destinationService.updateAvgRating(destinationId, Number(newAvgRating.toFixed(1)));
-    }
+  const destination = await this.destinationService.findRatingTarget(destinationId);
+  if(!destination) return;
+
+    const { sumRating, totalReviews } = await this.reviewRepository.calculateAvgRating(destinationId);
+const newAvgRating = totalReviews === 0 ? 0 : Number((sumRating / totalReviews).toFixed(1));
+await this.destinationService.updateAvgRating(destinationId, newAvgRating);
+  }
   }

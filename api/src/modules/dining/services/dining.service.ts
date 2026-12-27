@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ContentStatus, UserRole } from '@prisma/client';
+import { extractCoordinates } from '../../../shared/utils/map.utils';
 import { DiningRepository } from '../repositories/dining.repository';
 import { DiningMapper } from '../mappers/dining.mapper';
 import { DiningResponseDto, DiningImageDto } from '../dto/dining-response.dto';
@@ -61,8 +63,22 @@ export class DiningService {
     })();
   }
 
-  async createDining(dto: CreateDiningDto, createdBy?: number): Promise<DiningResponseDto> {
-    const created = await this.diningRepository.create(dto, createdBy);
+  async createDining(
+    dto: CreateDiningDto,
+    createdBy?: number,
+    role?: UserRole,
+  ): Promise<DiningResponseDto> {
+    const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
+    const coords = dto.addressUrl ? extractCoordinates(dto.addressUrl) : null;
+    const created = await this.diningRepository.create(
+      {
+        ...dto,
+        latitude: dto.latitude ?? coords?.latitude,
+        longitude: dto.longitude ?? coords?.longitude,
+        status: isModerator ? dto.status : ContentStatus.PENDING,
+      },
+      createdBy,
+    );
     this.notifyAiServiceReload();
     return DiningMapper.toResponseDto(created);
   }
@@ -91,8 +107,14 @@ export class DiningService {
   async uploadImages(
     diningId: number,
     files: Express.Multer.File[],
+    userId?: number,
+    role?: UserRole,
   ): Promise<DiningImageDto[]> {
-    await this.getDiningById(diningId);
+    const dining = await this.getDiningById(diningId);
+    const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
+    if (!isModerator && (dining.createdBy !== userId || dining.status !== ContentStatus.PENDING)) {
+      throw new ForbiddenException('Bạn chỉ có thể tải ảnh lên địa điểm ẩm thực đang chờ duyệt do chính bạn tạo.');
+    }
 
     const uploadedResults: DiningImageDto[] = [];
     for (const file of files) {

@@ -1,3 +1,5 @@
+import { apiRequest } from './api-client';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export interface LodgingImage {
@@ -77,4 +79,41 @@ export async function getLodgingAmenities(): Promise<AmenityItem[]> {
   } catch {
     return [];
   }
+}
+
+export interface CreateLodgingProposalInput {
+  name: string;
+  type: string;
+  district: string;
+  pricePerNight: number;
+  maxGuests?: number;
+  checkin?: string;
+  checkout?: string;
+  description?: string;
+  addressUrl?: string;
+  website?: string;
+}
+
+export async function createLodgingProposal(
+  input: CreateLodgingProposalInput,
+  files: File[],
+  token: string,
+): Promise<LodgingItem> {
+  const created = await apiRequest<LodgingItem>('/lodgings', {
+    method: 'POST',
+    body: input,
+    token,
+  });
+
+  if (files.length > 0) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    await apiRequest(`/lodgings/${created.id}/images`, {
+      method: 'POST',
+      body: formData,
+      token,
+    });
+  }
+
+  return created;
 }

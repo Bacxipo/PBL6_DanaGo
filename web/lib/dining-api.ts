@@ -1,3 +1,5 @@
+import { apiRequest } from './api-client';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export interface DiningImage {
@@ -53,4 +55,42 @@ export async function getDinings(filters: GetDiningsFilter = {}): Promise<Dining
     throw new Error(`Không thể tải danh sách ẩm thực (${res.status})`);
   }
   return res.json();
+}
+
+export interface CreateDiningProposalInput {
+  name: string;
+  type: 'quan_an' | 'nha_hang' | 'ca_phe';
+  district: string;
+  address?: string;
+  dishes?: string;
+  priceMin?: number;
+  priceMax?: number;
+  openTime?: string;
+  closeTime?: string;
+  description?: string;
+  addressUrl?: string;
+}
+
+export async function createDiningProposal(
+  input: CreateDiningProposalInput,
+  files: File[],
+  token: string,
+): Promise<DiningItem> {
+  const created = await apiRequest<DiningItem>('/dinings', {
+    method: 'POST',
+    body: input,
+    token,
+  });
+
+  if (files.length > 0) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    await apiRequest(`/dinings/${created.id}/images`, {
+      method: 'POST',
+      body: formData,
+      token,
+    });
+  }
+
+  return created;
 }
