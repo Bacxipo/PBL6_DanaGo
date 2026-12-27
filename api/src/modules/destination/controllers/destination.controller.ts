@@ -53,6 +53,8 @@ export class DestinationController {
     @Query('search') search?: string,
     @Query('categoryId') categoryId?: string,
     @Query('district') district?: string,
+    // proposals=true: chỉ lấy địa điểm người dùng đề xuất qua bài đăng NEW_DESTINATION
+    @Query('proposals') proposals?: string,
   ): Promise<DestinationResponseDto[]> {
     const canModerate = role === UserRole.ADMIN || role === UserRole.STAFF;
     const targetStatus = canModerate
@@ -72,6 +74,7 @@ export class DestinationController {
       search,
       parsedCategoryId,
       district,
+      proposals === 'true',
     );
   }
 

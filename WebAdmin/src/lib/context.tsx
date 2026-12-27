@@ -178,13 +178,13 @@ interface PendingState {
 
 const PendingContext = createContext<PendingState | null>(null);
 
-const countPending = (path: string) =>
-  api.get<unknown[]>(path, { status: 'PENDING' }).then((xs) => xs.length, () => 0);
+const countPending = (path: string, extra?: Record<string, string>) =>
+  api.get<unknown[]>(path, { status: 'PENDING', ...extra }).then((xs) => xs.length, () => 0);
 
 export function PendingProvider({ children }: { children: React.ReactNode }) {
   const { data, reload } = useApi<PendingCounts>(async () => {
     const [destinations, feedPosts, events] = await Promise.all([
-      countPending('/destinations'),
+      countPending('/destinations', { proposals: 'true' }), // chỉ địa điểm người dùng đề xuất
       countPending('/feed/posts'),
       countPending('/events')
     ]);

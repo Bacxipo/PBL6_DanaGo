@@ -56,8 +56,15 @@ export class DestinationService {
     search?: string,
     categoryId?: number,
     district?: string,
+    proposalsOnly = false,
   ): Promise<DestinationResponseDto[]> {
-    const list = await this.destinationRepository.findAll(status, search, categoryId, district);
+    const list = await this.destinationRepository.findAll(
+      status,
+      search,
+      categoryId,
+      district,
+      proposalsOnly,
+    );
     return list.map((item) => DestinationMapper.toResponseDto(item));
   }
 

@@ -40,7 +40,7 @@ export default function ModerationPage() {
   // Review giờ luôn APPROVED ngay khi tạo/sửa (không còn hàng chờ duyệt) -> chỉ hiện danh sách đã duyệt,
   // không lọc theo "status" như 2 mục còn lại.
   const reviews = useApi(reviewApi.listApproved, [], tab === 'reviews');
-  const pois = useApi(() => destinationApi.listByStatus(status), [status], tab === 'pois');
+  const pois = useApi(() => destinationApi.listProposals(status), [status], tab === 'pois');
   const posts = useApi(() => feedApi.listByStatus(status), [status], tab === 'posts');
   // Chỉ ADMIN xem được danh sách tài khoản -> dùng để hiện tên người gửi địa điểm
   const users = useApi(userApi.list, [], user?.role === 'ADMIN');
