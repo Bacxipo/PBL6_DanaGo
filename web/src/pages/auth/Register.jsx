@@ -44,7 +44,7 @@ export default function Register() {
         password,
       });
 
-      sessionStorage.setItem('accessToken', result.accessToken);
+      localStorage.setItem('accessToken', result.accessToken);
       window.dispatchEvent(new Event('auth-changed'));
 
       router.replace('/interests');

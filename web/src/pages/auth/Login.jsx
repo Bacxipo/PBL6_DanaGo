@@ -27,9 +27,9 @@ export default function Login() {
     try {
       const result = await login({ emailOrUsername, password });
 
-      sessionStorage.setItem('accessToken', result.accessToken);
-      if (result.passwordResetRequired) sessionStorage.setItem('passwordResetRequired', 'true');
-      else sessionStorage.removeItem('passwordResetRequired');
+      localStorage.setItem('accessToken', result.accessToken);
+      if (result.passwordResetRequired) localStorage.setItem('passwordResetRequired', 'true');
+      else localStorage.removeItem('passwordResetRequired');
       window.dispatchEvent(new Event('auth-changed'));
 
       router.replace(result.passwordResetRequired

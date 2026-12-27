@@ -26,7 +26,7 @@ export default function SettingInfo({ mustChangePassword = false, onPasswordChan
         let generation = 0;
         async function load() {
             const request = ++generation;
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             setProfile(null);
             setLoading(true);
             setSaveError('');
@@ -39,7 +39,7 @@ export default function SettingInfo({ mustChangePassword = false, onPasswordChan
             }
             try {
                 const [user, options, preferences] = await Promise.all([getMyProfile(token), getFeedCategories(), getMyPreferences(token)]);
-                if (!active || request !== generation || token !== sessionStorage.getItem('accessToken')) return;
+                if (!active || request !== generation || token !== localStorage.getItem('accessToken')) return;
                 setProfile(user);
                 setForm({ fullName: user.fullName || '', phoneNumber: user.phoneNumber || '', bio: user.bio || '' });
                 setCategories(options);
@@ -70,21 +70,21 @@ export default function SettingInfo({ mustChangePassword = false, onPasswordChan
     async function handleSave(event) {
         event.preventDefault();
         if (isSaving || loading || !profile) return;
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         if (!token) { setSaveError('Vui lòng đăng nhập để cập nhật thông tin.'); return; }
         setIsSaving(true);
         setSaveError('');
         setSaveMessage('');
         try {
             const updated = await updateMyProfile({ ...form, fullName: form.fullName.trim(), categoryIds }, token);
-            if (token !== sessionStorage.getItem('accessToken')) return;
+            if (token !== localStorage.getItem('accessToken')) return;
             setProfile(updated);
             setForm({ fullName: updated.fullName || '', phoneNumber: updated.phoneNumber || '', bio: updated.bio || '' });
             setSavedCategoryIds([...categoryIds]);
             window.dispatchEvent(new Event('auth-changed'));
             setSaveMessage('Đã lưu thông tin cá nhân.');
         } catch (error) {
-            if (token === sessionStorage.getItem('accessToken')) setSaveError(error instanceof Error ? error.message : 'Không thể lưu thông tin.');
+            if (token === localStorage.getItem('accessToken')) setSaveError(error instanceof Error ? error.message : 'Không thể lưu thông tin.');
         } finally {
             setIsSaving(false);
         }

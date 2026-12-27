@@ -29,13 +29,13 @@ export default function AvatarEditor({ profile, onSaved }) {
 
   async function saveAvatar(file) {
     if (!file || saving || !profile) return;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) { setSelected(null); setError('Vui lòng đăng nhập để đổi ảnh đại diện.'); return; }
     setSaving(true);
     setError('');
     try {
       const updated = await updateMyAvatar(file, token);
-      if (token !== sessionStorage.getItem('accessToken')) return;
+      if (token !== localStorage.getItem('accessToken')) return;
       onSaved(updated);
       setSelected(null);
       setMessage('Đã đổi ảnh đại diện.');

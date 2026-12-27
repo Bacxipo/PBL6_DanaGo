@@ -29,7 +29,7 @@ export default function Home() {
         let active = true;
         async function load() {
             const version = ++favoritesGeneration.current;
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             setFavoritesLoading(true);
             setFavoritesError('');
             setFavoriteItems([]);
@@ -40,7 +40,7 @@ export default function Home() {
                 if (
                     active &&
                     version === favoritesGeneration.current &&
-                    token === sessionStorage.getItem('accessToken')
+                    token === localStorage.getItem('accessToken')
                 )
                     setFavoriteItems(data);
             } catch (cause) {
@@ -61,7 +61,7 @@ export default function Home() {
 
     async function handleFavoriteToggle(destinationId) {
         const id = Number(destinationId);
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         if (!token) {
             setFavoritesError('Bạn cần đăng nhập để lưu địa điểm.');
             return;
@@ -83,7 +83,7 @@ export default function Home() {
                 await removeFavorite(id, token);
                 if (
                     version === favoritesGeneration.current &&
-                    token === sessionStorage.getItem('accessToken')
+                    token === localStorage.getItem('accessToken')
                 ) {
                     setFavoriteItems((items) =>
                         items.filter((item) => item.destinationId !== id),
@@ -93,7 +93,7 @@ export default function Home() {
                 await addFavorite(id, token);
                 if (
                     version === favoritesGeneration.current &&
-                    token === sessionStorage.getItem('accessToken')
+                    token === localStorage.getItem('accessToken')
                 ) {
                     setFavoritesReloadKey((value) => value + 1);
                 }
@@ -101,7 +101,7 @@ export default function Home() {
         } catch (cause) {
             if (
                 version === favoritesGeneration.current &&
-                token === sessionStorage.getItem('accessToken')
+                token === localStorage.getItem('accessToken')
             )
                 setFavoritesError(cause.message);
         } finally {

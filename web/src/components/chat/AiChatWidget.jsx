@@ -127,7 +127,7 @@ export default function AiChatWidget() {
     // Chỉ cho phép người dùng đã đăng nhập sử dụng Trợ lý AI
     useEffect(() => {
         const syncAuth = () => {
-            const token = typeof window !== 'undefined' ? sessionStorage.getItem('accessToken') : null;
+            const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
             const authed = Boolean(token);
             setIsLoggedIn(authed);
             if (!authed) {

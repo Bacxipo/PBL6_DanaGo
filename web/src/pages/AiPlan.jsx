@@ -173,7 +173,7 @@ export default function AiPlanPage() {
     // Gọi AI Service lập lịch trình
     const handleGeneratePlan = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         if (!token) {
             router.push('/login');
             return;

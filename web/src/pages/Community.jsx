@@ -25,7 +25,7 @@ export default function Community() {
 
     async function loadPosts() {
       try {
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         const data = await getFeedPosts(token);
 
         if (!active) return;
@@ -44,7 +44,7 @@ export default function Community() {
       }
     }
     async function loadCurrentUser() {
-      const token = sessionStorage.getItem('accessToken');
+      const token = localStorage.getItem('accessToken');
 
       if (!token) {
         if (active) setCurrentUser(null);
@@ -54,7 +54,7 @@ export default function Community() {
       try {
         const user = await getMyProfile(token);
 
-        if (active && token === sessionStorage.getItem('accessToken')) {
+        if (active && token === localStorage.getItem('accessToken')) {
           setCurrentUser(user);
         }
       } catch {

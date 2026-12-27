@@ -24,7 +24,7 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
 
   useEffect(() => {
     const syncAuth = () => {
-      setIsLoggedIn(Boolean(sessionStorage.getItem('accessToken')));
+      setIsLoggedIn(Boolean(localStorage.getItem('accessToken')));
       setLikeError('');
     };
     syncAuth();
@@ -72,7 +72,7 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
 
     setLikeError('');
 
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
 
     if (!token) {
       setIsLoggedIn(false);
@@ -118,7 +118,7 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
 
     setActionError('');
 
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
 
     if (!token) {
       setActionError('Bạn cần đăng nhập.');
@@ -156,7 +156,7 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
 
     setActionError('');
 
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
 
     if (!token) {
       setActionError('Bạn cần đăng nhập để chỉnh sửa bài viết.');

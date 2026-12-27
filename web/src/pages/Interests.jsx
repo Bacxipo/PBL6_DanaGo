@@ -19,7 +19,7 @@ export default function Interests() {
 
   useEffect(() => {
     let active = true;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) { router.replace('/login'); return; }
     async function load() {
       setLoading(true);
@@ -43,14 +43,14 @@ export default function Interests() {
 
   async function handleComplete() {
     if (busy.current || loading || !selected.length) return;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) { router.replace('/login'); return; }
     busy.current = true;
     setSaving(true);
     setError('');
     try {
       await saveMyPreferences(selected, token);
-      if (token === sessionStorage.getItem('accessToken')) router.replace('/');
+      if (token === localStorage.getItem('accessToken')) router.replace('/');
     } catch (cause) { setError(cause.message); }
     finally { busy.current = false; setSaving(false); }
   }
