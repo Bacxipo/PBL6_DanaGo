@@ -152,7 +152,7 @@ def call_modal_qwen(
     modal_url: str,
     messages: List[Dict[str, Any]],
     tools: List[Dict[str, Any]],
-    max_new_tokens: int = 384,
+    max_new_tokens: int = 1024,
     temperature: float = 0.0,
 ) -> Dict[str, Any]:
     payload: Dict[str, Any] = {
@@ -520,7 +520,7 @@ def run_chat_turn(
 
     for _ in range(max_steps):
         try:
-            llm_out = call_modal_qwen(modal_url, messages, tools, max_new_tokens=420, temperature=0.0)
+            llm_out = call_modal_qwen(modal_url, messages, tools, max_new_tokens=1024, temperature=0.0)
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Modal HTTP {e.code}: {err_body[:300]}")

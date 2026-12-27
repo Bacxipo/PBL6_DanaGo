@@ -34,7 +34,6 @@ class ApiClient {
         lower.contains('10.0.2.2');
   }
 
-  /// Đánh thức server trước khi vào Home.
   /// Ping endpoint công khai nhẹ nhất để khởi động cả NestJS lẫn pool DB.
   Future<bool> wakeUpServer({
     Duration maxWait = const Duration(seconds: 60),
@@ -124,7 +123,11 @@ class ApiClient {
   }
 
   // 2. Hàm POST: Dùng để GỬI dữ liệu lên
-  Future<dynamic> post(String endpoint, {Map<String, dynamic>? body}) async {
+  Future<dynamic> post(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
     return _send(() async {
       final path = endpoint.startsWith('/') ? endpoint : '/$endpoint';
       final uri = Uri.parse('$baseUrl$path');
@@ -135,7 +138,7 @@ class ApiClient {
             headers: headers,
             body: body != null ? jsonEncode(body) : null,
           )
-          .timeout(const Duration(seconds: 20));
+          .timeout(timeout);
       return _processResponse(response);
     });
   }

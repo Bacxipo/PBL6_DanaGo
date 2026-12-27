@@ -1,0 +1,36 @@
+config:
+  target: "http://localhost:5000"
+  phases:
+    - duration: 10
+      arrivalRate: 5
+      name: "Warm up"
+    - duration: 20
+      arrivalRate: 15
+      name: "Sustained load"
+  defaults:
+    headers:
+      Accept: "application/json"
+
+scenarios:
+  - name: "Browse public tourism APIs"
+    flow:
+      - get:
+          url: "/destinations/featured"
+          expect:
+            - statusCode: 200
+      - get:
+          url: "/destinations?status=APPROVED"
+          expect:
+            - statusCode: 200
+      - get:
+          url: "/dinings?status=APPROVED"
+          expect:
+            - statusCode: 200
+      - get:
+          url: "/lodgings?status=APPROVED"
+          expect:
+            - statusCode: 200
+      - get:
+          url: "/events?status=APPROVED"
+          expect:
+            - statusCode: 200

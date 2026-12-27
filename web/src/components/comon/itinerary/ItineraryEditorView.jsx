@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import {
     Plus,
     Clock,
@@ -15,12 +16,31 @@ import {
     ListChecks,
     ExternalLink,
     Trash2,
+    Maximize2,
+    X,
+    Map as MapIcon,
 } from 'lucide-react';
 import ItineraryHeader from './ItineraryHeader';
 import DayTabsNav from './DayTabsNav';
 import TimelineTreeItem from './TimelineTreeItem';
 import AddActivityModal from './AddActivityModal';
 import ChecklistDrawer from './ChecklistDrawer';
+
+const AiPlanMap = dynamic(() => import('@/components/comon/ai-plan/AiPlanMap'), { ssr: false });
+
+const SESSION_GROUPS = [
+    { key: 'morning', label: 'Buổi sáng', rangeText: 'Trước 13:30 (gồm ăn trưa)', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+    { key: 'afternoon', label: 'Buổi chiều', rangeText: '13:30 – 17:59', badge: 'bg-sky-50 text-sky-800 border-sky-200' },
+    { key: 'evening', label: 'Buổi tối', rangeText: 'Từ 18:00', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+];
+
+const getSessionKey = (timeStr) => {
+    const [h, m] = String(timeStr || '08:00').split(':').map(Number);
+    const mins = (Number.isFinite(h) ? h : 8) * 60 + (Number.isFinite(m) ? m : 0);
+    if (mins < 13 * 60 + 30) return 'morning';
+    if (mins < 18 * 60) return 'afternoon';
+    return 'evening';
+};
 
 export default function ItineraryEditorView({
     currentItinerary,
@@ -43,14 +63,47 @@ export default function ItineraryEditorView({
 }) {
     const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
     const [isChecklistDrawerOpen, setIsChecklistDrawerOpen] = useState(false);
+    const [isMapExpanded, setIsMapExpanded] = useState(false);
     const [quickWidgetInput, setQuickWidgetInput] = useState('');
 
-    if (!currentItinerary) return null;
+    // Chuẩn bị dữ liệu cho bản đồ AiPlanMap
+    const mapPlan = useMemo(() => {
+        if (!currentItinerary?.days) return null;
+        const days = Object.entries(currentItinerary.days)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([dayKey, activities]) => ({
+                day: Number(dayKey),
+                items: (activities || [])
+                    .filter((act) => Number.isFinite(Number(act.latitude)) && Number.isFinite(Number(act.longitude)))
+                    .map((act) => ({
+                        id: act.id,
+                        name: act.name,
+                        start: act.time || '08:00',
+                        end: act.endTime || '',
+                        type: act.type || 'destination',
+                        label: act.tag || act.type || '',
+                        district: act.location || '',
+                        latitude: Number(act.latitude),
+                        longitude: Number(act.longitude),
+                    })),
+            }));
+        return days.some((d) => d.items.length > 0) ? { days } : null;
+    }, [currentItinerary]);
 
-    // Sắp xếp các hoạt động trong ngày theo thứ tự thời gian tăng dần
-    const sortedPlaces = [...activeDayPlaces].sort((a, b) =>
-        (a.time || '00:00').localeCompare(b.time || '00:00')
+    const sortedPlaces = useMemo(
+        () => [...activeDayPlaces].sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00')),
+        [activeDayPlaces],
     );
+
+    const groupedSessions = useMemo(() => {
+        const buckets = { morning: [], afternoon: [], evening: [] };
+        sortedPlaces.forEach((item) => {
+            buckets[getSessionKey(item.time)].push(item);
+        });
+        return SESSION_GROUPS.map((g) => ({ ...g, items: buckets[g.key] })).filter((g) => g.items.length > 0);
+    }, [sortedPlaces]);
+
+    if (!currentItinerary) return null;
 
     // Tính toán giờ mặc định cho hoạt động tiếp theo
     const getNextDefaultTime = () => {
@@ -142,6 +195,37 @@ export default function ItineraryEditorView({
                                                     onSelectDay={setActiveDay}
                                                 />
 
+                                                {/* BẢN ĐỒ LỊCH TRÌNH (BẤM ĐỂ PHÓNG TO) */}
+                                                {mapPlan && (
+                                                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                                                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/70">
+                                                            <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                                                <MapIcon className="w-4 h-4 text-[#006971]" />
+                                                                <span>Bản đồ tuyến đường Ngày {activeDay}</span>
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setIsMapExpanded(true)}
+                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-[#006971] border border-teal-200 text-xs font-semibold transition cursor-pointer"
+                                                            >
+                                                                <Maximize2 className="w-3.5 h-3.5" />
+                                                                <span>Phóng to</span>
+                                                            </button>
+                                                        </div>
+                                                        <div
+                                                            onClick={() => setIsMapExpanded(true)}
+                                                            className="h-[240px] w-full cursor-pointer relative"
+                                                            title="Bấm để phóng to bản đồ"
+                                                        >
+                                                            <AiPlanMap
+                                                                plan={mapPlan}
+                                                                activeDay={Number(activeDay)}
+                                                                onActiveDayChange={(d) => d && setActiveDay(Number(d))}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+
                                                 {/* Tiêu đề ngày & Nút Thêm hoạt động chính */}
                                                 <div className="space-y-4">
                                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-100 shadow-2xs">
@@ -223,24 +307,41 @@ export default function ItineraryEditorView({
                                                                     </button>
                                                                 </div>
                                                             ) : (
-                                                                <div className="pt-4">
-                                                                    {sortedPlaces.map((item, index) => (
-                                                                        <TimelineTreeItem
-                                                                            key={item.id}
-                                                                            item={item}
-                                                                            isLast={index === sortedPlaces.length - 1}
-                                                                            onDelete={(id) => onDeletePlace(activeDay, id)}
-                                                                            onUpdateTime={(id, newTime) => onUpdateTime(activeDay, id, newTime)}
-                                                                            onToggleChecklist={(actId, chkId) =>
-                                                                                onToggleChecklist(activeDay, actId, chkId)
-                                                                            }
-                                                                            onAddChecklist={(actId, itemName) =>
-                                                                                onAddChecklist(activeDay, actId, itemName)
-                                                                            }
-                                                                            onDeleteChecklist={(actId, chkId) =>
-                                                                                onDeleteChecklist(activeDay, actId, chkId)
-                                                                            }
-                                                                        />
+                                                                <div className="pt-4 space-y-6">
+                                                                    {groupedSessions.map((session) => (
+                                                                        <div key={session.key} className="space-y-3">
+                                                                            <div className="flex items-center justify-between px-1">
+                                                                                <div className="flex items-center gap-2">
+                                                                                    <span className={`text-xs font-bold px-3 py-1 rounded-full border ${session.badge}`}>
+                                                                                        {session.label}
+                                                                                    </span>
+                                                                                    <span className="text-xs text-slate-400">{session.rangeText}</span>
+                                                                                </div>
+                                                                                <span className="text-xs font-semibold text-slate-500">
+                                                                                    {session.items.length} hoạt động
+                                                                                </span>
+                                                                            </div>
+                                                                            <div>
+                                                                                {session.items.map((item, index) => (
+                                                                                    <TimelineTreeItem
+                                                                                        key={item.id}
+                                                                                        item={item}
+                                                                                        isLast={index === session.items.length - 1}
+                                                                                        onDelete={(id) => onDeletePlace(activeDay, id)}
+                                                                                        onUpdateTime={(id, newTime) => onUpdateTime(activeDay, id, newTime)}
+                                                                                        onToggleChecklist={(actId, chkId) =>
+                                                                                            onToggleChecklist(activeDay, actId, chkId)
+                                                                                        }
+                                                                                        onAddChecklist={(actId, itemName) =>
+                                                                                            onAddChecklist(activeDay, actId, itemName)
+                                                                                        }
+                                                                                        onDeleteChecklist={(actId, chkId) =>
+                                                                                            onDeleteChecklist(activeDay, actId, chkId)
+                                                                                        }
+                                                                                    />
+                                                                                ))}
+                                                                            </div>
+                                                                        </div>
                                                                     ))}
 
                                                                     {/* Nút thêm tiếp theo ở cuối cây */}
@@ -400,6 +501,41 @@ export default function ItineraryEditorView({
                                             onDeleteChecklist={onDeleteChecklist}
                                             activeDay={activeDay}
                                         />
+
+                                        {/* Modal phóng to bản đồ */}
+                                        {isMapExpanded && mapPlan && (
+                                            <div
+                                                className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-8"
+                                                onClick={() => setIsMapExpanded(false)}
+                                            >
+                                                <div
+                                                    className="bg-white rounded-3xl shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
+                                                    <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+                                                        <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                                                            <MapIcon className="w-4 h-4 text-[#006971]" />
+                                                            <span>Bản đồ lịch trình — Ngày {activeDay}</span>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setIsMapExpanded(false)}
+                                                            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                                                            title="Đóng bản đồ"
+                                                        >
+                                                            <X className="w-5 h-5" />
+                                                        </button>
+                                                    </div>
+                                                    <div className="h-[78vh] w-full">
+                                                        <AiPlanMap
+                                                            plan={mapPlan}
+                                                            activeDay={Number(activeDay)}
+                                                            onActiveDayChange={(d) => d && setActiveDay(Number(d))}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 );
 }

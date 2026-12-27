@@ -134,13 +134,24 @@ export default function DiningPage() {
 
     useEffect(() => {
         if (loading || dinings.length === 0 || typeof window === 'undefined') return;
-        const targetId = new URLSearchParams(window.location.search).get('id');
-        if (!targetId) return;
-        const found = dinings.find((d) => String(d.id) === String(targetId));
-        if (found) {
-            setActiveDining(found);
-            setActiveImgIdx(0);
-        }
+        const openById = (targetId) => {
+            if (!targetId) return;
+            const found = dinings.find((d) => String(d.id) === String(targetId));
+            if (found) {
+                setActiveDining(found);
+                setActiveImgIdx(0);
+            }
+        };
+
+        openById(new URLSearchParams(window.location.search).get('id'));
+
+        const onOpenDetail = (event) => {
+            if (event.detail?.type === 'dining') {
+                openById(event.detail.id);
+            }
+        };
+        window.addEventListener('danago-open-detail', onOpenDetail);
+        return () => window.removeEventListener('danago-open-detail', onOpenDetail);
     }, [loading, dinings]);
 
     const availableDistricts = useMemo(() => {

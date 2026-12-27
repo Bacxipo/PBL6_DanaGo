@@ -236,7 +236,7 @@ class _FeedCreateExperienceViewState extends State<FeedCreateExperienceView> {
                                 onTap: () => Navigator.pop(context, d),
                               );
                             },
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const Divider(height: 1),
                             itemCount: filtered.length,
                           ),
@@ -530,7 +530,7 @@ class _FeedCreateExperienceViewState extends State<FeedCreateExperienceView> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: widget.selectedImages.length + 1,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       if (index == widget.selectedImages.length) {
                         return InkWell(

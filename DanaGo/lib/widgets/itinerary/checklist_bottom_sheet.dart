@@ -269,7 +269,7 @@ class _ChecklistBottomSheetState extends State<ChecklistBottomSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: DropdownButtonFormField<int>(
-                value: _selectedItineraryItemId,
+                initialValue: _selectedItineraryItemId,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'Gắn với điểm đến',
@@ -411,7 +411,7 @@ class _ChecklistBottomSheetState extends State<ChecklistBottomSheet> {
                           vertical: 6,
                         ),
                         itemCount: filteredItems.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 6),
+                        separatorBuilder: (_, _) => const SizedBox(height: 6),
                         itemBuilder: (context, index) {
                           final item = filteredItems[index];
                           return Container(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
-import 'package:smarttrip/screens/detail_place_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/feed_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';

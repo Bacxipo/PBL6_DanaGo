@@ -558,9 +558,8 @@ def _item(kind, r, st, en, slot=None):
     if kind == "attraction":
         label = f"Tham quan ({slot})" if slot else "Tham quan"
     is_meal = kind in MEAL_LABEL
-    # Quán ăn: vẫn xếp vào lịch nhưng KHÔNG tính tiền vào ngân sách, giá tuỳ theo món khách gọi
-    price_text = MEAL_PRICE_TEXT if is_meal else r.get("price_text", "")
-    price_est = 0 if is_meal else int(r.get("price_est", 0))
+    price_text = r.get("price_text", "") or (MEAL_PRICE_TEXT if is_meal else "")
+    price_est = int(r.get("price_est", 0))
     item = {"type": kind, "label": label, "id": int(r["id"]), "name": r["name"],
             "district": str(r.get("district", "")) if pd.notna(r.get("district")) else "",
             "region": str(r.get("region", "")) if pd.notna(r.get("region")) else "",
@@ -568,7 +567,6 @@ def _item(kind, r, st, en, slot=None):
             "price_est": price_est,
             "latitude": float(r["latitude"]), "longitude": float(r["longitude"])}
     if is_meal:
-        item["price_excluded"] = True
         desc = r.get("description")
         if desc is not None and pd.notna(desc) and str(desc).strip():
             item["description"] = str(desc).strip()
@@ -782,6 +780,11 @@ def make_plan(df, num_days, budget_pp, interests=None, region=None, selected_ids
             if day_cap < 0:
                 continue
 
+            # Lọc quán ăn phù hợp ngân sách ngày để không chọn nhà hàng quá đắt làm vỡ day_cap
+            max_meal_price = max(60_000.0, day_cap * 0.35)
+            affordable_foods = foods[foods["price_est"] <= max_meal_price]
+            day_foods = affordable_foods if len(affordable_foods) >= 3 else foods
+
             # Ngân sách vé mục tiêu của ngày hôm nay: phân bổ đều phần ngân sách vé còn lại cho số ngày còn lại
             days_left = max(1, num_days - d + 1)
             est_future_nights = max(0, nights - d) * min(night_cap_pp, night_cost if night_cost > 0 else night_cap_pp)
@@ -802,7 +805,7 @@ def make_plan(df, num_days, budget_pp, interests=None, region=None, selected_ids
             for r in ordered:
                 if len(seq) == target_places_per_day:
                     break
-                sim = simulate_day(seq + [r], foods, lo if need_night else None, prev_lo, prev_checkout, need_night, include_meals=include_meals, used_food_ids=used_food_ids, randomize=randomize)
+                sim = simulate_day(seq + [r], day_foods, lo if need_night else None, prev_lo, prev_checkout, need_night, include_meals=include_meals, used_food_ids=used_food_ids, randomize=randomize)
                 if sim is None:
                     continue
                 items_try, _ = sim
@@ -854,7 +857,7 @@ def make_plan(df, num_days, budget_pp, interests=None, region=None, selected_ids
 
                 added = False
                 for r in try_list:
-                    sim = simulate_day(seq + [r], foods, lo if need_night else None, prev_lo, prev_checkout, need_night, include_meals=include_meals, used_food_ids=used_food_ids, randomize=randomize)
+                    sim = simulate_day(seq + [r], day_foods, lo if need_night else None, prev_lo, prev_checkout, need_night, include_meals=include_meals, used_food_ids=used_food_ids, randomize=randomize)
                     if sim is None:
                         continue
                     items_try, _ = sim

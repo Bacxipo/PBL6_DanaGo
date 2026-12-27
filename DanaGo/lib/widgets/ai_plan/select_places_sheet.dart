@@ -185,7 +185,7 @@ class _SelectPlacesSheetState extends State<SelectPlacesSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
                 itemCount: _categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) {
                   final cat = _categories[i];
                   final isSelected = cat == _selectedCategory;

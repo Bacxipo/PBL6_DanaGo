@@ -86,3 +86,27 @@ pnpm --filter api test:e2e auth-flow.e2e-spec.ts
 - `favorite-notification.e2e-spec.ts`: lưu yêu thích, follow user → nhận & đọc thông báo.
 - `admin-content.e2e-spec.ts`: admin tạo category/destination → duyệt → đặt nổi bật → xem thống kê.
 - `ai-chat.e2e-spec.ts`: chat AI (mock `ai_service`) → lưu session → xem lịch sử chat.
+
+---
+
+## Kiểm thử hiệu năng (Artillery) & Giao diện trình duyệt (Selenium)
+
+### Artillery (Load Test API)
+```powershell
+# Chạy với API local (http://localhost:5000)
+npx artillery run api/test/load/artillery.yml
+
+# Hoặc chạy với API đã deploy (Render) và xuất báo cáo HTML
+npx artillery run --target https://your-api.onrender.com api/test/load/artillery.yml --output report.json
+npx artillery report report.json
+```
+
+### Selenium (UI E2E trên Chrome)
+Cài `selenium-webdriver` (nếu chưa có): `pnpm add -D -w selenium-webdriver`
+```powershell
+# Chạy với Web local (http://localhost:3000)
+node web/test/selenium/smoke.mjs
+
+# Hoặc chạy với Web đã deploy (Vercel)
+$env:WEB_URL="https://dana-go.vercel.app"; node web/test/selenium/smoke.mjs
+```

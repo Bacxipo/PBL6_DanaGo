@@ -14,6 +14,8 @@ import {
     ExternalLink,
     CheckSquare,
     Plus,
+    ChevronDown,
+    ChevronUp,
 } from 'lucide-react';
 import Image from 'next/image';
 import TimePicker24h from './TimePicker24h';
@@ -56,10 +58,19 @@ const TYPE_CONFIGS = {
     },
 };
 
-    const getSuggestions = (item) => {
+    const resolveTypeKey = (rawType) => {
+        const t = String(rawType || 'destination').toLowerCase();
+        if (['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(t)) return 'meal';
+        if (['checkin', 'checkout', 'return', 'lodging', 'rest'].includes(t)) return 'rest';
+        if (t === 'transit') return 'transit';
+        if (t === 'custom') return 'custom';
+        return 'destination';
+    };
+
+    const getSuggestions = (item, resolvedType) => {
+        if (resolvedType === 'meal' || resolvedType === 'rest') return [];
         const nameLower = (item.name || '').toLowerCase();
         const tagLower = (item.tag || '').toLowerCase();
-        const type = item.type || 'destination';
 
         if (nameLower.includes('biển') || tagLower.includes('biển') || nameLower.includes('mỹ khê') || nameLower.includes('non nước')) {
             return ['Đồ bơi', 'Kem chống nắng', 'Khăn tắm', 'Kính râm'];
@@ -67,11 +78,8 @@ const TYPE_CONFIGS = {
         if (nameLower.includes('bà nà') || nameLower.includes('núi') || nameLower.includes('đèo') || nameLower.includes('sơn trà')) {
             return ['Áo khoác nhẹ', 'Giày thể thao', 'Vé cáp treo', 'Sạc dự phòng'];
         }
-        if (type === 'transit') {
+        if (resolvedType === 'transit') {
             return ['CCCD / Bằng lái', 'Mũ bảo hiểm', 'Áo mưa', 'Tiền lẻ'];
-        }
-        if (type === 'meal' || tagLower.includes('ẩm thực') || tagLower.includes('ăn')) {
-            return ['Khăn ướt', 'Tiền mặt', 'Nước suối'];
         }
         return ['CCCD / Hộ chiếu', 'Điện thoại & Sạc', 'Kem chống nắng', 'Ô / Dù'];
     };
@@ -86,13 +94,15 @@ const TYPE_CONFIGS = {
         onDeleteChecklist,
     }) {
         const [newItemName, setNewItemName] = useState('');
-        const itemType = item.type || 'destination';
+        const [isChecklistOpen, setIsChecklistOpen] = useState(false);
+        const itemType = resolveTypeKey(item.type);
         const config = TYPE_CONFIGS[itemType] || TYPE_CONFIGS.destination;
         const IconComponent = config.icon;
 
         const checklists = Array.isArray(item.checklists) ? item.checklists : [];
         const completedCount = checklists.filter((c) => c.isChecked).length;
-        const suggestions = getSuggestions(item);
+        const suggestions = getSuggestions(item, itemType);
+        const estCost = Number(item.budget ?? item.priceEst ?? 0);
 
         const handleAdd = () => {
             if (!newItemName.trim()) return;
@@ -114,6 +124,11 @@ const TYPE_CONFIGS = {
                                 if (onUpdateTime) onUpdateTime(item.id, newTime);
                             }}
                         />
+                        {item.endTime && (
+                            <span className="mt-1 text-[11px] font-medium text-slate-500">
+                                → {item.endTime}
+                            </span>
+                        )}
 
                             {/* Nút icon tròn trên cây */}
                 <div
@@ -130,14 +145,25 @@ const TYPE_CONFIGS = {
 
                     {/* CỘT PHẢI: NỘI DUNG CARD CỦA HOẠT ĐỘNG */}
                     <div className="flex-1 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all mb-6">
-                        {/* Hàng trên: Nhãn loại hoạt động & Nút xóa */}
-                        <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
-                            <span
-                                className={`text-2xs font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${config.badgeColor}`}
-                            >
-                                <IconComponent className="w-3 h-3" />
-                                {config.label}
-                            </span>
+                        {/* Hàng trên: Nhãn loại hoạt động, khung giờ, chi phí & Nút xóa */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                    className={`text-2xs font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${config.badgeColor}`}
+                                >
+                                    <IconComponent className="w-3 h-3" />
+                                    {item.tag || config.label}
+                                </span>
+                                <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 flex items-center gap-1">
+                                    <Clock className="w-3 h-3 text-slate-500" />
+                                    {item.time || '08:00'}{item.endTime ? ` – ${item.endTime}` : ''}
+                                </span>
+                                {estCost > 0 && (
+                                    <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-[#006971] border border-teal-100">
+                                        ~{estCost.toLocaleString('vi-VN')}đ
+                                    </span>
+                                )}
+                            </div>
 
                             <div className="flex items-center gap-1">
                                 {itemType === 'destination' && (item.placeId || item.id) && (
@@ -267,24 +293,38 @@ const TYPE_CONFIGS = {
                                                                                     </div>
                                                                                 )}
 
-                                                                                {/* PHẦN GÁN CHECKLIST_ITEM CHO TỪNG HOẠT ĐỘNG */}
-                                                                                <div className="mt-4 pt-3.5 border-t border-slate-100">
-                                                                                    <div className="flex items-center justify-between gap-2 mb-2">
-                                                                                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                                                                                {/* PHẦN GÁN CHECKLIST_ITEM CHO TỪNG HOẠT ĐỘNG (THU GỌN MẶC ĐỊNH) */}
+                                                                                <div className="mt-3 pt-2.5 border-t border-slate-100">
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() => setIsChecklistOpen((prev) => !prev)}
+                                                                                        className="w-full flex items-center justify-between gap-2 py-1 text-left cursor-pointer group/toggle"
+                                                                                    >
+                                                                                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 group-hover/toggle:text-[#006971] transition-colors">
                                                                                             <CheckSquare className="w-4 h-4 text-[#006971]" />
                                                                                             <span>Vật dụng cần chuẩn bị ({checklists.length})</span>
                                                                                         </div>
-                                                                                        {checklists.length > 0 && (
-                                                                                            <span
-                                                                                                className={`text-2xs font-bold px-2 py-0.5 rounded-full ${completedCount === checklists.length
-                                                                                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                                                                                        : 'bg-teal-50 text-[#006971] border border-teal-200'
-                                                                                                    }`}
-                                                                                            >
-                                                                                                {completedCount}/{checklists.length} đã đem
-                                                                                            </span>
-                                                                                        )}
-                                                                                    </div>
+                                                                                        <div className="flex items-center gap-2">
+                                                                                            {checklists.length > 0 && (
+                                                                                                <span
+                                                                                                    className={`text-2xs font-bold px-2 py-0.5 rounded-full ${completedCount === checklists.length
+                                                                                                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                                                                            : 'bg-teal-50 text-[#006971] border border-teal-200'
+                                                                                                        }`}
+                                                                                                >
+                                                                                                    {completedCount}/{checklists.length} đã đem
+                                                                                                </span>
+                                                                                            )}
+                                                                                            {isChecklistOpen ? (
+                                                                                                <ChevronUp className="w-4 h-4 text-slate-400" />
+                                                                                            ) : (
+                                                                                                <ChevronDown className="w-4 h-4 text-slate-400" />
+                                                                                            )}
+                                                                                        </div>
+                                                                                    </button>
+
+                                                                                    {isChecklistOpen && (
+                                                                                        <div className="mt-2.5">
 
                                                                                     {/* Danh sách items của hoạt động này */}
                                                                                     {checklists.length > 0 && (
@@ -373,9 +413,11 @@ const TYPE_CONFIGS = {
                                                                                                             </button>
                                                                                                         );
                                                                                                     })}
-                                                                                                </div>
+                                                                                                 </div>
                                                                                             )}
                                                                                         </div>
+                                                                                    )}
+                                                                                </div>
                 </div>
                                                                             </div>
                                                                     </div>

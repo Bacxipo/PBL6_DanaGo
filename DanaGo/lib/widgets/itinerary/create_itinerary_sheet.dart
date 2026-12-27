@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:smarttrip/screens/suggest_itinerary_screen.dart';
+import 'package:smarttrip/screens/ai/suggest_itinerary_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 class CreateItinerarySheet extends StatefulWidget {

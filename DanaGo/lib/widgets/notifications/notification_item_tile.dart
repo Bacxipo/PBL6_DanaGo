@@ -116,7 +116,7 @@ class NotificationItemTile extends StatelessWidget {
           CircleAvatar(
             radius: 22,
             backgroundImage: CachedNetworkImageProvider(item.avatarUrl!),
-            onBackgroundImageError: (_, __) {},
+            onBackgroundImageError: (_, _) {},
             backgroundColor: AppColors.bgSecondary,
           ),
           Positioned(
