@@ -20,9 +20,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // Controllers for Tab 0: Trải nghiệm
   final TextEditingController _expTitleController = TextEditingController();
   final TextEditingController _expContentController = TextEditingController();
-  double _expRating = 5.0;
   int? _selectedDestinationId;
-  List<String> _selectedImagePaths = [];
+  final List<String> _selectedImagePaths = [];
   Map<String, dynamic> _placeData = {};
   bool _isPickerActive = false;
 
@@ -78,7 +77,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       case 0:
         _expTitleController.clear();
         _expContentController.clear();
-        _expRating = 5.0;
         _selectedDestinationId = null;
         _selectedImagePaths.clear();
         break;
@@ -205,7 +203,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           key: const ValueKey('tab_experience'),
           titleController: _expTitleController,
           contentController: _expContentController,
-          onRatingChanged: (r) => _expRating = r,
+          onRatingChanged: (_) {},
           onDestinationSelected: (id) => _selectedDestinationId = id,
           selectedImages: _selectedImagePaths,
           onAddImage: _pickImages,

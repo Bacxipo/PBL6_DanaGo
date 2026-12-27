@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/event_item.dart';
-import 'package:smarttrip/screens/HOME/event_detail_screen.dart';
+import 'package:smarttrip/screens/home/event_detail_screen.dart';
 import 'package:smarttrip/services/event_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/home/event_card.dart';

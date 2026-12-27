@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:smarttrip/screens/HOME/main_screen.dart';
+import 'package:smarttrip/screens/home/main_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';

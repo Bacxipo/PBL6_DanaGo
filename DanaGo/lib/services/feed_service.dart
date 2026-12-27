@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
@@ -85,7 +86,7 @@ class FeedService {
         '/feed/posts/$postId/comments',
         body: {
           'content': content,
-          if (replyToUserId != null) 'replyToUserId': replyToUserId,
+          'replyToUserId': ?replyToUserId,
         },
       );
       if (res is Map<String, dynamic>) return CommentItem.fromJson(res);
@@ -156,9 +157,9 @@ class FeedService {
 
       final Map<String, dynamic> data = {
         'content': content,
-        if (destinationId != null) 'destinationId': destinationId,
-        if (postType != null) 'postType': postType,
-        if (proposal != null) 'proposal': proposal,
+        'destinationId': ?destinationId,
+        'postType': ?postType,
+        'proposal': ?proposal,
       };
 
       req.fields['data'] = jsonEncode(data);
@@ -178,7 +179,7 @@ class FeedService {
       }
       final streamed = await req.send();
       final bodyStr = await streamed.stream.bytesToString();
-      print('LỖI ĐĂNG BÀI: ${streamed.statusCode} - $bodyStr');
+      debugPrint('LỖI ĐĂNG BÀI: ${streamed.statusCode} - $bodyStr');
       if (streamed.statusCode >= 200 && streamed.statusCode < 300) {
         return FeedPostModel.fromJson(jsonDecode(bodyStr));
       }

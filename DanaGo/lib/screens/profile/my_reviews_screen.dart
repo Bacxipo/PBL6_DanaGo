@@ -103,6 +103,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               await ReviewService.instance.deleteReview(review.id);
+              if (!mounted) return;
               setState(() {
                 _reviews.removeWhere((item) => item.id == review.id);
               });
@@ -204,8 +205,9 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                   final imgs = await ImagePicker().pickMultiImage(
                     limit: remain,
                   );
-                  if (imgs.isNotEmpty)
+                  if (imgs.isNotEmpty) {
                     setModalState(() => newImages.addAll(imgs.take(remain)));
+                  }
                 },
                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
                 label: Text(
@@ -322,6 +324,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                     );
                     if (!ctx.mounted) return;
                     Navigator.pop(ctx);
+                    if (!mounted) return;
                     if (ok) {
                       _loadMyReviews();
                       ScaffoldMessenger.of(context).showSnackBar(

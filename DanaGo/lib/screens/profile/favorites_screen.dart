@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/models/event_item.dart';
-import 'package:smarttrip/screens/detail_place_screen.dart';
-import 'package:smarttrip/screens/HOME/event_detail_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
+import 'package:smarttrip/screens/home/event_detail_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/favorites/favorite_empty_state.dart';
 import 'package:smarttrip/widgets/favorites/favorite_place_card.dart';

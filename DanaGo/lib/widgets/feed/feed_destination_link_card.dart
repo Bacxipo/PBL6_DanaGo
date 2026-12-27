@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:smarttrip/models/destination_item.dart';
-import 'package:smarttrip/screens/detail_place_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
 import 'package:smarttrip/services/favorite_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/common/app_cached_image.dart';

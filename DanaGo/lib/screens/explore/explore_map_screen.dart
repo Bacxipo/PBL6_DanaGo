@@ -5,7 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:smarttrip/models/map_place_item.dart';
 import 'package:smarttrip/models/search_filter_model.dart';
 import 'package:smarttrip/models/search_result_item.dart';
-import 'package:smarttrip/screens/detail_place_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/common/liquid_glass_surface.dart';
 import 'package:smarttrip/widgets/search/search_filter_bottom_sheet.dart';
@@ -470,7 +470,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                           ),
                         ),
                       );
-                    }).toList(),
+                    }),
                   ],
                 ),
               ],

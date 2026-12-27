@@ -3,7 +3,7 @@ import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/services/review_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/place_detail/detail_about_section.dart';
-import 'package:smarttrip/widgets/place_detail/detail_botttom_action_bar.dart';
+import 'package:smarttrip/widgets/place_detail/detail_bottom_action_bar.dart';
 import 'package:smarttrip/widgets/place_detail/detail_image_header.dart';
 import 'package:smarttrip/widgets/place_detail/detail_info_grid.dart';
 import 'package:smarttrip/widgets/place_detail/detail_reviews_section.dart';
@@ -193,7 +193,7 @@ class _DetailPlaceScreenState extends State<DetailPlaceScreen> {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: pickedImages.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (_, i) => Stack(
                           children: [
                             ClipRRect(
@@ -310,23 +310,22 @@ class _DetailPlaceScreenState extends State<DetailPlaceScreen> {
                 final newState = await FavoriteService.instance.toggleFavorite(
                   widget.item.id,
                 );
-                if (mounted) {
-                  setState(() {
-                    isFavorite = newState;
-                  });
-                  ScaffoldMessenger.of(context).clearSnackBars();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        isFavorite
-                            ? 'Đã lưu "${widget.item.title}" vào mục Yêu thích'
-                            : 'Đã bỏ lưu "${widget.item.title}"',
-                      ),
-                      duration: const Duration(seconds: 2),
-                      behavior: SnackBarBehavior.floating,
+                if (!mounted || !context.mounted) return;
+                setState(() {
+                  isFavorite = newState;
+                });
+                ScaffoldMessenger.of(context).clearSnackBars();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isFavorite
+                          ? 'Đã lưu "${widget.item.title}" vào mục Yêu thích'
+                          : 'Đã bỏ lưu "${widget.item.title}"',
                     ),
-                  );
-                }
+                    duration: const Duration(seconds: 2),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
               },
               onShare: () {
                 //sau :))

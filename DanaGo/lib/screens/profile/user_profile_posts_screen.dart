@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/services/auth_service.dart';
-import 'package:smarttrip/screens/PROFILE/edit_profile_screen.dart';
+import 'package:smarttrip/screens/profile/edit_profile_screen.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
-import 'package:smarttrip/screens/FEED/create_post_screen.dart';
+import 'package:smarttrip/screens/feed/create_post_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/common/app_cached_image.dart';
 import 'package:smarttrip/widgets/feed/feed_post_card.dart';

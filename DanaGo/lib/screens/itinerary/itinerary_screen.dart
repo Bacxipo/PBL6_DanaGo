@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:smarttrip/models/itinerary_model.dart';
-import 'package:smarttrip/screens/HOME/login_screen.dart';
+import 'package:smarttrip/screens/auth/login_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/itinerary_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';

@@ -591,6 +591,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return;
     }
 
+    if (_isSaving) return;
     setState(() => _isSaving = true);
     final updated = await AuthService.instance.updateProfile(
       fullName: name,

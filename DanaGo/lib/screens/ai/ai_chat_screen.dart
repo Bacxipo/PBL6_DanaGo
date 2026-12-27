@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:smarttrip/screens/dining_screen.dart';
-import 'package:smarttrip/screens/lodging_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
+import 'package:smarttrip/screens/explore/dining_screen.dart';
+import 'package:smarttrip/screens/explore/lodging_screen.dart';
 import 'package:smarttrip/services/ai_service.dart';
+import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 class AiChatScreen extends StatefulWidget {
@@ -369,7 +371,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: _quickPrompts.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) {
                   return ActionChip(
                     backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -474,7 +476,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: msg.cards.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (context, i) => _buildSuggestionCard(msg.cards[i], isDark),
               ),
             ),
@@ -553,22 +555,76 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
+  bool _isOpeningCard = false;
+
+  Future<void> _openSuggestionCard(Map<String, dynamic> card) async {
+    if (_isOpeningCard) return;
+    final ctype = card['card_type']?.toString() ?? 'destination';
+    final rawId = card['id'];
+    final id = rawId is num ? rawId.toInt() : int.tryParse(rawId?.toString() ?? '');
+    final name = card['name']?.toString().trim() ?? '';
+
+    if (ctype == 'dining') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DiningScreen(
+            initialDiningId: id,
+            initialSearch: name.isNotEmpty ? name : null,
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (ctype == 'lodging') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LodgingScreen(
+            initialLodgingId: id,
+            initialSearch: name.isNotEmpty ? name : null,
+          ),
+        ),
+      );
+      return;
+    }
+
+    _isOpeningCard = true;
+    try {
+      var place = id != null ? await DestinationService.instance.getById(id) : null;
+      if (place == null && name.isNotEmpty) {
+        final list = await DestinationService.instance.getAll(search: name);
+        if (list.isNotEmpty) {
+          place = list.first;
+        }
+      }
+      if (!mounted) return;
+      if (place != null) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => DetailPlaceScreen(item: place!)),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              name.isNotEmpty
+                  ? 'Không tìm thấy chi tiết cho "$name".'
+                  : 'Không tìm thấy thông tin chi tiết địa điểm này.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      _isOpeningCard = false;
+    }
+  }
+
   Widget _buildSuggestionCard(Map<String, dynamic> card, bool isDark) {
     final ctype = card['card_type']?.toString() ?? 'destination';
     return GestureDetector(
-      onTap: () {
-        if (ctype == 'dining') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const DiningScreen()),
-          );
-        } else if (ctype == 'lodging') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const LodgingScreen()),
-          );
-        }
-      },
+      onTap: () => _openSuggestionCard(card),
       child: Container(
         width: 215,
         padding: const EdgeInsets.all(11),

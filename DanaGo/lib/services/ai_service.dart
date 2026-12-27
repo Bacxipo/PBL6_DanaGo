@@ -245,10 +245,14 @@ class AiService {
 
     final body = <String, dynamic>{
       'message': message,
-      if (sessionId != null) 'sessionId': sessionId,
+      'sessionId': ?sessionId,
     };
 
-    final res = await ApiClient.instance.post('/ai/chat', body: body);
+    final res = await ApiClient.instance.post(
+      '/ai/chat',
+      body: body,
+      timeout: const Duration(seconds: 90),
+    );
     if (res is Map<String, dynamic>) {
       return res;
     }

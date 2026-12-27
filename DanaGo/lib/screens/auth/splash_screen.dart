@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:smarttrip/screens/HOME/main_screen.dart';
-import 'package:smarttrip/screens/HOME/onboarding_screen.dart';
+import 'package:smarttrip/screens/home/main_screen.dart';
+import 'package:smarttrip/screens/auth/onboarding_screen.dart';
 import 'package:smarttrip/services/api_client.dart';
 import 'package:smarttrip/widgets/common/danago_logo.dart';
 

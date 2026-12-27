@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/models/itinerary_model.dart';
-import 'package:smarttrip/screens/detail_place_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/services/itinerary_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
@@ -12,7 +12,7 @@ import 'package:smarttrip/widgets/itinerary/checklist_bottom_sheet.dart';
 import 'package:smarttrip/widgets/itinerary/itinerary_bottom_bar.dart';
 import 'package:smarttrip/widgets/itinerary/itinerary_day_tab_bar.dart';
 import 'package:smarttrip/widgets/itinerary/itinerary_timeline_item.dart';
-import '../HOME/main_screen.dart';
+import 'package:smarttrip/screens/home/main_screen.dart';
 
 class ItineraryDetailScreen extends StatefulWidget {
   final Itinerary itinerary;

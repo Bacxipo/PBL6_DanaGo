@@ -294,7 +294,7 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
             itemCount: widget.selectedImages.length < 3
                 ? widget.selectedImages.length + 1
                 : widget.selectedImages.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               if (index == widget.selectedImages.length) {
                 return InkWell(

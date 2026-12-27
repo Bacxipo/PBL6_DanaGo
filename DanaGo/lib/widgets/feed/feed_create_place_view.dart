@@ -502,7 +502,7 @@ class _FeedCreatePlaceViewState extends State<FeedCreatePlaceView> {
             itemCount: widget.selectedImages.length < 5
                 ? widget.selectedImages.length + 1
                 : widget.selectedImages.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               if (index == widget.selectedImages.length) {
                 return InkWell(
@@ -668,39 +668,6 @@ class _FeedCreatePlaceViewState extends State<FeedCreatePlaceView> {
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: isDark ? Colors.white : AppColors.textPrimary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddPhotoBox(String label) {
-    return Expanded(
-      child: Container(
-        height: 85,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.add_a_photo_outlined,
-              size: 22,
-              color: AppColors.primary,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                fontSize: 11,
-                color: AppColors.primary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -4,7 +4,14 @@ import 'package:smarttrip/services/dining_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 class DiningScreen extends StatefulWidget {
-  const DiningScreen({super.key});
+  final int? initialDiningId;
+  final String? initialSearch;
+
+  const DiningScreen({
+    super.key,
+    this.initialDiningId,
+    this.initialSearch,
+  });
 
   @override
   State<DiningScreen> createState() => _DiningScreenState();
@@ -16,6 +23,7 @@ class _DiningScreenState extends State<DiningScreen> {
 
   List<DiningItem> _allDinings = [];
   bool _isLoading = true;
+  bool _didAutoOpenDetail = false;
 
   // Bộ lọc bên trái
   String _selectedType = 'Tất cả';
@@ -59,6 +67,10 @@ class _DiningScreenState extends State<DiningScreen> {
   @override
   void initState() {
     super.initState();
+    final initialQ = widget.initialSearch?.trim() ?? '';
+    if (initialQ.isNotEmpty) {
+      _searchController.text = initialQ;
+    }
     _loadInitialData();
   }
 
@@ -76,6 +88,42 @@ class _DiningScreenState extends State<DiningScreen> {
       _allDinings = items;
       _isLoading = false;
     });
+
+    if (!_didAutoOpenDetail &&
+        (widget.initialDiningId != null ||
+            (widget.initialSearch?.trim().isNotEmpty ?? false))) {
+      _didAutoOpenDetail = true;
+      DiningItem? matched;
+      if (widget.initialDiningId != null) {
+        for (final item in items) {
+          if (item.id == widget.initialDiningId) {
+            matched = item;
+            break;
+          }
+        }
+      }
+      final q = widget.initialSearch?.trim().toLowerCase() ?? '';
+      if (matched == null && q.isNotEmpty) {
+        for (final item in items) {
+          if (item.name.toLowerCase() == q) {
+            matched = item;
+            break;
+          }
+        }
+        matched ??= items
+            .where((item) => item.name.toLowerCase().contains(q))
+            .cast<DiningItem?>()
+            .firstWhere((e) => e != null, orElse: () => null);
+      }
+      if (matched != null) {
+        final target = matched;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          _showDiningDetailSheet(target, isDark);
+        });
+      }
+    }
   }
 
   List<String> get _availableDistricts {
@@ -322,7 +370,7 @@ class _DiningScreenState extends State<DiningScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _typeOptions.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, idx) {
                       final opt = _typeOptions[idx];
                       final isSelected = _selectedType == opt['value'];
@@ -426,7 +474,7 @@ class _DiningScreenState extends State<DiningScreen> {
                         child: ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 14),
                           itemBuilder: (context, index) {
                             final item = filtered[index];
@@ -724,7 +772,7 @@ class _DiningScreenState extends State<DiningScreen> {
                   child: Image.network(
                     item.thumbnailUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorBuilder: (_, _, _) => Container(
                       color: Colors.blueGrey.shade100,
                       child: Center(
                         child: Icon(

@@ -5,7 +5,14 @@ import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/common/app_cached_image.dart';
 
 class LodgingScreen extends StatefulWidget {
-  const LodgingScreen({super.key});
+  final int? initialLodgingId;
+  final String? initialSearch;
+
+  const LodgingScreen({
+    super.key,
+    this.initialLodgingId,
+    this.initialSearch,
+  });
 
   @override
   State<LodgingScreen> createState() => _LodgingScreenState();
@@ -18,6 +25,7 @@ class _LodgingScreenState extends State<LodgingScreen> {
   List<LodgingItem> _allLodgings = [];
   List<AmenityItem> _amenities = [];
   bool _isLoading = true;
+  bool _didAutoOpenDetail = false;
 
   // Bộ lọc bên trái
   String _selectedType = 'Tất cả';
@@ -38,8 +46,6 @@ class _LodgingScreenState extends State<LodgingScreen> {
     {'value': 'Hostel', 'label': 'Nhà nghỉ / Hostel'},
   ];
 
-  static const List<int> _guestOptions = [0, 1, 2, 4, 6, 8];
-
   static const Map<String, List<String>> _regionDistrictMap = {
     'Đà Nẵng nội thành': [
       'Hải Châu',
@@ -58,6 +64,10 @@ class _LodgingScreenState extends State<LodgingScreen> {
   @override
   void initState() {
     super.initState();
+    final initialQ = widget.initialSearch?.trim() ?? '';
+    if (initialQ.isNotEmpty) {
+      _searchController.text = initialQ;
+    }
     _loadInitialData();
   }
 
@@ -74,11 +84,48 @@ class _LodgingScreenState extends State<LodgingScreen> {
       LodgingService.instance.getAmenities(),
     ]);
     if (!mounted) return;
+    final loadedLodgings = results[0] as List<LodgingItem>;
     setState(() {
-      _allLodgings = results[0] as List<LodgingItem>;
+      _allLodgings = loadedLodgings;
       _amenities = results[1] as List<AmenityItem>;
       _isLoading = false;
     });
+
+    if (!_didAutoOpenDetail &&
+        (widget.initialLodgingId != null ||
+            (widget.initialSearch?.trim().isNotEmpty ?? false))) {
+      _didAutoOpenDetail = true;
+      LodgingItem? matched;
+      if (widget.initialLodgingId != null) {
+        for (final item in loadedLodgings) {
+          if (item.id == widget.initialLodgingId) {
+            matched = item;
+            break;
+          }
+        }
+      }
+      final q = widget.initialSearch?.trim().toLowerCase() ?? '';
+      if (matched == null && q.isNotEmpty) {
+        for (final item in loadedLodgings) {
+          if (item.name.toLowerCase() == q) {
+            matched = item;
+            break;
+          }
+        }
+        matched ??= loadedLodgings
+            .where((item) => item.name.toLowerCase().contains(q))
+            .cast<LodgingItem?>()
+            .firstWhere((e) => e != null, orElse: () => null);
+      }
+      if (matched != null) {
+        final target = matched;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          _showLodgingDetailSheet(target, isDark);
+        });
+      }
+    }
   }
 
   List<String> get _availableDistricts {
@@ -306,7 +353,7 @@ class _LodgingScreenState extends State<LodgingScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _typeOptions.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, idx) {
                       final opt = _typeOptions[idx];
                       final isSelected = _selectedType == opt['value'];
@@ -410,7 +457,7 @@ class _LodgingScreenState extends State<LodgingScreen> {
                         child: ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 14),
                           itemBuilder: (context, index) {
                             final item = filtered[index];

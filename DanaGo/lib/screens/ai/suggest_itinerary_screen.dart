@@ -333,7 +333,7 @@ class _SuggestItineraryScreenState extends State<SuggestItineraryScreen> {
             ),
             Text(
               _planResult != null
-                  ? 'Lịch Trình AI (${_numDays} Ngày)'
+                  ? 'Lịch Trình AI ($_numDays Ngày)'
                   : 'Lập Lịch Trình Thông Minh',
               style: const TextStyle(
                 fontSize: 17,
