@@ -221,6 +221,9 @@ export const lodgingApi = {
 export const diningApi = {
   listAll: () => api.get<Dining[]>('/dinings', { status: 'ALL' }),
   listByStatus: (status: ContentStatus) => api.get<Dining[]>('/dinings', { status }),
+  // Chỉ quán người dùng đề xuất (không gồm quán admin/staff tự tạo)
+  listProposals: (status: ContentStatus) =>
+    api.get<Dining[]>('/dinings', { status, proposals: 'true' }),
   getById: (id: number) => api.get<Dining>(`/dinings/${id}`),
   create: (input: DiningInput) => api.post<Dining>('/dinings', input),
   update: (id: number, input: DiningInput) => api.put<Dining>(`/dinings/${id}`, input),

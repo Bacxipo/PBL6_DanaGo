@@ -45,6 +45,8 @@ export class DiningController {
     @Query('district') district?: string,
     @Query('region') region?: string,
     @Query('maxPrice') maxPrice?: string,
+    // proposals=true: chỉ lấy quán do người dùng đề xuất (không gồm quán admin/staff tạo)
+    @Query('proposals') proposals?: string,
   ): Promise<DiningResponseDto[]> {
     const canModerate = role === UserRole.ADMIN || role === UserRole.STAFF;
     const targetStatus = canModerate ? (status || 'APPROVED') : 'APPROVED';
@@ -57,6 +59,7 @@ export class DiningController {
       district,
       region,
       maxPrice: parsedMaxPrice,
+      proposalsOnly: proposals === 'true',
     });
   }
 
