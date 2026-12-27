@@ -18,14 +18,14 @@ export default function Personal() {
     const [mustChangePassword, setMustChangePassword] = useState(false);
 
     useEffect(() => {
-        if (sessionStorage.getItem('passwordResetRequired') === 'true') {
+        if (localStorage.getItem('passwordResetRequired') === 'true') {
             setMustChangePassword(true);
             setActiveButton('accountSettings');
         }
     }, []);
 
     function handlePasswordChanged() {
-        sessionStorage.removeItem('passwordResetRequired');
+        localStorage.removeItem('passwordResetRequired');
         setMustChangePassword(false);
         router.replace('/personal?tab=accountSettings');
     }
@@ -39,8 +39,8 @@ export default function Personal() {
     };
 
     const handleLogout = () => {
-        sessionStorage.removeItem('accessToken');
-        sessionStorage.removeItem('passwordResetRequired');
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('passwordResetRequired');
         window.dispatchEvent(new Event('auth-changed'));
         router.replace('/login');
     };

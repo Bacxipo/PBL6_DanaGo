@@ -12,7 +12,7 @@ export default function ItineraryPage() {
 
     useEffect(() => {
         const checkAuth = () => {
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             if (!token) {
                 setAuthorized(false);
                 router.replace('/login');

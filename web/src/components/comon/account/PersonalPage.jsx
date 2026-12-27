@@ -30,7 +30,7 @@ export default function PersonalPage() {
             setError('');
             setPosts([]);
             setProfile(null);
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             setLoggedIn(Boolean(token));
             if (!token) {
                 setLoading(false);

@@ -20,7 +20,7 @@ export default function EventDetail({ id }) {
 
   useEffect(() => {
     let active = true;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     getEvent(id, token)
       .then((data) => { if (active) setEvent(data); })
       .catch((cause) => { if (active) setError(cause.message || 'Không tìm thấy sự kiện.'); })
@@ -30,7 +30,7 @@ export default function EventDetail({ id }) {
 
   const handleFavorite = async () => {
     if (!event || favoriting) return;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) {
       router.push('/login');
       return;

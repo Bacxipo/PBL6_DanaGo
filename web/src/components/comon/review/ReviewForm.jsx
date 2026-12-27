@@ -66,7 +66,7 @@ export default function ReviewForm({ destinationId, onSuccess }) {
         setSuccessMsg(null);
         // Lấy token đăng nhập
         const token = typeof window !== 'undefined'
-            ? sessionStorage.getItem('accessToken') || localStorage.getItem('token') || localStorage.getItem('accessToken')
+            ? localStorage.getItem('accessToken') || localStorage.getItem('token')
             : null;
         if (!token) {
             setError('Vui lòng đăng nhập để gửi đánh giá.');

@@ -24,7 +24,7 @@ export default function Header() {
         let generation = 0;
         const syncAuth = async () => {
             const request = ++generation;
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             setIsLoggedIn(Boolean(token));
             setAuthReady(true);
             setProfile(null);
@@ -40,10 +40,10 @@ export default function Header() {
                 if (userResult.status === 'fulfilled' &&
                     active &&
                     request === generation &&
-                    token === sessionStorage.getItem('accessToken')
+                    token === localStorage.getItem('accessToken')
                 )
                     setProfile(userResult.value);
-                if (notificationsResult.status === 'fulfilled' && active && token === sessionStorage.getItem('accessToken')) {
+                if (notificationsResult.status === 'fulfilled' && active && token === localStorage.getItem('accessToken')) {
                     setUnreadNotifications(notificationsResult.value.filter((item) => !item.isRead).length);
                 }
             } catch {
@@ -53,11 +53,17 @@ export default function Header() {
 
         syncAuth();
 
+        const onStorage = (event) => {
+            if (event.key === 'accessToken' || event.key === null) syncAuth();
+        };
+
         window.addEventListener('auth-changed', syncAuth);
+        window.addEventListener('storage', onStorage);
 
         return () => {
             active = false;
             window.removeEventListener('auth-changed', syncAuth);
+            window.removeEventListener('storage', onStorage);
         };
     }, [pathname]);
 

@@ -26,7 +26,7 @@ export default function FavoritePlace() {
         let active = true;
         async function load() {
             const version = ++favoritesGeneration.current;
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             setFavoritesLoading(true);
             setFavoritesError('');
             setFavoriteItems([]);
@@ -38,7 +38,7 @@ export default function FavoritePlace() {
                     getMyFavorites(token),
                     getFavoriteEvents(token),
                 ]);
-                if (active && version === favoritesGeneration.current && token === sessionStorage.getItem('accessToken')) {
+                if (active && version === favoritesGeneration.current && token === localStorage.getItem('accessToken')) {
                     setFavoriteItems(places);
                     setFavoriteEvents(events);
                 }
@@ -58,7 +58,7 @@ export default function FavoritePlace() {
 
     async function handleFavoriteToggle(destinationId) {
         const id = Number(destinationId);
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         if (!token) { setFavoritesError('Bạn cần đăng nhập để lưu địa điểm.'); return; }
         if (!Number.isSafeInteger(id) || id <= 0 || favoritesBusy.current || favoritesLoading || favoritesError) return;
         const version = favoritesGeneration.current;
@@ -68,17 +68,17 @@ export default function FavoritePlace() {
         try {
             if (favoriteItems.some((item) => item.destinationId === id)) {
                 await removeFavorite(id, token);
-                if (version === favoritesGeneration.current && token === sessionStorage.getItem('accessToken')) {
+                if (version === favoritesGeneration.current && token === localStorage.getItem('accessToken')) {
                     setFavoriteItems((items) => items.filter((item) => item.destinationId !== id));
                 }
             } else {
                 await addFavorite(id, token);
-                if (version === favoritesGeneration.current && token === sessionStorage.getItem('accessToken')) {
+                if (version === favoritesGeneration.current && token === localStorage.getItem('accessToken')) {
                     setFavoritesReloadKey((value) => value + 1);
                 }
             }
         } catch (cause) {
-            if (version === favoritesGeneration.current && token === sessionStorage.getItem('accessToken')) setFavoritesError(cause.message);
+            if (version === favoritesGeneration.current && token === localStorage.getItem('accessToken')) setFavoritesError(cause.message);
         } finally {
             favoritesBusy.current = false;
             setFavoritesSaving(false);
@@ -86,7 +86,7 @@ export default function FavoritePlace() {
     }
 
     async function handleEventFavoriteToggle(eventId) {
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         if (!token || favoritesBusy.current) return;
         favoritesBusy.current = true;
         setFavoritesSaving(true);

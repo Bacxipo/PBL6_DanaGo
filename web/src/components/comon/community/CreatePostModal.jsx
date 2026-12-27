@@ -50,14 +50,14 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
     async function loadProfile() {
       setProfile(null);
       setProfileStatus('loading');
-      const token = sessionStorage.getItem('accessToken');
+      const token = localStorage.getItem('accessToken');
       if (!token) {
         setProfileStatus('signed-out');
         return;
       }
       try {
         const user = await getMyProfile(token);
-        if (!active || token !== sessionStorage.getItem('accessToken')) return;
+        if (!active || token !== localStorage.getItem('accessToken')) return;
         setProfile(user);
         setProfileStatus('ready');
       } catch {
@@ -119,7 +119,7 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
 
     setError('');
 
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
 
     if (!token) {
       setError('Vui lòng đăng nhập trước khi đăng bài.');

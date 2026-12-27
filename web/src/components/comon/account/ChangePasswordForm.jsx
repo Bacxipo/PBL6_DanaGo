@@ -24,7 +24,7 @@ export default function ChangePasswordForm({ profile, loading, mustChangePasswor
     if (saving || !profile) return;
     setError('');
     setMessage('');
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) { setError('Vui lòng đăng nhập để đổi mật khẩu.'); return; }
     if (values.newPassword !== values.confirmPassword) { setError('Xác nhận mật khẩu mới không khớp.'); return; }
     if (!isSettingPassword && !isResettingPassword && values.newPassword === values.currentPassword) { setError('Mật khẩu mới phải khác mật khẩu hiện tại.'); return; }
@@ -35,13 +35,13 @@ export default function ChangePasswordForm({ profile, loading, mustChangePasswor
         ? { newPassword: values.newPassword, confirmPassword: values.confirmPassword }
         : values;
       const result = await changeMyPassword(payload, token);
-      if (token !== sessionStorage.getItem('accessToken')) return;
+      if (token !== localStorage.getItem('accessToken')) return;
       setValues({ ...EMPTY_PASSWORDS });
       setMessage(result.message);
       if (isSettingPassword) onPasswordSet?.();
       if (isResettingPassword) onPasswordChanged?.();
     } catch (cause) {
-      if (token === sessionStorage.getItem('accessToken')) setError(cause instanceof Error ? cause.message : 'Không thể đổi mật khẩu.');
+      if (token === localStorage.getItem('accessToken')) setError(cause instanceof Error ? cause.message : 'Không thể đổi mật khẩu.');
     } finally {
       setSaving(false);
     }
