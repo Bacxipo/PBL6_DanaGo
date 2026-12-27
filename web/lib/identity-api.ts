@@ -56,6 +56,40 @@ export function changeMyPassword(
   });
 }
 
+export interface SuggestedUser {
+  id: number;
+  username: string;
+  fullName: string | null;
+  avatarUrl?: string | null;
+  isFollowing: boolean;
+  reason?: string;
+}
+
+export function getSuggestedUsers(token: string, limit = 5) {
+  return apiRequest<SuggestedUser[]>(`/identity/users/suggestions?limit=${limit}`, { token });
+}
+
+export function searchUsers(query: string, token?: string | null) {
+  return apiRequest<SuggestedUser[]>(
+    `/identity/users/search?q=${encodeURIComponent(query)}`,
+    token ? { token } : undefined,
+  );
+}
+
+export function getFollowers(userId: number, token?: string | null) {
+  return apiRequest<SuggestedUser[]>(
+    `/identity/users/${userId}/followers`,
+    token ? { token } : undefined,
+  );
+}
+
+export function getFollowing(userId: number, token?: string | null) {
+  return apiRequest<SuggestedUser[]>(
+    `/identity/users/${userId}/following`,
+    token ? { token } : undefined,
+  );
+}
+
 export function getPublicProfile(userId: number) {
   return apiRequest<{
     id: number;

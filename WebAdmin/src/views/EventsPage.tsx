@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useRef } from 'react';
 import Header from '@/components/Header';
+import Pagination from '@/components/Pagination';
 import { Modal, Field, ModalActions, inputClass, PageHeading, searchInputClass, selectClass, StatusBadge, AsyncContent, EmptyState } from '@/components/ui';
 import { useApi, upsertById, removeById, formatDate, orUndefined, getImageUrl, getImageId, todayIso } from '@/lib/utils';
 import { useAction, usePending } from '@/lib/context';
@@ -37,6 +38,7 @@ export default function EventsPage() {
 
   const [search, setSearch] = useState('');
   const [timelineFilter, setTimelineFilter] = useState<EventTimeline | 'ALL'>('ALL');
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<EventItem | null>(null);
   // Popup xem chi tiết: lưu id để popup luôn lấy bản mới nhất (sau khi duyệt / sửa)
   const [viewingId, setViewingId] = useState<number | null>(null);
@@ -204,12 +206,16 @@ export default function EventsPage() {
         </div>
 
         <AsyncContent loading={loading} error={error} data={data} onRetry={reload}>
-          {() =>
-            rows.length === 0 ? (
-              <EmptyState icon={Calendar} title="Không có sự kiện nào phù hợp" />
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {rows.map(({ ev, timeline }) => (
+          {() => {
+            if (rows.length === 0) return <EmptyState icon={Calendar} title="Không có sự kiện nào phù hợp" />;
+            const PAGE_SIZE = 9;
+            const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+            const currentPage = Math.min(page, totalPages);
+            const pagedRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+            return (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {pagedRows.map(({ ev, timeline }) => (
                   <div
                     key={ev.id}
                     onClick={() => setViewingId(ev.id)}
@@ -252,9 +258,11 @@ export default function EventsPage() {
                     </div>
                   </div>
                 ))}
+                </div>
+                <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
               </div>
-            )
-          }
+            );
+          }}
         </AsyncContent>
       </div>
 

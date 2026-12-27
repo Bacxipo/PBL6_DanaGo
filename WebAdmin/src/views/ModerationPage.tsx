@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import { StatusBadge, StatusFilter, AsyncContent, EmptyState, Modal, ModalActions } from '@/components/ui';
+import Pagination from '@/components/Pagination';
 import { useApi, removeById, timeAgo, getImageUrl, getImageId } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
 import { useAction, useAuth, usePending } from '@/lib/context';
-import { DINING_TYPE_LABEL, type ContentStatus } from '@/lib/types';
+import { CONTENT_STATUSES, DINING_TYPE_LABEL, type ContentStatus } from '@/lib/types';
 import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star, Trash2, Utensils, Hotel } from 'lucide-react';
 import { destinationApi, diningApi, feedApi, lodgingApi, reviewApi, userApi } from '@/lib/api';
 
@@ -42,6 +43,7 @@ export default function ModerationPage() {
   const tabParam = useSearchParams().get('tab');
   const [tab, setTab] = useState<Tab>(isTab(tabParam) ? tabParam : 'reviews');
   const [status, setStatus] = useState<ContentStatus>('PENDING');
+  const [page, setPage] = useState(1);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; author: string; place: string } | null>(null);
   // Đang ở sẵn trang này mà bấm chuông: URL đổi nhưng component không mount lại -> đồng bộ khi render
   const [lastTabParam, setLastTabParam] = useState(tabParam);
@@ -59,6 +61,34 @@ export default function ModerationPage() {
     router.replace(`/moderation?tab=${next}`, { scroll: false });
   };
 
+  const PAGE_SIZE = 8;
+  const paginate = <T,>(list: T[]) => {
+    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    const currentPage = Math.min(page, totalPages);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return { paged: list.slice(start, start + PAGE_SIZE), currentPage, totalPages };
+  };
+
+  // Chỉ ADMIN xem được danh sách tài khoản -> dùng để hiện tên người gửi địa điểm
+  const users = useApi(userApi.list, [], user?.role === 'ADMIN');
+  const userName = (id?: number) => users.data?.find((u) => u.id === id)?.fullName ?? (id ? `Tài khoản #${id}` : 'Quản trị viên');
+  const isUserProposal = (createdBy?: number | null) => {
+    if (!createdBy) return false;
+    const creator = users.data?.find((u) => u.id === createdBy);
+    return creator ? creator.role === 'USER' : true;
+  };
+
+  const handleTabChange = (nextTab: Tab) => {
+    setTab(nextTab);
+    setPage(1);
+    if (nextTab === 'lodgings' && status === 'APPROVED') setStatus('PENDING');
+  };
+
+  const handleStatusChange = (nextStatus: ContentStatus) => {
+    setStatus(nextStatus);
+    setPage(1);
+  };
+
   // Review giờ luôn APPROVED ngay khi tạo/sửa (không còn hàng chờ duyệt) -> chỉ hiện danh sách đã duyệt,
   // không lọc theo "status" như 2 mục còn lại.
   const reviews = useApi(reviewApi.listApproved, [], tab === 'reviews');
@@ -66,9 +96,6 @@ export default function ModerationPage() {
   const dinings = useApi(() => diningApi.listProposals(status), [status], tab === 'dinings');
   const lodgings = useApi(() => lodgingApi.listByStatus(status), [status], tab === 'lodgings');
   const posts = useApi(() => feedApi.listByStatus(status), [status], tab === 'posts');
-  // Chỉ ADMIN xem được danh sách tài khoản -> dùng để hiện tên người gửi địa điểm
-  const users = useApi(userApi.list, [], user?.role === 'ADMIN');
-  const userName = (id?: number) => users.data?.find((u) => u.id === id)?.fullName ?? (id ? `Tài khoản #${id}` : 'Quản trị viên');
 
   // Đổi trạng thái xong thì bỏ mục khỏi danh sách đang lọc
   const moderate = (kind: 'pois' | 'dinings' | 'lodgings' | 'posts', id: number, next: ContentStatus) =>
@@ -116,24 +143,31 @@ export default function ModerationPage() {
       <div className="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         <div className="flex border-b border-[#e2e8f0] gap-6">
           {tabs.map((t) => (
-            <button key={t.key} onClick={() => selectTab(t.key)} className={`pb-3.5 px-2 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${tab === t.key ? 'text-[#006971] border-b-2 border-[#006971]' : 'text-gray-500 hover:text-gray-900'}`}>
+            <button key={t.key} onClick={() => handleTabChange(t.key)} className={`pb-3.5 px-2 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${tab === t.key ? 'text-[#006971] border-b-2 border-[#006971]' : 'text-gray-500 hover:text-gray-900'}`}>
               <t.icon className="w-4 h-4" /> {t.label}
               {t.count > 0 && <span className="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">{t.count}</span>}
             </button>
           ))}
         </div>
 
-        {/* Review không còn trạng thái chờ duyệt nên không cần bộ lọc trạng thái */}
-        {tab !== 'reviews' && <StatusFilter value={status} onChange={setStatus} />}
+        {/* Review không còn trạng thái chờ duyệt; Nơi lưu trú chưa có createdBy nên chỉ lọc Chờ duyệt / Từ chối */}
+        {tab !== 'reviews' && (
+          <StatusFilter
+            value={status}
+            onChange={handleStatusChange}
+            statuses={tab === 'lodgings' ? ['PENDING', 'REJECTED'] : CONTENT_STATUSES}
+          />
+        )}
 
         {tab === 'reviews' && (
           <AsyncContent loading={reviews.loading} error={reviews.error} data={reviews.data} onRetry={reviews.reload}>
-            {(list) =>
-              list.length === 0 ? (
-                <EmptyState icon={Star} title="Không có đánh giá nào trong mục này" />
-              ) : (
-                <div className="space-y-3">
-                  {list.map((r) => (
+            {(list) => {
+              if (list.length === 0) return <EmptyState icon={Star} title="Không có đánh giá nào trong mục này" />;
+              const { paged, currentPage, totalPages } = paginate(list);
+              return (
+                <div className="space-y-4">
+                  <div className="space-y-3">
+                    {paged.map((r) => (
                     <div key={r.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs hover:border-[#006971]/40 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex items-start gap-4 min-w-0">
                         <Avatar src={r.user?.avatarUrl} className="w-11 h-11 rounded-full bg-[#e6f4f2] border border-gray-200 shrink-0 object-cover" />
@@ -166,20 +200,24 @@ export default function ModerationPage() {
                       </div>
                     </div>
                   ))}
+                  </div>
+                  <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
                 </div>
-              )
-            }
+              );
+            }}
           </AsyncContent>
         )}
 
         {tab === 'pois' && (
           <AsyncContent loading={pois.loading} error={pois.error} data={pois.data} onRetry={pois.reload}>
-            {(list) =>
-              list.length === 0 ? (
-                <EmptyState icon={MapPin} title="Không có địa điểm nào trong mục này" />
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {list.map((d) => (
+            {(rawList) => {
+              const list = rawList.filter((d) => isUserProposal(d.createdBy));
+              if (list.length === 0) return <EmptyState icon={MapPin} title="Không có địa điểm nào trong mục này" />;
+              const { paged, currentPage, totalPages } = paginate(list);
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {paged.map((d) => (
                     <div key={d.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
                       {d.images?.[0] && <img src={getImageUrl(d.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
                       <div className="flex items-start justify-between gap-3">
@@ -205,20 +243,24 @@ export default function ModerationPage() {
                       </div>
                     </div>
                   ))}
+                  </div>
+                  <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
                 </div>
-              )
-            }
+              );
+            }}
           </AsyncContent>
         )}
 
         {tab === 'dinings' && (
           <AsyncContent loading={dinings.loading} error={dinings.error} data={dinings.data} onRetry={dinings.reload}>
-            {(list) =>
-              list.length === 0 ? (
-                <EmptyState icon={Utensils} title="Không có quán ăn / ẩm thực nào trong mục này" />
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {list.map((d) => (
+            {(rawList) => {
+              const list = rawList.filter((d) => isUserProposal(d.createdBy));
+              if (list.length === 0) return <EmptyState icon={Utensils} title="Không có quán ăn / ẩm thực nào trong mục này" />;
+              const { paged, currentPage, totalPages } = paginate(list);
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {paged.map((d) => (
                     <div key={d.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
                       {d.images?.[0] && <img src={getImageUrl(d.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
                       <div className="flex items-start justify-between gap-3">
@@ -247,20 +289,23 @@ export default function ModerationPage() {
                       </div>
                     </div>
                   ))}
+                  </div>
+                  <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
                 </div>
-              )
-            }
+              );
+            }}
           </AsyncContent>
         )}
 
         {tab === 'lodgings' && (
           <AsyncContent loading={lodgings.loading} error={lodgings.error} data={lodgings.data} onRetry={lodgings.reload}>
-            {(list) =>
-              list.length === 0 ? (
-                <EmptyState icon={Hotel} title="Không có nơi lưu trú nào trong mục này" />
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {list.map((l) => (
+            {(list) => {
+              if (list.length === 0) return <EmptyState icon={Hotel} title="Không có nơi lưu trú nào trong mục này" />;
+              const { paged, currentPage, totalPages } = paginate(list);
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {paged.map((l) => (
                     <div key={l.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
                       {l.images?.[0] && <img src={getImageUrl(l.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
                       <div className="flex items-start justify-between gap-3">
@@ -289,20 +334,23 @@ export default function ModerationPage() {
                       </div>
                     </div>
                   ))}
+                  </div>
+                  <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
                 </div>
-              )
-            }
+              );
+            }}
           </AsyncContent>
         )}
 
         {tab === 'posts' && (
           <AsyncContent loading={posts.loading} error={posts.error} data={posts.data} onRetry={posts.reload}>
-            {(list) =>
-              list.length === 0 ? (
-                <EmptyState icon={MessageSquare} title="Không có bài đăng nào trong mục này" />
-              ) : (
-                <div className="space-y-3">
-                  {list.map((p) => (
+            {(list) => {
+              if (list.length === 0) return <EmptyState icon={MessageSquare} title="Không có bài đăng nào trong mục này" />;
+              const { paged, currentPage, totalPages } = paginate(list);
+              return (
+                <div className="space-y-4">
+                  <div className="space-y-3">
+                    {paged.map((p) => (
                     <div key={p.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex items-start gap-4 min-w-0">
                         <Avatar src={p.user.avatarUrl} className="w-11 h-11 rounded-full bg-[#e6f4f2] border border-gray-200 shrink-0 object-cover" />
@@ -321,9 +369,11 @@ export default function ModerationPage() {
                       </div>
                     </div>
                   ))}
+                  </div>
+                  <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
                 </div>
-              )
-            }
+              );
+            }}
           </AsyncContent>
         )}
       </div>

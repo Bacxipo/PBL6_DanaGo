@@ -229,4 +229,158 @@ export class UserRepository {
     ]);
     return { followersCount, followingCount, isFollowing };
   }
+
+  async searchActiveUsers(query: string, currentUserId?: number, limit = 10) {
+    const q = query.trim();
+    if (!q) return [];
+    const users = await this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        role: 'USER',
+        ...(currentUserId ? { id: { not: currentUserId } } : {}),
+        OR: [
+          { fullName: { contains: q, mode: 'insensitive' } },
+          { username: { contains: q, mode: 'insensitive' } },
+        ],
+      },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        avatarUrl: true,
+        ...(currentUserId
+          ? {
+              followers: {
+                where: { followerId: currentUserId },
+                select: { followerId: true },
+              },
+            }
+          : {}),
+      },
+    });
+    return users.map((u: any) => ({
+      id: u.id,
+      username: u.username,
+      fullName: u.fullName,
+      avatarUrl: u.avatarUrl,
+      isFollowing: Array.isArray(u.followers) && u.followers.length > 0,
+    }));
+  }
+
+  async findSuggestedUsers(currentUserId: number, limit = 5) {
+    const [myPrefs, myFollows] = await Promise.all([
+      this.prisma.userPreference.findMany({
+        where: { userId: currentUserId },
+        select: { categoryId: true },
+      }),
+      this.prisma.userFollow.findMany({
+        where: { followerId: currentUserId },
+        select: { followingId: true },
+      }),
+    ]);
+
+    const myCategoryIds = myPrefs.map((p) => p.categoryId);
+    const followingIds = myFollows.map((f) => f.followingId);
+    const excludeIds = [currentUserId, ...followingIds];
+
+    const candidates = await this.prisma.user.findMany({
+      where: {
+        id: { notIn: excludeIds },
+        status: 'ACTIVE',
+        role: 'USER',
+      },
+      take: 30,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        avatarUrl: true,
+        preferences: myCategoryIds.length
+          ? { where: { categoryId: { in: myCategoryIds } }, select: { categoryId: true } }
+          : false,
+        followers: followingIds.length
+          ? {
+              where: { followerId: { in: followingIds } },
+              select: { follower: { select: { username: true, fullName: true } } },
+            }
+          : false,
+      },
+    });
+
+    return candidates
+      .map((u: any) => {
+        const sharedCount = Array.isArray(u.preferences) ? u.preferences.length : 0;
+        const mutuals: string[] = Array.isArray(u.followers)
+          ? u.followers.map((f: any) => f.follower?.fullName || f.follower?.username).filter(Boolean)
+          : [];
+        const reason =
+          mutuals.length > 0
+            ? mutuals.length === 1
+              ? `Người theo dõi: ${mutuals[0]}`
+              : `Người theo dõi: ${mutuals[0]} và ${mutuals.length - 1} người khác`
+            : sharedCount > 0
+              ? `Chung ${sharedCount} sở thích du lịch`
+              : 'Gợi ý cho bạn';
+        return {
+          id: u.id,
+          username: u.username,
+          fullName: u.fullName,
+          avatarUrl: u.avatarUrl,
+          isFollowing: false,
+          reason,
+          score: mutuals.length * 3 + sharedCount * 2,
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(({ score: _score, ...rest }) => rest);
+  }
+
+  async getFollowList(
+    targetUserId: number,
+    kind: 'followers' | 'following',
+    currentUserId?: number,
+  ) {
+    const userSelect = {
+      id: true,
+      username: true,
+      fullName: true,
+      avatarUrl: true,
+      ...(currentUserId
+        ? {
+            followers: {
+              where: { followerId: currentUserId },
+              select: { followerId: true },
+            },
+          }
+        : {}),
+    };
+
+    const rows =
+      kind === 'followers'
+        ? await this.prisma.userFollow.findMany({
+            where: { followingId: targetUserId },
+            orderBy: { createdAt: 'desc' },
+            select: { follower: { select: userSelect } },
+          })
+        : await this.prisma.userFollow.findMany({
+            where: { followerId: targetUserId },
+            orderBy: { createdAt: 'desc' },
+            select: { following: { select: userSelect } },
+          });
+
+    return rows.map((row: any) => {
+      const u = kind === 'followers' ? row.follower : row.following;
+      return {
+        id: u.id,
+        username: u.username,
+        fullName: u.fullName,
+        avatarUrl: u.avatarUrl,
+        isFollowing: Array.isArray(u.followers) && u.followers.length > 0,
+      };
+    });
+  }
 }

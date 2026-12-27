@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Header from '@/components/Header';
+import Pagination from '@/components/Pagination';
 import { Modal, Field, ModalActions, inputClass, PageHeading, searchInputClass, selectClass, AsyncContent } from '@/components/ui';
 import { useApi, upsertById, formatDate } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
@@ -32,6 +33,7 @@ export default function UsersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRole, setSelectedRole] = useState<UserRole | 'ALL'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<UserStatus | 'ALL'>('ALL');
+  const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState<CreateUserInput>(emptyForm);
 
@@ -44,6 +46,11 @@ export default function UsersPage() {
         (selectedStatus === 'ALL' || u.status === selectedStatus)
     );
   }, [users, searchQuery, selectedRole, selectedStatus]);
+
+  const PAGE_SIZE = 10;
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedUsers = filteredUsers.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const count = (status?: UserStatus) => (users ?? []).filter((u) => !status || u.status === status).length;
   const stats = [
@@ -135,12 +142,12 @@ export default function UsersPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e2e8f0] text-xs">
-                      {filteredUsers.length === 0 ? (
+                      {pagedUsers.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="text-center py-10 text-gray-400">Không tìm thấy người dùng phù hợp.</td>
                         </tr>
                       ) : (
-                        filteredUsers.map((user) => {
+                        pagedUsers.map((user) => {
                           const st = STATUS_BADGE[user.status];
                           const isSelf = user.id === me?.id;
                           return (
@@ -198,6 +205,16 @@ export default function UsersPage() {
                       )}
                     </tbody>
                   </table>
+                </div>
+                <div className="p-4 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-3">
+                  <p className="text-xs text-gray-500">
+                    {filteredUsers.length === 0 ? (
+                      <>Không có người dùng nào</>
+                    ) : (
+                      <>Hiển thị <b>{(currentPage - 1) * PAGE_SIZE + 1}–{(currentPage - 1) * PAGE_SIZE + pagedUsers.length}</b> trong <b>{filteredUsers.length}</b> người dùng</>
+                    )}
+                  </p>
+                  <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
                 </div>
               </div>
             </>

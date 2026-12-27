@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UserRole } from '@prisma/client';
 import { UserService } from '../services/user.service';
@@ -6,6 +6,7 @@ import { UserResponseDto } from '../dto/user-response.dto';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserRoleDto, UpdateUserStatusDto } from '../dto/update-user.dto';
 import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../../shared/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
@@ -26,7 +27,7 @@ export class UserController {
   updatePreferences(@CurrentUser('sub') userId: number, @Body() dto: UpdatePreferencesDto) {
     return this.userService.updatePreferences(userId, dto.categoryIds);
   }
-  constructor(private readonly userService: UserService) {}
+  constructor(private readonly userService: UserService) { }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
@@ -78,6 +79,24 @@ export class UserController {
     return this.userService.createUser(dto);
   }
 
+  @Get('suggestions')
+  @UseGuards(JwtAuthGuard)
+  getSuggestions(
+    @CurrentUser('sub') userId: number,
+    @Query('limit') limit?: string,
+  ) {
+    return this.userService.getSuggestedUsers(userId, limit ? Number(limit) : 5);
+  }
+
+  @Get('search')
+  @UseGuards(OptionalJwtAuthGuard)
+  searchUsers(
+    @Query('q') q?: string,
+    @CurrentUser('sub') userId?: number,
+  ) {
+    return this.userService.searchUsers(q || '', userId);
+  }
+
   @Get(':id')
   getProfile(@Param('id', ParseIntPipe) id: number) {
     return this.getPublicProfile(id);
@@ -117,6 +136,24 @@ export class UserController {
     @CurrentUser('sub') currentUserId: number,
   ) {
     return this.userService.getFollowStats(targetUserId, currentUserId);
+  }
+
+  @Get(':id/followers')
+  @UseGuards(OptionalJwtAuthGuard)
+  getFollowers(
+    @Param('id', ParseIntPipe) targetUserId: number,
+    @CurrentUser('sub') currentUserId?: number,
+  ) {
+    return this.userService.getFollowList(targetUserId, 'followers', currentUserId);
+  }
+
+  @Get(':id/following')
+  @UseGuards(OptionalJwtAuthGuard)
+  getFollowing(
+    @Param('id', ParseIntPipe) targetUserId: number,
+    @CurrentUser('sub') currentUserId?: number,
+  ) {
+    return this.userService.getFollowList(targetUserId, 'following', currentUserId);
   }
 
   // Token ký với { sub, username, role } nên lấy mã người dùng từ 'sub'

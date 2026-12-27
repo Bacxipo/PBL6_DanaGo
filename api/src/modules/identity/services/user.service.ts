@@ -219,4 +219,20 @@ export class UserService {
   async getFollowStats(targetUserId: number, currentUserId?: number) {
     return this.userRepository.getFollowStats(targetUserId, currentUserId);
   }
+
+  async searchUsers(query: string, currentUserId?: number) {
+    return this.userRepository.searchActiveUsers(query, currentUserId);
+  }
+
+  async getSuggestedUsers(currentUserId: number, limit = 5) {
+    return this.userRepository.findSuggestedUsers(currentUserId, limit);
+  }
+
+  async getFollowList(
+    targetUserId: number,
+    kind: 'followers' | 'following',
+    currentUserId?: number,
+  ) {
+    return this.userRepository.getFollowList(targetUserId, kind, currentUserId);
+  }
 }
