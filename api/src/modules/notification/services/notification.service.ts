@@ -1,14 +1,18 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { NotificationMapper } from '../mappers/notification.mapper';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
+import { NotificationGateway } from '../gateways/notification.gateway';
 
 type Requester = { sub: number; role?: string };
 
 @Injectable()
 export class NotificationService {
-  constructor(private readonly notificationRepository: NotificationRepository) {}
+  constructor(
+    private readonly notificationRepository: NotificationRepository,
+    @Optional() private readonly notificationGateway?: NotificationGateway,
+  ) {}
 
   assertSelfOrAdmin(userId: number, user: Requester) {
     if (userId !== Number(user.sub) && user.role !== 'ADMIN') {
@@ -36,7 +40,7 @@ export class NotificationService {
     return this.notificationRepository.deleteNotification(id);
   }
 
-  createNotification(data: {
+  async createNotification(data: {
     userId: number;
     type: NotificationType;
     title?: string;
@@ -44,10 +48,15 @@ export class NotificationService {
     referenceType?: string;
     referenceId?: number;
   }) {
-    return this.notificationRepository.create(data);
+    const created = await this.notificationRepository.create(data);
+    this.notificationGateway?.emitToUser(
+      created.userId,
+      NotificationMapper.toResponseDto(created),
+    );
+    return created;
   }
 
-  createManyNotifications(
+  async createManyNotifications(
     data: Array<{
       userId: number;
       type: NotificationType;
@@ -57,7 +66,17 @@ export class NotificationService {
       referenceId?: number;
     }>,
   ) {
-    return this.notificationRepository.createMany(data);
+    const result = await this.notificationRepository.createMany(data);
+    if (Array.isArray(result)) {
+      for (const item of result) {
+        this.notificationGateway?.emitToUser(
+          item.userId,
+          NotificationMapper.toResponseDto(item),
+        );
+      }
+      return { count: result.length };
+    }
+    return result;
   }
 
   private async findOwned(id: number, user: Requester) {

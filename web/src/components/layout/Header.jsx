@@ -9,15 +9,18 @@ import { getMyProfile } from '@/lib/identity-api';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, Bell, Menu, X } from 'lucide-react';
 import { getMyNotifications } from '@/lib/notification-api';
+import { connectNotificationSocket } from '@/lib/notification-socket';
 import NotificationModal from './NotificationModal';
 
 export default function Header() {
     const [profile, setProfile] = useState(null);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [authReady, setAuthReady] = useState(false);
+    const [activeToken, setActiveToken] = useState(null);
     const [notifications, setNotifications] = useState([]);
     const [unreadNotifications, setUnreadNotifications] = useState(0);
     const [notificationModalOpen, setNotificationModalOpen] = useState(false);
+    const [realtimeToast, setRealtimeToast] = useState(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const pathname = usePathname();
@@ -29,12 +32,14 @@ export default function Header() {
             const request = ++generation;
             const token = localStorage.getItem('accessToken');
             setIsLoggedIn(Boolean(token));
+            setActiveToken(token || null);
             setAuthReady(true);
             setProfile(null);
             if (!token) {
                 setNotifications([]);
                 setUnreadNotifications(0);
                 setNotificationModalOpen(false);
+                setRealtimeToast(null);
                 return;
             }
             try {
@@ -72,6 +77,36 @@ export default function Header() {
             window.removeEventListener('storage', onStorage);
         };
     }, [pathname]);
+
+    useEffect(() => {
+        if (!activeToken) return;
+        const socket = connectNotificationSocket(activeToken);
+        let toastTimer = null;
+
+        socket.on('connect_error', (err) => {
+            console.warn('[NotificationSocket] connect_error:', err?.message || err);
+        });
+
+        socket.on('notification:new', (incoming) => {
+            if (!incoming || !incoming.id) return;
+            setNotifications((prev) => {
+                const next = prev.some((item) => item.id === incoming.id)
+                    ? prev
+                    : [incoming, ...prev];
+                setUnreadNotifications(next.filter((item) => !item.isRead).length);
+                return next;
+            });
+            setRealtimeToast(incoming);
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => setRealtimeToast(null), 4500);
+            window.dispatchEvent(new CustomEvent('notification:new', { detail: incoming }));
+        });
+
+        return () => {
+            if (toastTimer) clearTimeout(toastTimer);
+            socket.disconnect();
+        };
+    }, [activeToken]);
 
     useEffect(() => {
         setMobileMenuOpen(false);
@@ -243,6 +278,39 @@ export default function Header() {
                 )}
             </div>
         </header>
+        {realtimeToast && (
+            <div
+                role="status"
+                onClick={() => {
+                    setRealtimeToast(null);
+                    setNotificationModalOpen(true);
+                }}
+                className="fixed right-4 top-20 z-[95] flex max-w-sm cursor-pointer items-start gap-3 rounded-2xl border border-teal-200 bg-white p-3.5 shadow-xl transition hover:border-[#006971]"
+            >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#006971]">
+                    <Bell size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-[#163438]">
+                        {realtimeToast.title || 'Thông báo mới'}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                        {realtimeToast.content}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Đóng thông báo nhanh"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setRealtimeToast(null);
+                    }}
+                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                >
+                    <X size={14} />
+                </button>
+            </div>
+        )}
         </>
     );
 }
