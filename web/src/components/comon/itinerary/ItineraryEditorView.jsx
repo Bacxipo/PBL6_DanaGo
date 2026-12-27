@@ -55,6 +55,7 @@ export default function ItineraryEditorView({
     onEditInfo,
     onDeletePlace,
     onUpdateTime,
+    onUpdateEndTime,
     onAddPlace,
     onAddCustomActivity,
     onToggleChecklist,
@@ -214,14 +215,16 @@ export default function ItineraryEditorView({
                                                         </div>
                                                         <div
                                                             onClick={() => setIsMapExpanded(true)}
-                                                            className="h-[240px] w-full cursor-pointer relative"
+                                                            className="h-[240px] w-full cursor-pointer relative overflow-hidden"
                                                             title="Bấm để phóng to bản đồ"
                                                         >
-                                                            <AiPlanMap
-                                                                plan={mapPlan}
-                                                                activeDay={Number(activeDay)}
-                                                                onActiveDayChange={(d) => d && setActiveDay(Number(d))}
-                                                            />
+                                                            {!isMapExpanded && (
+                                                                <AiPlanMap
+                                                                    plan={mapPlan}
+                                                                    activeDay={Number(activeDay)}
+                                                                    onActiveDayChange={(d) => d && setActiveDay(Number(d))}
+                                                                />
+                                                            )}
                                                         </div>
                                                     </div>
                                                 )}
@@ -329,6 +332,7 @@ export default function ItineraryEditorView({
                                                                                         isLast={index === session.items.length - 1}
                                                                                         onDelete={(id) => onDeletePlace(activeDay, id)}
                                                                                         onUpdateTime={(id, newTime) => onUpdateTime(activeDay, id, newTime)}
+                                                                                        onUpdateEndTime={(id, newEndTime) => onUpdateEndTime && onUpdateEndTime(activeDay, id, newEndTime)}
                                                                                         onToggleChecklist={(actId, chkId) =>
                                                                                             onToggleChecklist(activeDay, actId, chkId)
                                                                                         }
