@@ -27,7 +27,7 @@ export default function ExperiencePostForm({ postType, content, onChangeContent,
         className="w-full text-center border-none focus:outline-none resize-none text-base sm:text-lg font-medium text-gray-700 placeholder-gray-400 bg-transparent leading-relaxed"
       />
     </div>
-    {postType === 'trai-nghiem' && <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MapPin size={16} className="text-[#006971]" /> Gắn địa điểm <span className="font-normal text-slate-400">(không bắt buộc)</span></span>
         {selectedDestination && <button type="button" onClick={() => onSelectDestination(null)} disabled={isSubmitting} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-red-600"><X size={14} /> Bỏ chọn</button>}
@@ -43,7 +43,7 @@ export default function ExperiencePostForm({ postType, content, onChangeContent,
           {searchTerm.trim() && <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-white">{filteredDestinations.length ? filteredDestinations.map((place) => <button type="button" key={place.id} onClick={() => { onSelectDestination(place); setSearchTerm(''); }} className="flex w-full items-start gap-2 border-b border-slate-100 px-3 py-2.5 text-left last:border-0 hover:bg-teal-50"><MapPin size={15} className="mt-0.5 shrink-0 text-[#006971]" /><span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-700">{place.name}</span><span className="block truncate text-xs text-slate-500">{place.address || place.district || 'Đà Nẵng'}</span></span></button>) : <p className="px-3 py-3 text-sm text-slate-500">Không tìm thấy địa điểm.</p>}</div>}
         </>
       )}
-    </div>}
+    </div>
     {files.length > 0 && <PostImagePreview files={files} onRemoveImage={onRemoveImage} disabled={isSubmitting} />}
     </div>
   );

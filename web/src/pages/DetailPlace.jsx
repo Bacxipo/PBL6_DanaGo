@@ -25,7 +25,8 @@ import PlaceMap from '../components/comon/place/PlaceMap';
 import PlaceReview from '../components/comon/review/PlaceReview';
 import ReviewForm from '../components/comon/review/ReviewForm';
 import { getDestinationById } from '@/lib/destination-api';
-import { getDestinationReviews } from '@/lib/review-api';
+import { deleteReview, getDestinationReviews, updateReview } from '@/lib/review-api';
+import { getMyProfile } from '@/lib/identity-api';
 
 export default function DetailPlace({ id: propId }) {
     const params = useParams();
@@ -42,6 +43,9 @@ export default function DetailPlace({ id: propId }) {
 
     const [reviewList, setReviewList] = useState([]);
     const [reviewsLoading, setReviewsLoading] = useState(false);
+    const [currentUserId, setCurrentUserId] = useState(null);
+    const [editingReview, setEditingReview] = useState(null);
+    const [savingReview, setSavingReview] = useState(false);
     const [copyToast, setCopyToast] = useState(false);
 
     // Tải thông tin đánh giá
@@ -83,6 +87,71 @@ export default function DetailPlace({ id: propId }) {
         loadPlace();
         fetchReviews();
     }, [id]);
+
+    useEffect(() => {
+        let active = true;
+        const syncUser = async () => {
+            const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+            if (!token) {
+                if (active) setCurrentUserId(null);
+                return;
+            }
+            try {
+                const user = await getMyProfile(token);
+                if (active && token === localStorage.getItem('accessToken')) {
+                    setCurrentUserId(user?.id ?? null);
+                }
+            } catch {
+                if (active) setCurrentUserId(null);
+            }
+        };
+        const onStorage = (event) => {
+            if (event.key === 'accessToken' || event.key === null) syncUser();
+        };
+        syncUser();
+        window.addEventListener('auth-changed', syncUser);
+        window.addEventListener('storage', onStorage);
+        return () => {
+            active = false;
+            window.removeEventListener('auth-changed', syncUser);
+            window.removeEventListener('storage', onStorage);
+        };
+    }, []);
+
+    const handleDeleteReview = async (review) => {
+        if (!window.confirm('Bạn có chắc muốn xóa đánh giá này?')) return;
+        const token = localStorage.getItem('accessToken');
+        if (!token) return;
+        try {
+            await deleteReview(review.id, token);
+            setReviewList((prev) => prev.filter((item) => item.id !== review.id));
+        } catch (err) {
+            alert(err instanceof Error ? err.message : 'Không thể xóa đánh giá.');
+        }
+    };
+
+    const handleSaveEditedReview = async (event) => {
+        event.preventDefault();
+        if (!editingReview || savingReview) return;
+        const token = localStorage.getItem('accessToken');
+        if (!token) return;
+        setSavingReview(true);
+        try {
+            const updated = await updateReview(
+                editingReview.id,
+                { rating: editingReview.rating, comment: editingReview.comment },
+                token,
+            );
+            setReviewList((prev) =>
+                prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+            );
+            setEditingReview(null);
+        } catch (err) {
+            alert(err instanceof Error ? err.message : 'Không thể cập nhật đánh giá.');
+        } finally {
+            setSavingReview(false);
+        }
+    };
 
     // Phím tắt bàn phím khi mở xem ảnh toàn màn hình
     useEffect(() => {
@@ -405,18 +474,34 @@ export default function DetailPlace({ id: propId }) {
                             </div>
                         ) : reviewList.length > 0 ? (
                             <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 divide-y divide-slate-100">
-                                {reviewList.map((review) => (
-                                    <div key={review.id} className="pt-4 first:pt-0">
-                                        <PlaceReview
-                                            avataUrl={review.user?.avatarUrl}
-                                            name={review.user?.fullName || 'Người dùng ẩn danh'}
-                                            stars={review.rating}
-                                            comment={review.comment}
-                                            createdAt={review.createdAt}
-                                            images={review.images}
-                                        />
-                                    </div>
-                                ))}
+                                {reviewList.map((review) => {
+                                    const reviewOwnerId = review.userId ?? review.user?.id;
+                                    const canManage = Boolean(
+                                        currentUserId && reviewOwnerId && Number(currentUserId) === Number(reviewOwnerId),
+                                    );
+                                    return (
+                                        <div key={review.id} className="pt-4 first:pt-0">
+                                            <PlaceReview
+                                                userId={reviewOwnerId}
+                                                avataUrl={review.user?.avatarUrl}
+                                                name={review.user?.fullName || 'Người dùng ẩn danh'}
+                                                stars={review.rating}
+                                                comment={review.comment}
+                                                createdAt={review.createdAt}
+                                                images={review.images}
+                                                canManage={canManage}
+                                                onEdit={() =>
+                                                    setEditingReview({
+                                                        id: review.id,
+                                                        rating: review.rating,
+                                                        comment: review.comment || '',
+                                                    })
+                                                }
+                                                onDelete={() => handleDeleteReview(review)}
+                                            />
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <div className="py-8 text-center text-slate-500 bg-slate-50 rounded-2xl border border-slate-200/60">
@@ -451,6 +536,67 @@ export default function DetailPlace({ id: propId }) {
                     </div>
                 </aside>
             </div>
+
+            {editingReview && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+                    onClick={() => setEditingReview(null)}
+                >
+                    <form
+                        onSubmit={handleSaveEditedReview}
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+                    >
+                        <h4 className="text-lg font-bold text-[#163438]">Sửa đánh giá</h4>
+                        <div className="flex gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                    key={star}
+                                    type="button"
+                                    onClick={() =>
+                                        setEditingReview((prev) => ({ ...prev, rating: star }))
+                                    }
+                                    className="cursor-pointer"
+                                >
+                                    <Star
+                                        size={25}
+                                        className={
+                                            star <= editingReview.rating
+                                                ? 'fill-amber-400 text-amber-400'
+                                                : 'text-slate-300'
+                                        }
+                                    />
+                                </button>
+                            ))}
+                        </div>
+                        <textarea
+                            value={editingReview.comment}
+                            onChange={(e) =>
+                                setEditingReview((prev) => ({ ...prev, comment: e.target.value }))
+                            }
+                            rows={4}
+                            className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:border-[#006971]"
+                            required
+                        />
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setEditingReview(null)}
+                                className="cursor-pointer rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={savingReview}
+                                className="cursor-pointer rounded-xl bg-[#006971] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00555c] disabled:opacity-50"
+                            >
+                                {savingReview ? 'Đang lưu...' : 'Lưu'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {/* Modal Xem Ảnh Toàn Màn Hình (Fullscreen Lightbox) */}
             {isLightboxOpen && currentImg && (

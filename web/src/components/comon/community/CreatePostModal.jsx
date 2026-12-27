@@ -254,7 +254,7 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
                   `${placeData.openTime} - ${placeData.closeTime}`,
               },
             }
-            : postType === 'trai-nghiem' && selectedDestination ? { destinationId: selectedDestination.id } : {}),
+            : (postType === 'trai-nghiem' || postType === 'hoi-dap') && selectedDestination ? { destinationId: selectedDestination.id } : {}),
         },
         files,
         token,

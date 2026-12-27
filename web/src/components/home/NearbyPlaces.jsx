@@ -39,7 +39,7 @@ export default function NearbyPlaces({ favoriteState }) {
                     const places = await getNearbyDestinations(
                         coords.latitude,
                         coords.longitude,
-                        6,
+                        4,
                         controller.signal,
                     );
 
