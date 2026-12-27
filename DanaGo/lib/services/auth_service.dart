@@ -10,7 +10,12 @@ import 'package:smarttrip/services/notification_service.dart';
 import 'package:smarttrip/services/review_service.dart';
 
 class AuthService extends ChangeNotifier {
-  AuthService._();
+  AuthService._() {
+    // Backend trả 401 cho request có token → xóa phiên trên máy
+    ApiClient.onSessionEnded = (_) {
+      logout();
+    };
+  }
   static final AuthService instance = AuthService._();
 
   static const _storage = FlutterSecureStorage();

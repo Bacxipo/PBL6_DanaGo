@@ -1,5 +1,17 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
+export const AUTH_NOTICE_KEY = 'authNotice';
+
+// Token hết hạn / tài khoản bị khóa giữa phiên: xóa phiên, báo lý do và về trang đăng nhập
+function endSession(message: string) {
+  if (typeof window === 'undefined' || !localStorage.getItem('accessToken')) return;
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('passwordResetRequired');
+  sessionStorage.setItem(AUTH_NOTICE_KEY, message);
+  window.dispatchEvent(new Event('auth-changed'));
+  if (!window.location.pathname.startsWith('/login')) window.location.assign('/login');
+}
+
 interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: object | FormData;
@@ -27,11 +39,11 @@ export async function apiRequest<T>(
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const message = data?.message;
-    throw new Error(
-      Array.isArray(message)
-        ? message.join(', ')
-        : message || `Yêu cầu thất bại (${res.status})`,
-    );
+    const text = Array.isArray(message)
+      ? message.join(', ')
+      : message || `Yêu cầu thất bại (${res.status})`;
+    if (res.status === 401 && token) endSession(text);
+    throw new Error(text);
   }
 
   return data as T;
@@ -58,6 +70,10 @@ export async function fetchApi<T>(endpoint: string, options?: RequestInit): Prom
   });
 
   if (!res.ok) {
+    if (res.status === 401 && headers['Authorization']) {
+      const data = await res.json().catch(() => null);
+      endSession(data?.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    }
     throw new Error(`API Error: ${res.status} ${res.statusText}`);
   }
 
