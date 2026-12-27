@@ -19,10 +19,14 @@ export default function RecommendedPlaces({ favoriteState }) {
         async function loadRecommendations() {
             const version = ++generation;
             const token = localStorage.getItem('accessToken');
-            setRecommendationsLoading(true);
             setRecommendationsError('');
             setRecommendedPlaces([]);
             setRecommendationsSignedIn(Boolean(token));
+            if (!token) {
+                setRecommendationsLoading(false);
+                return;
+            }
+            setRecommendationsLoading(true);
             try {
                 const data = await getRecommendedDestinations(token);
                 if (
@@ -46,6 +50,8 @@ export default function RecommendedPlaces({ favoriteState }) {
             window.removeEventListener('auth-changed', loadRecommendations);
         };
     }, [recommendationsReloadKey]);
+
+    if (!recommendationsSignedIn) return null;
 
     return (
         <>

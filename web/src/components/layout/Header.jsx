@@ -120,17 +120,19 @@ export default function Header() {
                     >
                         Cộng đồng
                     </Link>
-                    <Link
-                        href="/ai-plan"
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all ${
-                            pathname === '/ai-plan'
-                                ? 'bg-[#006971] text-white shadow-xs'
-                                : 'bg-[#e6f4f5] text-[#006971] hover:bg-[#d4eff1]'
-                        }`}
-                    >
-                        <Sparkles size={13} className="text-amber-500 fill-amber-400" />
-                        <span>AI Plan</span>
-                    </Link>
+                    {authReady && isLoggedIn && (
+                        <Link
+                            href="/ai-plan"
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                pathname === '/ai-plan'
+                                    ? 'bg-[#006971] text-white shadow-xs'
+                                    : 'bg-[#e6f4f5] text-[#006971] hover:bg-[#d4eff1]'
+                            }`}
+                        >
+                            <Sparkles size={13} className="text-amber-500 fill-amber-400" />
+                            <span>AI Plan</span>
+                        </Link>
+                    )}
                 </nav>
                 <div className="flex items-center justify-end gap-2">
                     <div className="hidden min-w-24 items-center justify-end gap-3 lg:flex">
@@ -180,7 +182,7 @@ export default function Header() {
                             <Link href="/lodging" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/lodging')}>Nơi lưu trú</Link>
                             {authReady && isLoggedIn && <Link href="/itinerary" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/itinerary')}>Lịch trình</Link>}
                             <Link href="/community" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/community')}>Cộng đồng</Link>
-                            <Link href="/ai-plan" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/ai-plan')}>✨ AI Plan</Link>
+                            {authReady && isLoggedIn && <Link href="/ai-plan" onClick={() => setMobileMenuOpen(false)} className={getLinkClass('/ai-plan')}>✨ AI Plan</Link>}
                         </nav>
 
                         {authReady && (
