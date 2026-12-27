@@ -105,11 +105,42 @@ describe('FeedService', () => {
   });
 
   it('updatePostStatus gửi notification tương ứng cho chủ bài viết', async () => {
-    feedRepository.moderatePost.mockResolvedValue({ id: 5, userId: 2, status: ContentStatus.APPROVED });
+    feedRepository.moderatePost.mockResolvedValue({
+      post: { id: 5, userId: 2, status: ContentStatus.APPROVED },
+      previousStatus: ContentStatus.PENDING,
+    });
     await service.updatePostStatus(5, ContentStatus.APPROVED);
     expect(notificationService.createNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 2, type: NotificationType.COMMUNITY, referenceId: 5 }),
+      expect.objectContaining({
+        userId: 2,
+        type: NotificationType.COMMUNITY,
+        referenceId: 5,
+        title: 'Bài viết đã được duyệt',
+      }),
     );
+  });
+
+  it('updatePostStatus gỡ bài đã duyệt thì báo "đã bị gỡ"', async () => {
+    feedRepository.moderatePost.mockResolvedValue({
+      post: { id: 5, userId: 2, status: ContentStatus.REJECTED },
+      previousStatus: ContentStatus.APPROVED,
+    });
+    const result = await service.updatePostStatus(5, ContentStatus.REJECTED);
+    expect(result).toEqual(
+      expect.objectContaining({ id: 5, status: ContentStatus.REJECTED }),
+    );
+    expect(notificationService.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 2, title: 'Bài viết đã bị gỡ' }),
+    );
+  });
+
+  it('updatePostStatus bấm lại cùng trạng thái thì không gửi thông báo', async () => {
+    feedRepository.moderatePost.mockResolvedValue({
+      post: { id: 5, userId: 2, status: ContentStatus.REJECTED },
+      previousStatus: ContentStatus.REJECTED,
+    });
+    await service.updatePostStatus(5, ContentStatus.REJECTED);
+    expect(notificationService.createNotification).not.toHaveBeenCalled();
   });
 
   it('toggleLike, addComment, deletePost, updateComment kiểm tra quyền và trạng thái APPROVED', async () => {

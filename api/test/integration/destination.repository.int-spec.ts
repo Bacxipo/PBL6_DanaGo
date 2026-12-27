@@ -1,7 +1,11 @@
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, FeedPostType } from '@prisma/client';
 import { PrismaService } from '../../src/shared/database/prisma.service';
 import { DestinationRepository } from '../../src/modules/destination/repositories/destination.repository';
-import { createCategory, createDestination } from '../utils/factories';
+import {
+  createCategory,
+  createDestination,
+  createUser,
+} from '../utils/factories';
 import { resetDb } from '../utils/prisma-test.helper';
 
 describe('DestinationRepository (integration)', () => {
@@ -40,6 +44,37 @@ describe('DestinationRepository (integration)', () => {
     const approved = await repository.findAll(ContentStatus.APPROVED, 'Mỹ Khê', cat.id);
     expect(approved).toHaveLength(1);
     expect(approved[0].name).toBe('Bãi biển Mỹ Khê');
+  });
+
+  it('findAll proposalsOnly chỉ lấy địa điểm đề xuất từ bài đăng', async () => {
+    const user = await createUser(prisma);
+    await createDestination(prisma, {
+      name: 'Admin tạo',
+      status: ContentStatus.APPROVED,
+    });
+    const proposed = await createDestination(prisma, {
+      name: 'Người dùng đề xuất',
+      status: ContentStatus.APPROVED,
+    });
+    await prisma.feedPost.create({
+      data: {
+        userId: user.id,
+        content: 'Đề xuất địa điểm',
+        postType: FeedPostType.NEW_DESTINATION,
+        destinationId: proposed.id,
+      },
+    });
+
+    const all = await repository.findAll(ContentStatus.APPROVED);
+    expect(all).toHaveLength(2);
+    const onlyProposals = await repository.findAll(
+      ContentStatus.APPROVED,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(onlyProposals.map((d) => d.name)).toEqual(['Người dùng đề xuất']);
   });
 
   it('findFeatured chỉ trả về địa điểm APPROVED và isFeatured = true', async () => {

@@ -104,15 +104,11 @@ export class FeedRepository {
         throw new NotFoundException('Không tìm thấy bài viết.');
       }
 
-      // Gọi lại cùng trạng thái không tạo thêm địa điểm.
-      if (post.status === status) {
-        return post;
-      }
+      const previousStatus = post.status;
 
-      if (post.status !== ContentStatus.PENDING) {
-        throw new ConflictException(
-          'Bài viết đã được xử lý.',
-        );
+      // Gọi lại cùng trạng thái: không đổi gì.
+      if (previousStatus === status) {
+        return { post, previousStatus };
       }
 
       const isNewDestination =
@@ -122,11 +118,12 @@ export class FeedRepository {
         throw new BadRequestException('Post has no linked destination.');
       }
 
-      // Chỉ một transaction được chuyển bài khỏi PENDING.
+      // Cho phép gỡ bài đã duyệt (APPROVED -> REJECTED) và duyệt lại bài đã từ chối.
+      // Chỉ cập nhật nếu trạng thái vẫn là trạng thái vừa đọc, tránh hai admin xử lý cùng lúc.
       const claimed = await tx.feedPost.updateMany({
         where: {
           id,
-          status: ContentStatus.PENDING,
+          status: previousStatus,
         },
         data: { status },
       });
@@ -137,10 +134,11 @@ export class FeedRepository {
         );
       }
 
-      return tx.feedPost.findUniqueOrThrow({
+      const updated = await tx.feedPost.findUniqueOrThrow({
         where: { id },
         include: feedPostInclude,
       });
+      return { post: updated, previousStatus };
     });
   }
 

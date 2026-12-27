@@ -135,7 +135,9 @@ export const userApi = {
 
 export const destinationApi = {
   listAll: () => listAll<Destination>('/destinations'),
-  listByStatus: (status: ContentStatus) => api.get<Destination[]>('/destinations', { status }),
+  // Chỉ địa điểm người dùng đề xuất qua bài đăng (không gồm điểm đến admin tự tạo)
+  listProposals: (status: ContentStatus) =>
+    api.get<Destination[]>('/destinations', { status, proposals: 'true' }),
   getById: (id: number) => api.get<Destination>(`/destinations/${id}`),
   create: (input: DestinationInput) => createApproved<Destination>('/destinations', input),
   update: (id: number, input: DestinationInput) => api.put<Destination>(`/destinations/${id}`, input),
