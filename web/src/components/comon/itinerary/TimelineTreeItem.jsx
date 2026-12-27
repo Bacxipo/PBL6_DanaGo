@@ -89,6 +89,7 @@ const TYPE_CONFIGS = {
         isLast = false,
         onDelete,
         onUpdateTime,
+        onUpdateEndTime,
         onToggleChecklist,
         onAddChecklist,
         onDeleteChecklist,
@@ -116,7 +117,7 @@ const TYPE_CONFIGS = {
             <div className="relative flex items-start gap-4 sm:gap-6 group">
                 {/* CỘT TRÁI: DÒNG THỜI GIAN VÀ NÚT CÂY (TREE STEM & NODE) */}
                     <div className="flex flex-col items-center shrink-0 w-20 sm:w-24 pt-1">
-                        {/* Khung giờ chọn theo đồng hồ / 0-23h */}
+                        {/* Khung giờ bắt đầu và kết thúc (kích thước bằng nhau) */}
                         <TimePicker24h
                             value={item.time || '08:00'}
                             compact={true}
@@ -124,11 +125,14 @@ const TYPE_CONFIGS = {
                                 if (onUpdateTime) onUpdateTime(item.id, newTime);
                             }}
                         />
-                        {item.endTime && (
-                            <span className="mt-1 text-[11px] font-medium text-slate-500">
-                                → {item.endTime}
-                            </span>
-                        )}
+                        <span className="my-0.5 text-[10px] font-bold text-slate-400">↓</span>
+                        <TimePicker24h
+                            value={item.endTime || item.time || '10:00'}
+                            compact={true}
+                            onChange={(newEndTime) => {
+                                if (onUpdateEndTime) onUpdateEndTime(item.id, newEndTime);
+                            }}
+                        />
 
                             {/* Nút icon tròn trên cây */}
                 <div

@@ -448,6 +448,8 @@ export default function ItineraryDetail({ isStandalone = false }) {
         setHasUnsavedChanges(true);
     };
 
+    // Chỉnh sửa giờ kết thúc của một hoạt động (chỉ giữ 1 bản sau handleUpdateTime)
+
     const hasDuplicateTime = (dayPlaces, targetTime, excludeItemId = null) =>
         dayPlaces.some((p) => p.id !== excludeItemId && (p.time || '08:00') === targetTime);
 
@@ -489,6 +491,26 @@ export default function ItineraryDetail({ isStandalone = false }) {
         const updated = dayPlaces.map((p) => (p.id === itemId ? { ...p, time: newTime } : p));
         updated.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
+        setWorkingItinerary({
+            ...workingItinerary,
+            days: {
+                ...workingItinerary.days,
+                [dayId]: updated,
+            },
+        });
+        setHasUnsavedChanges(true);
+    };
+
+    // Chỉnh sửa giờ kết thúc của một hoạt động
+    const handleUpdateEndTime = (dayId, itemId, newEndTime) => {
+        if (!workingItinerary) return;
+        const dayPlaces = workingItinerary.days?.[dayId] || [];
+        const target = dayPlaces.find((p) => p.id === itemId);
+        if (target?.time && newEndTime < target.time) {
+            setToastMessage(`Giờ kết thúc (${newEndTime}) phải sau giờ bắt đầu (${target.time}).`);
+            return;
+        }
+        const updated = dayPlaces.map((p) => (p.id === itemId ? { ...p, endTime: newEndTime } : p));
         setWorkingItinerary({
             ...workingItinerary,
             days: {
@@ -706,6 +728,7 @@ export default function ItineraryDetail({ isStandalone = false }) {
                     }}
                     onDeletePlace={handleDeletePlace}
                     onUpdateTime={handleUpdateTime}
+                    onUpdateEndTime={handleUpdateEndTime}
                     onAddPlace={handleAddPlaceToItinerary}
                     onAddCustomActivity={handleAddCustomActivity}
                     onToggleChecklist={handleToggleChecklist}

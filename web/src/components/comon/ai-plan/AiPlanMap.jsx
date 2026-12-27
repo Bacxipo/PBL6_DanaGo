@@ -33,12 +33,18 @@ export default function AiPlanMap({
         if (!mapContainerRef.current) return;
 
         if (!mapInstanceRef.current) {
-            // Tọa độ trung tâm Đà Nẵng
+            // Giới hạn bản đồ trong khu vực Đà Nẵng - Quảng Nam
+            const danangQuangNamBounds = L.latLngBounds([14.95, 107.20], [16.30, 108.75]);
             const map = L.map(mapContainerRef.current, {
-                center: [16.0544, 108.2022],
+                center: [15.90, 108.22],
                 zoom: 11,
+                minZoom: 9,
+                maxZoom: 18,
+                maxBounds: danangQuangNamBounds,
+                maxBoundsViscosity: 1.0,
                 zoomControl: true,
             });
+            setTimeout(() => map.invalidateSize(), 100);
 
             // Sử dụng OpenStreetMap tile miễn phí, không yêu cầu API key
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
