@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ContentStatus, UserRole } from '@prisma/client';
 import { extractCoordinates } from '../../../shared/utils/map.utils';
+import { assertNoDuplicatePlace } from '../../../shared/utils/duplicate.utils';
 import { DiningRepository } from '../repositories/dining.repository';
 import { DiningMapper } from '../mappers/dining.mapper';
 import { DiningResponseDto, DiningImageDto } from '../dto/dining-response.dto';
@@ -70,11 +71,18 @@ export class DiningService {
   ): Promise<DiningResponseDto> {
     const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
     const coords = dto.addressUrl ? extractCoordinates(dto.addressUrl) : null;
+    const latitude = dto.latitude ?? coords?.latitude;
+    const longitude = dto.longitude ?? coords?.longitude;
+    assertNoDuplicatePlace(
+      { name: dto.name, district: dto.district, latitude, longitude },
+      await this.diningRepository.findAll({ status: 'ALL' }),
+      'Quán ăn/ẩm thực',
+    );
     const created = await this.diningRepository.create(
       {
         ...dto,
-        latitude: dto.latitude ?? coords?.latitude,
-        longitude: dto.longitude ?? coords?.longitude,
+        latitude,
+        longitude,
         status: isModerator ? dto.status : ContentStatus.PENDING,
       },
       createdBy,

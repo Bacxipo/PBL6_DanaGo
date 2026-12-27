@@ -43,13 +43,6 @@ const REGIONS = [
     { value: 'Tây Nam Quảng Nam', label: 'Tây Nam Quảng Nam' },
 ];
 
-const TIME_SLOTS = [
-    { value: 'ALL', label: 'Mọi khung giờ' },
-    { value: 'breakfast', label: 'Ăn sáng (≤ 08:00)' },
-    { value: 'lunch_dinner', label: 'Trưa & Tối' },
-    { value: 'late_night', label: 'Mở khuya (≥ 22:00)' },
-];
-
 const FALLBACK_IMAGES = [
     'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80',
     'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80',
@@ -60,16 +53,6 @@ const FALLBACK_IMAGES = [
 
 const ITEMS_PER_PAGE = 9;
 const MAX_PRICE_CEILING = 1000000;
-
-function hmToMinutes(hm, fallback = 420) {
-    if (!hm || typeof hm !== 'string') return fallback;
-    const parts = hm.split(':');
-    if (parts.length < 2) return fallback;
-    const h = Number(parts[0]);
-    const m = Number(parts[1]);
-    if (!Number.isFinite(h) || !Number.isFinite(m)) return fallback;
-    return h * 60 + m;
-}
 
 function formatPriceRange(item) {
     const pMin = Number(item.priceMin || 0);
@@ -96,7 +79,6 @@ export default function DiningPage() {
     const [selectedType, setSelectedType] = useState('ALL');
     const [selectedRegion, setSelectedRegion] = useState('ALL');
     const [selectedDistrict, setSelectedDistrict] = useState('ALL');
-    const [selectedTimeSlot, setSelectedTimeSlot] = useState('ALL');
     const [maxPrice, setMaxPrice] = useState(MAX_PRICE_CEILING);
     const [draftMaxPrice, setDraftMaxPrice] = useState(MAX_PRICE_CEILING);
     const [sortBy, setSortBy] = useState('rating'); // 'rating' | 'price_asc' | 'price_desc'
@@ -167,7 +149,6 @@ export default function DiningPage() {
         setSelectedType('ALL');
         setSelectedRegion('ALL');
         setSelectedDistrict('ALL');
-        setSelectedTimeSlot('ALL');
         setMaxPrice(MAX_PRICE_CEILING);
         setDraftMaxPrice(MAX_PRICE_CEILING);
         setSortBy('rating');
@@ -185,14 +166,6 @@ export default function DiningPage() {
                 if (maxPrice < MAX_PRICE_CEILING) {
                     const refPrice = Number(item.priceMin || item.priceMax || 0);
                     if (refPrice > maxPrice) return false;
-                }
-
-                if (selectedTimeSlot !== 'ALL') {
-                    const openMin = hmToMinutes(item.openTime, 420);
-                    const closeMin = hmToMinutes(item.closeTime, 1320);
-                    if (selectedTimeSlot === 'breakfast' && openMin > 480) return false;
-                    if (selectedTimeSlot === 'late_night' && closeMin < 1320) return false;
-                    if (selectedTimeSlot === 'lunch_dinner' && closeMin < 720) return false;
                 }
 
                 if (q) {
@@ -221,7 +194,6 @@ export default function DiningPage() {
         selectedType,
         selectedRegion,
         selectedDistrict,
-        selectedTimeSlot,
         maxPrice,
         sortBy,
     ]);
@@ -401,35 +373,6 @@ export default function DiningPage() {
                             <span>150k</span>
                             <span>500k</span>
                             <span>1 triệu+</span>
-                        </div>
-                    </div>
-
-                    {/* 5. Khung giờ phục vụ */}
-                    <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                            Khung Giờ Phục Vụ
-                        </label>
-                        <div className="grid grid-cols-2 gap-1.5">
-                            {TIME_SLOTS.map((slot) => {
-                                const active = selectedTimeSlot === slot.value;
-                                return (
-                                    <button
-                                        key={slot.value}
-                                        type="button"
-                                        onClick={() => {
-                                            setSelectedTimeSlot(slot.value);
-                                            setCurrentPage(1);
-                                        }}
-                                        className={`px-2.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                                            active
-                                                ? 'bg-teal-50 border-[#006971] text-[#006971]'
-                                                : 'bg-white border-slate-200 text-slate-600 hover:border-[#006971]/40'
-                                        }`}
-                                    >
-                                        {slot.label}
-                                    </button>
-                                );
-                            })}
                         </div>
                     </div>
                 </aside>

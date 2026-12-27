@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import Header from '@/components/Header';
-import { StatusBadge, StatusFilter, AsyncContent, EmptyState } from '@/components/ui';
+import { StatusBadge, StatusFilter, AsyncContent, EmptyState, Modal, ModalActions } from '@/components/ui';
 import { useApi, removeById, timeAgo, getImageUrl, getImageId } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
 import { useAction, useAuth, usePending } from '@/lib/context';
-import type { ContentStatus } from '@/lib/types';
-import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star, Trash2 } from 'lucide-react';
-import { destinationApi, feedApi, reviewApi, userApi } from '@/lib/api';
+import { DINING_TYPE_LABEL, type ContentStatus } from '@/lib/types';
+import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star, Trash2, Utensils, Hotel } from 'lucide-react';
+import { destinationApi, diningApi, feedApi, lodgingApi, reviewApi, userApi } from '@/lib/api';
 
-type Tab = 'reviews' | 'pois' | 'posts';
+type Tab = 'reviews' | 'pois' | 'dinings' | 'lodgings' | 'posts';
 
 // Nút duyệt / từ chối dùng chung cho cả 2 loại nội dung
 function ReviewButtons({ status, busy, onSet }: { status: ContentStatus; busy: boolean; onSet: (s: ContentStatus) => void }) {
@@ -36,22 +36,31 @@ export default function ModerationPage() {
   const { run, busy } = useAction();
   const [tab, setTab] = useState<Tab>('reviews');
   const [status, setStatus] = useState<ContentStatus>('PENDING');
+  const [confirmDelete, setConfirmDelete] = useState<{ id: number; author: string; place: string } | null>(null);
 
   // Review giờ luôn APPROVED ngay khi tạo/sửa (không còn hàng chờ duyệt) -> chỉ hiện danh sách đã duyệt,
   // không lọc theo "status" như 2 mục còn lại.
   const reviews = useApi(reviewApi.listApproved, [], tab === 'reviews');
   const pois = useApi(() => destinationApi.listByStatus(status), [status], tab === 'pois');
+  const dinings = useApi(() => diningApi.listByStatus(status), [status], tab === 'dinings');
+  const lodgings = useApi(() => lodgingApi.listByStatus(status), [status], tab === 'lodgings');
   const posts = useApi(() => feedApi.listByStatus(status), [status], tab === 'posts');
   // Chỉ ADMIN xem được danh sách tài khoản -> dùng để hiện tên người gửi địa điểm
   const users = useApi(userApi.list, [], user?.role === 'ADMIN');
   const userName = (id?: number) => users.data?.find((u) => u.id === id)?.fullName ?? (id ? `Tài khoản #${id}` : 'Quản trị viên');
 
   // Đổi trạng thái xong thì bỏ mục khỏi danh sách đang lọc
-  const moderate = (kind: 'pois' | 'posts', id: number, next: ContentStatus) =>
+  const moderate = (kind: 'pois' | 'dinings' | 'lodgings' | 'posts', id: number, next: ContentStatus) =>
     run(async () => {
       if (kind === 'pois') {
         await destinationApi.setStatus(id, next);
         pois.setData((xs) => removeById(xs, id));
+      } else if (kind === 'dinings') {
+        await diningApi.setStatus(id, next);
+        dinings.setData((xs) => removeById(xs, id));
+      } else if (kind === 'lodgings') {
+        await lodgingApi.setStatus(id, next);
+        lodgings.setData((xs) => removeById(xs, id));
       } else {
         await feedApi.setStatus(id, next);
         posts.setData((xs) => removeById(xs, id));
@@ -59,12 +68,14 @@ export default function ModerationPage() {
       refresh();
     }, next === 'APPROVED' ? 'Đã phê duyệt.' : 'Đã từ chối.');
 
-  // Đánh giá không còn hàng chờ duyệt nên thay "Từ chối" bằng "Xóa" (hỏi xác nhận vì không hoàn tác được)
-  const removeReview = (id: number, author: string, place: string) => {
-    if (!window.confirm(`Bạn có chắc muốn XÓA đánh giá của "${author}" tại "${place}"?\n\nĐánh giá sẽ bị xóa vĩnh viễn và không thể khôi phục.`)) return;
+  // Đánh giá không còn hàng chờ duyệt nên thay "Từ chối" bằng "Xóa" (xác nhận bằng modal trong app)
+  const confirmRemoveReview = () => {
+    if (!confirmDelete) return;
+    const targetId = confirmDelete.id;
     run(async () => {
-      await reviewApi.remove(id);
-      reviews.setData((xs) => removeById(xs, id));
+      await reviewApi.remove(targetId);
+      reviews.setData((xs) => removeById(xs, targetId));
+      setConfirmDelete(null);
       refresh();
     }, 'Đã xóa đánh giá.');
   };
@@ -72,6 +83,8 @@ export default function ModerationPage() {
   const tabs = [
     { key: 'reviews' as const, label: 'Đánh giá của du khách', icon: Star, count: counts.reviews },
     { key: 'pois' as const, label: 'Địa điểm đề xuất', icon: MapPin, count: counts.destinations },
+    { key: 'dinings' as const, label: 'Quán ăn đề xuất', icon: Utensils, count: counts.dinings },
+    { key: 'lodgings' as const, label: 'Nơi lưu trú đề xuất', icon: Hotel, count: counts.lodgings },
     { key: 'posts' as const, label: 'Bài đăng cộng đồng', icon: MessageSquare, count: counts.feedPosts }
   ];
 
@@ -124,7 +137,7 @@ export default function ModerationPage() {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => removeReview(r.id, r.user?.fullName ?? `Tài khoản #${r.userId}`, r.destination?.name ?? `Điểm đến #${r.destinationId}`)}
+                          onClick={() => setConfirmDelete({ id: r.id, author: r.user?.fullName ?? `Tài khoản #${r.userId}`, place: r.destination?.name ?? `Điểm đến #${r.destinationId}` })}
                           className="px-3 py-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                         >
                           <Trash2 className="w-3.5 h-3.5" /> Xóa
@@ -177,6 +190,90 @@ export default function ModerationPage() {
           </AsyncContent>
         )}
 
+        {tab === 'dinings' && (
+          <AsyncContent loading={dinings.loading} error={dinings.error} data={dinings.data} onRetry={dinings.reload}>
+            {(list) =>
+              list.length === 0 ? (
+                <EmptyState icon={Utensils} title="Không có quán ăn / ẩm thực nào trong mục này" />
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {list.map((d) => (
+                    <div key={d.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
+                      {d.images?.[0] && <img src={getImageUrl(d.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-700">{d.district}</span>
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-teal-50 text-[#006971]">{DINING_TYPE_LABEL[d.type] ?? d.type}</span>
+                          </div>
+                          <h4 className="font-bold text-base text-gray-900 mt-1">{d.name}</h4>
+                        </div>
+                        <StatusBadge status={d.status} />
+                      </div>
+                      {d.description && <p className="text-xs text-gray-600 leading-relaxed bg-[#e6f4f2] p-3 rounded-xl">&ldquo;{d.description}&rdquo;</p>}
+                      <dl className="grid grid-cols-2 gap-2 text-xs">
+                        <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Giờ mở cửa</dt><dd className="text-gray-800">{d.openTime || d.closeTime ? `${d.openTime ?? '?'} - ${d.closeTime ?? '?'}` : '—'}</dd></div>
+                        <div>
+                          <dt className="text-gray-400 text-[10px] uppercase font-semibold">Bản đồ</dt>
+                          <dd>{d.addressUrl ? <a href={d.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
+                        </div>
+                        <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Món nổi bật</dt><dd className="text-gray-800">{d.dishes ?? '—'}</dd></div>
+                        <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Khoảng giá</dt><dd className="text-gray-800">{d.priceMin != null || d.priceMax != null ? `${(d.priceMin ?? 0).toLocaleString('vi-VN')} - ${(d.priceMax ?? 0).toLocaleString('vi-VN')} đ` : '—'}</dd></div>
+                      </dl>
+                      <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-gray-500">Người gửi: <b className="text-gray-700">{userName(d.createdBy)}</b> · {timeAgo(d.createdAt)}</span>
+                        <ReviewButtons status={d.status} busy={busy} onSet={(s) => moderate('dinings', d.id, s)} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+          </AsyncContent>
+        )}
+
+        {tab === 'lodgings' && (
+          <AsyncContent loading={lodgings.loading} error={lodgings.error} data={lodgings.data} onRetry={lodgings.reload}>
+            {(list) =>
+              list.length === 0 ? (
+                <EmptyState icon={Hotel} title="Không có nơi lưu trú nào trong mục này" />
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {list.map((l) => (
+                    <div key={l.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
+                      {l.images?.[0] && <img src={getImageUrl(l.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-700">{l.district}</span>
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-teal-50 text-[#006971]">{l.type}</span>
+                          </div>
+                          <h4 className="font-bold text-base text-gray-900 mt-1">{l.name}</h4>
+                        </div>
+                        <StatusBadge status={l.status} />
+                      </div>
+                      {l.description && <p className="text-xs text-gray-600 leading-relaxed bg-[#e6f4f2] p-3 rounded-xl">&ldquo;{l.description}&rdquo;</p>}
+                      <dl className="grid grid-cols-2 gap-2 text-xs">
+                        <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Giá / đêm</dt><dd className="text-gray-800">{l.pricePerNight ? `${l.pricePerNight.toLocaleString('vi-VN')} đ` : '—'}</dd></div>
+                        <div>
+                          <dt className="text-gray-400 text-[10px] uppercase font-semibold">Bản đồ</dt>
+                          <dd>{l.addressUrl ? <a href={l.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
+                        </div>
+                        <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Check-in / out</dt><dd className="text-gray-800">{l.checkin || l.checkout ? `${l.checkin ?? '?'} - ${l.checkout ?? '?'}` : '—'}</dd></div>
+                        <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Số khách tối đa</dt><dd className="text-gray-800">{l.maxGuests ?? '—'}</dd></div>
+                      </dl>
+                      <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-gray-500">{timeAgo(l.createdAt)}</span>
+                        <ReviewButtons status={l.status} busy={busy} onSet={(s) => moderate('lodgings', l.id, s)} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+          </AsyncContent>
+        )}
+
         {tab === 'posts' && (
           <AsyncContent loading={posts.loading} error={posts.error} data={posts.data} onRetry={posts.reload}>
             {(list) =>
@@ -209,6 +306,26 @@ export default function ModerationPage() {
           </AsyncContent>
         )}
       </div>
+
+      {confirmDelete && (
+        <Modal title="Xóa đánh giá" icon={Trash2} maxWidth="max-w-md" onClose={() => setConfirmDelete(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              confirmRemoveReview();
+            }}
+            className="space-y-4"
+          >
+            <p className="text-sm text-gray-700 leading-relaxed">
+              Bạn có chắc muốn xóa đánh giá của <b>{confirmDelete.author}</b> tại <b>{confirmDelete.place}</b>?
+            </p>
+            <p className="text-xs text-rose-600 font-medium">
+              Đánh giá sẽ bị xóa vĩnh viễn và không thể khôi phục.
+            </p>
+            <ModalActions onCancel={() => setConfirmDelete(null)} submitLabel="Xóa vĩnh viễn" busy={busy} danger />
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -12,6 +12,8 @@ export default function Header({ title, breadcrumb }: { title: string; breadcrum
   const tasks = [
     { label: 'đánh giá chờ duyệt', count: counts.reviews, href: '/moderation' },
     { label: 'địa điểm đề xuất chờ duyệt', count: counts.destinations, href: '/moderation' },
+    { label: 'quán ăn đề xuất chờ duyệt', count: counts.dinings, href: '/moderation' },
+    { label: 'nơi lưu trú đề xuất chờ duyệt', count: counts.lodgings, href: '/moderation' },
     { label: 'bài đăng cộng đồng chờ duyệt', count: counts.feedPosts, href: '/moderation' },
     { label: 'sự kiện chờ duyệt', count: counts.events, href: '/events' }
   ].filter((t) => t.count > 0);
