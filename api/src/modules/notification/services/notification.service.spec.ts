@@ -3,10 +3,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationType } from '@prisma/client';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { NotificationService } from './notification.service';
+import { NotificationGateway } from '../gateways/notification.gateway';
 
 describe('NotificationService', () => {
   let service: NotificationService;
   let notificationRepository: Record<string, jest.Mock>;
+  let notificationGateway: { emitToUser: jest.Mock };
 
   const notif = {
     id: 1,
@@ -30,11 +32,13 @@ describe('NotificationService', () => {
       create: jest.fn(),
       createMany: jest.fn(),
     };
+    notificationGateway = { emitToUser: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationService,
         { provide: NotificationRepository, useValue: notificationRepository },
+        { provide: NotificationGateway, useValue: notificationGateway },
       ],
     }).compile();
 
@@ -57,5 +61,25 @@ describe('NotificationService', () => {
     notificationRepository.findById.mockResolvedValueOnce(notif);
     const updated = await service.markAsRead(1, { sub: 10 });
     expect(updated.isRead).toBe(true);
+  });
+
+  it('createNotification và createManyNotifications đẩy realtime qua NotificationGateway', async () => {
+    notificationRepository.create.mockResolvedValueOnce(notif);
+    await service.createNotification({ userId: 10, type: NotificationType.SYSTEM, title: 'Hi', content: 'Body' });
+    expect(notificationGateway.emitToUser).toHaveBeenCalledWith(
+      10,
+      expect.objectContaining({ id: 1, type: NotificationType.SYSTEM, title: 'Hi', content: 'Body', isRead: false }),
+    );
+
+    notificationRepository.createMany.mockResolvedValueOnce([
+      notif,
+      { ...notif, id: 2, userId: 11 },
+    ]);
+    const res = await service.createManyNotifications([
+      { userId: 10, type: NotificationType.SYSTEM, title: 'Hi', content: 'Body' },
+      { userId: 11, type: NotificationType.SYSTEM, title: 'Hi', content: 'Body' },
+    ]);
+    expect(res).toEqual({ count: 2 });
+    expect(notificationGateway.emitToUser).toHaveBeenCalledTimes(3);
   });
 });

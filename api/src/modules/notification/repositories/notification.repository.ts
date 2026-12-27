@@ -60,8 +60,8 @@ export class NotificationRepository {
       referenceType?: string;
       referenceId?: number;
     }>,
-  ) {
-    if (data.length === 0) return { count: 0 };
-    return this.prisma.notification.createMany({ data });
+  ): Promise<NotificationEntity[]> {
+    if (data.length === 0) return [];
+    return this.prisma.notification.createManyAndReturn({ data });
   }
 }
