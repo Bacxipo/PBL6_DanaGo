@@ -57,7 +57,7 @@ pnpm --filter api test:e2e auth-flow.e2e-spec.ts
 - `utils/auth.helper.ts`: `signTestToken()` tạo JWT cho `USER` / `ADMIN`.
 - `utils/factories.ts`: tạo nhanh dữ liệu mẫu (`createUser`, `createCategory`, `createDestination`, `createReview`).
 
-### 1. Unit Tests (`src/**/*.spec.ts` — 34 files)
+### 1. Unit Tests (`src/**/*.spec.ts` — 34 files) 
 - **Shared & Utils:** `time.utils.spec.ts`, `map.utils.spec.ts`, `prisma.service.spec.ts`, `supabase-storage.service.spec.ts`, `current-user.decorator.spec.ts`
 - **Guards:** `jwt-auth.guard.spec.ts`, `optional-jwt-auth.guard.spec.ts`, `roles.guard.spec.ts`
 - **DTO Validation:** `register.dto.spec.ts`, `create-review.dto.spec.ts`, `chat-ai.dto.spec.ts`
@@ -88,7 +88,7 @@ pnpm --filter api test:e2e auth-flow.e2e-spec.ts
 - `ai-chat.e2e-spec.ts`: chat AI (mock `ai_service`) → lưu session → xem lịch sử chat.
 
 ---
-
+#
 ## Kiểm thử hiệu năng (Artillery) & Giao diện trình duyệt (Selenium)
 
 ### Artillery (Load Test API)
