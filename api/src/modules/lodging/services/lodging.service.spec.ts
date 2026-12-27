@@ -69,6 +69,7 @@ describe('LodgingService', () => {
 
   it('CRUD lodging và upload/delete image hoạt động đúng', async () => {
     await expect(service.getAllAmenities()).resolves.toEqual([{ id: 1, name: 'Wifi' }]);
+    lodgingRepository.findAll.mockResolvedValueOnce([]);
     const created = await service.createLodging({ name: 'Hotel A' } as any);
     expect(created.name).toBe('Hotel A');
 

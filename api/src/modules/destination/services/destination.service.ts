@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, forwardRef } from '@nestjs/common';
+import { assertNoDuplicatePlace, DuplicateCandidate } from '../../../shared/utils/duplicate.utils';
 import { DestinationRepository } from '../repositories/destination.repository';
 import { UserService } from '../../identity/services/user.service';
 import { DestinationMapper } from '../mappers/destination.mapper';
@@ -45,7 +46,18 @@ export class DestinationService {
     return this.destinationRepository.findCategories();
   }
 
+  async assertNotDuplicate(candidate: DuplicateCandidate): Promise<void> {
+    const existing = await this.destinationRepository.findAll();
+    assertNoDuplicatePlace(candidate, existing, 'Địa điểm');
+  }
+
   async createDestination(dto: CreateDestinationDto, userId?: number): Promise<DestinationResponseDto> {
+    await this.assertNotDuplicate({
+      name: dto.name,
+      district: dto.district,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+    });
     const created = await this.destinationRepository.create(dto, userId);
     this.notifyAiServiceReload();
     return DestinationMapper.toResponseDto(created);

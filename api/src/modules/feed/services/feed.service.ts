@@ -26,6 +26,14 @@ export class FeedService {
     const coordinates = dto.proposal?.addressUrl
       ? extractCoordinates(dto.proposal.addressUrl)
       : null;
+    if (dto.postType === FeedPostType.NEW_DESTINATION && dto.proposal) {
+      await this.destinationService.assertNotDuplicate?.({
+        name: dto.proposal.name,
+        district: dto.proposal.district,
+        latitude: coordinates?.latitude,
+        longitude: coordinates?.longitude,
+      });
+    }
     const bucket = process.env.SUPABASE_BUCKET_FEED || 'feeds_image';
     const post = await this.feedRepository.createPost(userId, { ...dto, images: [] }, coordinates);
     const destinationId = dto.postType === FeedPostType.NEW_DESTINATION ? post.destinationId : null;

@@ -7,10 +7,22 @@ import 'leaflet/dist/leaflet.css';
 // Màu sắc cho các ngày
 const DAY_COLORS = ['#006971', '#d97706', '#7c3aed', '#db2777', '#2563eb', '#059669', '#dc2626'];
 
+const DEFAULT_BOUNDS = [[15.25, 107.60], [16.22, 108.55]];
+
+const REGION_BOUNDS = {
+    'Đà Nẵng nội thành': [[15.95, 108.08], [16.16, 108.35]],
+    'Hội An - Điện Bàn': [[15.80, 108.22], [15.96, 108.42]],
+    'Hòa Vang - Bà Nà': [[15.90, 107.88], [16.16, 108.20]],
+    'Cù Lao Chàm': [[15.88, 108.45], [16.00, 108.58]],
+    'Duy Xuyên - Mỹ Sơn': [[15.72, 108.05], [15.88, 108.35]],
+    'Nam Quảng Nam': [[15.40, 108.28], [15.76, 108.65]],
+};
+
 export default function AiPlanMap({
     plan = null,
     selectedPlaces = [],
     selectedLodgings = [],
+    selectedRegions = [],
     activeDay: controlledActiveDay = null,
     onActiveDayChange = null,
 }) {
@@ -34,11 +46,11 @@ export default function AiPlanMap({
 
         if (!mapInstanceRef.current) {
             // Giới hạn bản đồ trong khu vực Đà Nẵng - Quảng Nam
-            const danangQuangNamBounds = L.latLngBounds([14.95, 107.20], [16.30, 108.75]);
+            const danangQuangNamBounds = L.latLngBounds(DEFAULT_BOUNDS);
             const map = L.map(mapContainerRef.current, {
-                center: [15.90, 108.22],
+                center: [16.02, 108.22],
                 zoom: 11,
-                minZoom: 9,
+                minZoom: 10,
                 maxZoom: 18,
                 maxBounds: danangQuangNamBounds,
                 maxBoundsViscosity: 1.0,
@@ -112,18 +124,28 @@ export default function AiPlanMap({
                         allLatLngs.push(latLng);
                         dayPoints.push(latLng);
 
+                        const isLodgingItem =
+                            ['checkin', 'checkout', 'return', 'lodging'].includes(item.type) ||
+                            Boolean(item.label && item.label.toLowerCase().includes('khách sạn'));
+                        const isDiningItem =
+                            !isLodgingItem &&
+                            ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(item.type);
+
                         let iconChar = `${idx + 1}`;
-                        if (item.type === 'breakfast' || item.type === 'lunch' || item.type === 'dinner') {
-                            iconChar = '🍽️';
-                        } else if (item.type === 'checkin' || item.type === 'checkout' || item.type === 'return') {
-                            iconChar = '🏨';
-                        }
+                            let markerColor = '#006971';
+                            if (isDiningItem) {
+                                iconChar = '🍽️';
+                                markerColor = '#f59e0b';
+                            } else if (isLodgingItem) {
+                                iconChar = '🏨';
+                                markerColor = '#7c3aed';
+                            }
 
-                        const marker = L.marker(latLng, {
-                            icon: createMarkerIcon(idx + 1, dayColor, iconChar),
-                        });
+                            const marker = L.marker(latLng, {
+                                icon: createMarkerIcon(idx + 1, markerColor, iconChar),
+                            });
 
-                        const popupHtml = `
+                            const popupHtml = `
                             <div class="p-1 font-sans text-xs space-y-1 min-w-[180px]">
                                 <div class="flex items-center justify-between gap-2 border-b pb-1">
                                     <span style="color: ${dayColor};" class="font-bold uppercase tracking-wider">Ngày ${d.day} • ${item.start || ''}</span>
@@ -135,10 +157,10 @@ export default function AiPlanMap({
                             </div>
                         `;
 
-                        marker.bindPopup(popupHtml);
-                        markersLayer.addLayer(marker);
-                    }
-                });
+                            marker.bindPopup(popupHtml);
+                            markersLayer.addLayer(marker);
+                        }
+                    });
 
                 // Vẽ polyline nối các chặng trong ngày
                 if (dayPoints.length > 1) {
@@ -194,14 +216,31 @@ export default function AiPlanMap({
             });
         }
 
-        // Tự động căn chỉnh khung hình vừa vặn tất cả các điểm
+        // Giới hạn bản đồ theo khu vực các điểm hoặc khu vực đã chọn
         if (allLatLngs.length > 0) {
             const bounds = L.latLngBounds(allLatLngs);
-            map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+            const paddedBounds = bounds.pad(0.35);
+            // Đảm bảo vùng tối thiểu đủ để thao tác kéo nhẹ quanh điểm
+            const minSpan = 0.04;
+            const sw = paddedBounds.getSouthWest();
+            const ne = paddedBounds.getNorthEast();
+            const clampedBounds = L.latLngBounds(
+                [Math.min(sw.lat, bounds.getCenter().lat - minSpan), Math.min(sw.lng, bounds.getCenter().lng - minSpan)],
+                [Math.max(ne.lat, bounds.getCenter().lat + minSpan), Math.max(ne.lng, bounds.getCenter().lng + minSpan)]
+            );
+            map.setMaxBounds(clampedBounds);
+            map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
         } else {
-            map.setView([16.0544, 108.2022], 11);
+            const regionBoxes = (selectedRegions || [])
+                .map((r) => REGION_BOUNDS[r])
+                .filter(Boolean);
+            const targetBounds = regionBoxes.length > 0
+                ? regionBoxes.reduce((acc, b) => acc.extend(b), L.latLngBounds(regionBoxes[0]))
+                : L.latLngBounds(DEFAULT_BOUNDS);
+            map.setMaxBounds(targetBounds);
+            map.fitBounds(targetBounds, { padding: [20, 20], maxZoom: 12 });
         }
-    }, [plan, selectedPlaces, selectedLodgings, activeDay]);
+    }, [plan, selectedPlaces, selectedLodgings, selectedRegions, activeDay]);
 
     return (
         <div className="relative w-full h-full min-h-[500px] lg:min-h-full rounded-2xl overflow-hidden shadow-inner border border-gray-200">

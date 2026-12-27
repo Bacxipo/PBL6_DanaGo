@@ -72,6 +72,7 @@ describe('DiningService', () => {
   });
 
   it('create/update/delete dining hoạt động đúng và kiểm tra tồn tại trước khi update/delete', async () => {
+    diningRepository.findAll.mockResolvedValueOnce([]);
     const created = await service.createDining({ name: 'Quán X' } as any, 1);
     expect(created.id).toBe(1);
 
@@ -85,6 +86,7 @@ describe('DiningService', () => {
   });
 
   it('createDining ép status PENDING cho USER và uploadImages kiểm tra quyền chủ sở hữu PENDING', async () => {
+    diningRepository.findAll.mockResolvedValueOnce([]);
     await service.createDining({ name: 'Quán X', status: 'APPROVED' } as any, 1, UserRole.USER);
     expect(diningRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({ status: ContentStatus.PENDING }),
