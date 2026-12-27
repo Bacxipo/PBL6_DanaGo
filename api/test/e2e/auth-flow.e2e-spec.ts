@@ -59,7 +59,7 @@ describe('Auth Flow (e2e)', () => {
     const loginNew = await request(app.getHttpServer())
       .post('/identity/auth/login')
       .send({ emailOrUsername: 'e2e@test.local', password: 'newpassword456' })
-      .expect(201);
+      .expect(200);
     expect(loginNew.body.accessToken).toBeDefined();
   });
 });
