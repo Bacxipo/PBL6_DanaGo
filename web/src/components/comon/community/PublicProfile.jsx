@@ -29,7 +29,7 @@ export default function PublicProfile({ userId }) {
       setProfile(null);
       setPosts([]);
       try {
-        const token = sessionStorage.getItem('accessToken');
+        const token = localStorage.getItem('accessToken');
         const [user, data] = await Promise.all([
           getPublicProfile(userId),
           getUserFeedPosts(userId, token),
@@ -65,7 +65,7 @@ export default function PublicProfile({ userId }) {
   }, [userId, reloadKey]);
 
   const handleFollowToggle = async () => {
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) {
       setFollowError('Vui lòng đăng nhập để theo dõi người dùng.');
       return;

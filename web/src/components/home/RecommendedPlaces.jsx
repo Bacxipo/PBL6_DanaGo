@@ -18,7 +18,7 @@ export default function RecommendedPlaces({ favoriteState }) {
         let generation = 0;
         async function loadRecommendations() {
             const version = ++generation;
-            const token = sessionStorage.getItem('accessToken');
+            const token = localStorage.getItem('accessToken');
             setRecommendationsLoading(true);
             setRecommendationsError('');
             setRecommendedPlaces([]);
@@ -28,7 +28,7 @@ export default function RecommendedPlaces({ favoriteState }) {
                 if (
                     active &&
                     version === generation &&
-                    token === sessionStorage.getItem('accessToken')
+                    token === localStorage.getItem('accessToken')
                 )
                     setRecommendedPlaces(data);
             } catch (cause) {

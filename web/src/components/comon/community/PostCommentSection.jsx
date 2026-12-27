@@ -34,12 +34,12 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
     let generation = 0;
     async function load() {
       const request = ++generation;
-      const token = sessionStorage.getItem('accessToken');
+      const token = localStorage.getItem('accessToken');
       setProfile(null);
       if (!token) return;
       try {
         const user = await getMyProfile(token);
-        if (active && request === generation && token === sessionStorage.getItem('accessToken')) setProfile(user);
+        if (active && request === generation && token === localStorage.getItem('accessToken')) setProfile(user);
       } catch {
         if (active && request === generation) setProfile(null);
       }
@@ -79,7 +79,7 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
 
     setSendError('');
 
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
 
     if (!token) {
       router.push('/login');
@@ -127,7 +127,7 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
   const saveEdit = async (event, commentId) => {
     event.preventDefault();
     const content = editingText.trim();
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!content || !token || isMutatingComment) return;
 
     setIsMutatingComment(true);
@@ -146,7 +146,7 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
   };
 
   const removeComment = async (commentId) => {
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token || isMutatingComment) return;
     if (!window.confirm('Bạn có chắc muốn xóa bình luận này?')) return;
 

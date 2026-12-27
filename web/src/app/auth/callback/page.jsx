@@ -24,7 +24,7 @@ function completeLogin() {
         error.code = result.code;
         throw error;
       }
-      sessionStorage.setItem('accessToken', result.accessToken);
+      localStorage.setItem('accessToken', result.accessToken);
       window.dispatchEvent(new Event('auth-changed'));
       window.location.replace(await getPostLoginPath(result.accessToken));
     } finally {
@@ -61,7 +61,7 @@ export default function GoogleCallback() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Không thể liên kết Google.');
-      sessionStorage.setItem('accessToken', result.accessToken);
+      localStorage.setItem('accessToken', result.accessToken);
       window.dispatchEvent(new Event('auth-changed'));
       setPassword('');
       window.location.replace(await getPostLoginPath(result.accessToken));

@@ -34,7 +34,7 @@ export default function NotificationsPage() {
   const [authenticated, setAuthenticated] = useState(false);
 
   async function load() {
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) { setAuthenticated(false); setItems([]); setLoading(false); return; }
     setAuthenticated(true);
     setLoading(true); setError('');
@@ -49,13 +49,13 @@ export default function NotificationsPage() {
 
   async function read(item) {
     if (item.isRead) return;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) return;
     try { await markNotificationAsRead(item.id, token); setItems((current) => current.map((value) => value.id === item.id ? { ...value, isRead: true } : value)); } catch { /* keep current state */ }
   }
 
   async function readAll() {
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (!token) return;
     await markAllNotificationsAsRead(token);
     setItems((current) => current.map((item) => ({ ...item, isRead: true })));

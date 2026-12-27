@@ -20,7 +20,7 @@ export default function EventList() {
 
   useEffect(() => {
     let active = true;
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     getEvents(token)
       .then((data) => { if (active) setEvents(data); })
       .catch((cause) => { if (active) setError(cause.message || 'Không thể tải danh sách sự kiện.'); })
