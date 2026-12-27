@@ -44,7 +44,25 @@ export default function NotificationsPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); window.addEventListener('auth-changed', load); return () => window.removeEventListener('auth-changed', load); }, []);
+  useEffect(() => {
+    load();
+    const onIncoming = (event) => {
+      const incoming = event?.detail;
+      if (!incoming || !incoming.id) return;
+      setItems((current) => (current.some((item) => item.id === incoming.id) ? current : [incoming, ...current]));
+    };
+    const onStorage = (event) => {
+      if (event.key === 'accessToken' || event.key === null) load();
+    };
+    window.addEventListener('auth-changed', load);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('notification:new', onIncoming);
+    return () => {
+      window.removeEventListener('auth-changed', load);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('notification:new', onIncoming);
+    };
+  }, []);
 
   const visible = useMemo(() => items.filter((item) => filter === 'ALL' || (filter === 'UNREAD' ? !item.isRead : kind(item) === filter)), [items, filter]);
 

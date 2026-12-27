@@ -4,8 +4,11 @@ import Link from 'next/link';
 import { Mail, Lock } from 'lucide-react';
 import imgLogin from '@/assets/images/imgLogin.jpg';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { login } from '@/lib/identity-api';
+import { AUTH_NOTICE_KEY } from '@/lib/api-client';
+
+const noopSubscribe = () => () => {};
 import { startGoogleLogin } from '@/lib/google-auth';
 import { getPostLoginPath } from '@/lib/preference-api';
 export default function Login() {
@@ -17,10 +20,18 @@ export default function Login() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Bị đẩy ra do tài khoản bị khóa / phiên hết hạn → hiện lý do (server render rỗng, client đọc sessionStorage)
+  const notice = useSyncExternalStore(
+    noopSubscribe,
+    () => sessionStorage.getItem(AUTH_NOTICE_KEY) || '',
+    () => '',
+  );
+
   const handleSumit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
 
+    sessionStorage.removeItem(AUTH_NOTICE_KEY);
     setError('');
     setIsSubmitting(true);
 
@@ -46,6 +57,7 @@ export default function Login() {
 
   const handleGoogleLogin = async () => {
     if (isSubmitting) return;
+    sessionStorage.removeItem(AUTH_NOTICE_KEY);
     setError('');
     setIsSubmitting(true);
     try {
@@ -129,7 +141,7 @@ export default function Login() {
             >
               Đăng nhập
             </button>
-            {error && <p role="alert" className="text-red-600">{error}</p>}
+            {(error || notice) && <p role="alert" className="text-red-600">{error || notice}</p>}
           </form>
 
           <div className="text-center my-6">

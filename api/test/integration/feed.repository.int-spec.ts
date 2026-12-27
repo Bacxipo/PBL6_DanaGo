@@ -48,4 +48,33 @@ describe('FeedRepository (integration)', () => {
     await repository.deletePost(post.id);
     expect(await repository.findPostById(post.id)).toBeNull();
   });
+
+  it('gỡ bài đã duyệt và duyệt lại bài đã từ chối', async () => {
+    const author = await createUser(prisma);
+    const post = await repository.createPost(author.id, {
+      content: 'Bài sẽ bị gỡ',
+      postType: FeedPostType.NORMAL,
+      images: [],
+    });
+
+    const moderate = (status: ContentStatus) =>
+      repository.moderatePost(post.id, status);
+
+    const approved = await moderate(ContentStatus.APPROVED);
+    expect(approved.previousStatus).toBe(ContentStatus.PENDING);
+    expect(approved.post.status).toBe(ContentStatus.APPROVED);
+
+    const takenDown = await moderate(ContentStatus.REJECTED);
+    expect(takenDown.previousStatus).toBe(ContentStatus.APPROVED);
+    expect(takenDown.post.status).toBe(ContentStatus.REJECTED);
+    const visible = await repository.findAllPosts(ContentStatus.APPROVED);
+    expect(visible).toHaveLength(0);
+
+    const again = await moderate(ContentStatus.REJECTED);
+    expect(again.previousStatus).toBe(ContentStatus.REJECTED);
+
+    const restored = await moderate(ContentStatus.APPROVED);
+    expect(restored.previousStatus).toBe(ContentStatus.REJECTED);
+    expect(restored.post.status).toBe(ContentStatus.APPROVED);
+  });
 });

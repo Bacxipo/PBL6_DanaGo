@@ -6,15 +6,21 @@ import { usePathname } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 import { getMyProfile } from '@/lib/identity-api';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, Bell, Menu, X } from 'lucide-react';
 import { getMyNotifications } from '@/lib/notification-api';
+import { connectNotificationSocket } from '@/lib/notification-socket';
+import NotificationModal from './NotificationModal';
 
 export default function Header() {
     const [profile, setProfile] = useState(null);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [authReady, setAuthReady] = useState(false);
+    const [activeToken, setActiveToken] = useState(null);
+    const [notifications, setNotifications] = useState([]);
     const [unreadNotifications, setUnreadNotifications] = useState(0);
+    const [notificationModalOpen, setNotificationModalOpen] = useState(false);
+    const [realtimeToast, setRealtimeToast] = useState(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const pathname = usePathname();
@@ -26,10 +32,14 @@ export default function Header() {
             const request = ++generation;
             const token = localStorage.getItem('accessToken');
             setIsLoggedIn(Boolean(token));
+            setActiveToken(token || null);
             setAuthReady(true);
             setProfile(null);
             if (!token) {
+                setNotifications([]);
                 setUnreadNotifications(0);
+                setNotificationModalOpen(false);
+                setRealtimeToast(null);
                 return;
             }
             try {
@@ -44,6 +54,7 @@ export default function Header() {
                 )
                     setProfile(userResult.value);
                 if (notificationsResult.status === 'fulfilled' && active && token === localStorage.getItem('accessToken')) {
+                    setNotifications(notificationsResult.value);
                     setUnreadNotifications(notificationsResult.value.filter((item) => !item.isRead).length);
                 }
             } catch {
@@ -68,8 +79,47 @@ export default function Header() {
     }, [pathname]);
 
     useEffect(() => {
+        if (!activeToken) return;
+        const socket = connectNotificationSocket(activeToken);
+        let toastTimer = null;
+
+        socket.on('connect_error', (err) => {
+            console.warn('[NotificationSocket] connect_error:', err?.message || err);
+        });
+
+        socket.on('notification:new', (incoming) => {
+            if (!incoming || !incoming.id) return;
+            setNotifications((prev) => {
+                const next = prev.some((item) => item.id === incoming.id)
+                    ? prev
+                    : [incoming, ...prev];
+                setUnreadNotifications(next.filter((item) => !item.isRead).length);
+                return next;
+            });
+            setRealtimeToast(incoming);
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => setRealtimeToast(null), 4500);
+            window.dispatchEvent(new CustomEvent('notification:new', { detail: incoming }));
+        });
+
+        return () => {
+            if (toastTimer) clearTimeout(toastTimer);
+            socket.disconnect();
+        };
+    }, [activeToken]);
+
+    useEffect(() => {
         setMobileMenuOpen(false);
     }, [pathname]);
+
+    const handleNotificationsChange = useCallback((nextNotifications) => {
+        setNotifications(nextNotifications);
+        setUnreadNotifications(nextNotifications.filter((item) => !item.isRead).length);
+    }, []);
+
+    const handleCloseNotificationModal = useCallback(() => {
+        setNotificationModalOpen(false);
+    }, []);
 
     const getLinkClass = (path) => {
         const isActive =
@@ -80,6 +130,7 @@ export default function Header() {
     };
 
     return (
+        <>
         <header className="sticky top-0 z-50 w-full border-b border-slate-200/70 bg-white/95 backdrop-blur-xl">
             <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-4">
                 <div className="flex items-center justify-between gap-3">
@@ -134,7 +185,7 @@ export default function Header() {
                         </Link>
                     )}
                 </nav>
-                <div className="flex items-center justify-end gap-2">
+                <div className="relative flex items-center justify-end gap-2">
                     <div className="hidden min-w-24 items-center justify-end gap-3 lg:flex">
                     {authReady &&
                         (isLoggedIn ? (
@@ -146,10 +197,16 @@ export default function Header() {
                             >
                                 <UserAvatar user={profile} size={32} />
                             </Link>
-                            <Link href="/notifications" aria-label="Thông báo" className="relative text-gray-600 transition-colors hover:text-[#006971]">
+                            <button
+                                type="button"
+                                onClick={() => setNotificationModalOpen((open) => !open)}
+                                aria-label="Thông báo"
+                                aria-expanded={notificationModalOpen}
+                                className="relative cursor-pointer text-gray-600 transition-colors hover:text-[#006971]"
+                            >
                                 <Bell size={21} />
                                 {unreadNotifications > 0 && <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
-                            </Link>
+                            </button>
                             </>
                         ) : (
                             <Link
@@ -170,6 +227,12 @@ export default function Header() {
                     >
                         {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
                     </button>
+                    <NotificationModal
+                        isOpen={notificationModalOpen}
+                        onClose={handleCloseNotificationModal}
+                        notifications={notifications}
+                        onNotificationsChange={handleNotificationsChange}
+                    />
                 </div>
                 </div>
 
@@ -193,10 +256,18 @@ export default function Header() {
                                             <UserAvatar user={profile} size={30} />
                                             <span className="truncate">Trang cá nhân</span>
                                         </Link>
-                                        <Link href="/notifications" onClick={() => setMobileMenuOpen(false)} aria-label="Thông báo" className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-50 hover:text-[#006971]">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMobileMenuOpen(false);
+                                                setNotificationModalOpen(true);
+                                            }}
+                                            aria-label="Thông báo"
+                                            className="relative cursor-pointer rounded-xl p-2 text-slate-600 hover:bg-slate-50 hover:text-[#006971]"
+                                        >
                                             <Bell size={20} />
                                             {unreadNotifications > 0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
-                                        </Link>
+                                        </button>
                                     </>
                                 ) : (
                                     <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#006971] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#005258]">
@@ -209,5 +280,39 @@ export default function Header() {
                 )}
             </div>
         </header>
+        {realtimeToast && (
+            <div
+                role="status"
+                onClick={() => {
+                    setRealtimeToast(null);
+                    setNotificationModalOpen(true);
+                }}
+                className="fixed right-4 top-20 z-[95] flex max-w-sm cursor-pointer items-start gap-3 rounded-2xl border border-teal-200 bg-white p-3.5 shadow-xl transition hover:border-[#006971]"
+            >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#006971]">
+                    <Bell size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-[#163438]">
+                        {realtimeToast.title || 'Thông báo mới'}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                        {realtimeToast.content}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Đóng thông báo nhanh"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setRealtimeToast(null);
+                    }}
+                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                >
+                    <X size={14} />
+                </button>
+            </div>
+        )}
+        </>
     );
 }

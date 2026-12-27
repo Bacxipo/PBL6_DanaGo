@@ -3,7 +3,7 @@ import { PrismaService } from '../../../shared/database/prisma.service';
 import { DestinationEntity, DestinationImageEntity } from '../entities/destination.entity';
 import { CreateDestinationDto } from '../dto/create-destination.dto';
 import { UpdateDestinationDto } from '../dto/update-destination.dto';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, FeedPostType } from '@prisma/client';
 
 @Injectable()
 export class DestinationRepository {
@@ -74,8 +74,14 @@ export class DestinationRepository {
     search?: string,
     categoryId?: number,
     district?: string,
+    proposalsOnly = false,
   ): Promise<DestinationEntity[]> {
     const where: any = {};
+
+    // Địa điểm đề xuất = địa điểm được tạo kèm bài đăng NEW_DESTINATION
+    if (proposalsOnly) {
+      where.feedPosts = { some: { postType: FeedPostType.NEW_DESTINATION } };
+    }
 
     if (status) {
       where.status = status;

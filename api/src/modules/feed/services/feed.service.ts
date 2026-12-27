@@ -176,15 +176,28 @@ export class FeedService {
   }
 
   async updatePostStatus(id: number, status: ContentStatus) {
-    const updated = await this.feedRepository.moderatePost(id, status);
+    const { post: updated, previousStatus } =
+      await this.feedRepository.moderatePost(id, status);
+    // Bấm lại cùng trạng thái thì không gửi thông báo trùng.
+    if (previousStatus === status) {
+      return updated;
+    }
     const isApproved = status === ContentStatus.APPROVED;
+    const isTakenDown =
+      !isApproved && previousStatus === ContentStatus.APPROVED;
     await this.notificationService.createNotification({
       userId: updated.userId,
       type: NotificationType.COMMUNITY,
-      title: isApproved ? 'Bài viết đã được duyệt' : 'Bài viết bị từ chối',
+      title: isApproved
+        ? 'Bài viết đã được duyệt'
+        : isTakenDown
+          ? 'Bài viết đã bị gỡ'
+          : 'Bài viết bị từ chối',
       content: isApproved
         ? 'Bài viết của bạn đã được Admin phê duyệt và hiển thị trên bảng tin cộng đồng!'
-        : 'Bài viết của bạn chưa phù hợp với tiêu chuẩn cộng đồng DanaGo và đã bị từ chối.',
+        : isTakenDown
+          ? 'Bài viết của bạn đã bị gỡ khỏi bảng tin cộng đồng do chưa phù hợp với tiêu chuẩn cộng đồng DanaGo.'
+          : 'Bài viết của bạn chưa phù hợp với tiêu chuẩn cộng đồng DanaGo và đã bị từ chối.',
       referenceType: 'POST',
       referenceId: id,
     });

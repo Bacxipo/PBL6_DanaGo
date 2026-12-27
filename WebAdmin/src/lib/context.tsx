@@ -180,21 +180,37 @@ interface PendingState {
 
 const PendingContext = createContext<PendingState | null>(null);
 
-const countPending = (path: string) =>
-  api.get<unknown[]>(path, { status: 'PENDING' }).then((xs) => xs.length, () => 0);
+const countPending = (path: string, extra?: Record<string, string>) =>
+  api.get<unknown[]>(path, { status: 'PENDING', ...extra }).then((xs) => xs.length, () => 0);
 
 export function PendingProvider({ children }: { children: React.ReactNode }) {
   const { data, reload } = useApi<PendingCounts>(async () => {
     const [destinations, feedPosts, events, dinings, lodgings] = await Promise.all([
-      countPending('/destinations'),
+      countPending('/destinations', { proposals: 'true' }), // chỉ địa điểm người dùng đề xuất
       countPending('/feed/posts'),
       countPending('/events'),
-      countPending('/dinings'),
+      countPending('/dinings', { proposals: 'true' }), // chỉ quán người dùng đề xuất
       countPending('/lodgings')
     ]);
     // Review giờ luôn APPROVED ngay khi tạo/sửa -> không còn hàng chờ duyệt, không cần gọi API đếm
     return { reviews: 0, destinations, feedPosts, events, dinings, lodgings };
   });
+
+  // Tự tải lại số việc cần xử lý mỗi 30 giây (khi tab đang mở) và ngay khi quay lại tab,
+  // để có bài/đề xuất/sự kiện mới là chuông hiện mà không cần F5.
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    const timer = window.setInterval(refreshIfVisible, 30_000);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
+  }, [reload]);
 
   const counts = data ?? { reviews: 0, destinations: 0, feedPosts: 0, events: 0, dinings: 0, lodgings: 0 };
   return (

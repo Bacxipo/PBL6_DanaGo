@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import { StatusBadge, StatusFilter, AsyncContent, EmptyState, Modal, ModalActions } from '@/components/ui';
 import Pagination from '@/components/Pagination';
@@ -12,6 +13,8 @@ import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star
 import { destinationApi, diningApi, feedApi, lodgingApi, reviewApi, userApi } from '@/lib/api';
 
 type Tab = 'reviews' | 'pois' | 'dinings' | 'lodgings' | 'posts';
+const TABS: readonly Tab[] = ['reviews', 'pois', 'dinings', 'lodgings', 'posts'];
+const isTab = (v: string | null): v is Tab => TABS.includes(v as Tab);
 
 // Nút duyệt / từ chối dùng chung cho cả 2 loại nội dung
 function ReviewButtons({ status, busy, onSet }: { status: ContentStatus; busy: boolean; onSet: (s: ContentStatus) => void }) {
@@ -35,10 +38,28 @@ export default function ModerationPage() {
   const { user } = useAuth();
   const { counts, refresh } = usePending();
   const { run, busy } = useAction();
-  const [tab, setTab] = useState<Tab>('reviews');
+  // ?tab=posts|pois|reviews (bấm từ chuông "Việc cần xử lý") -> mở đúng tab, lọc Chờ duyệt
+  const router = useRouter();
+  const tabParam = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(isTab(tabParam) ? tabParam : 'reviews');
   const [status, setStatus] = useState<ContentStatus>('PENDING');
   const [page, setPage] = useState(1);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; author: string; place: string } | null>(null);
+  // Đang ở sẵn trang này mà bấm chuông: URL đổi nhưng component không mount lại -> đồng bộ khi render
+  const [lastTabParam, setLastTabParam] = useState(tabParam);
+  if (tabParam !== lastTabParam) {
+    setLastTabParam(tabParam);
+    if (isTab(tabParam)) {
+      setTab(tabParam);
+      setStatus('PENDING');
+    }
+  }
+  // Tự bấm tab: ghi tab lên URL (F5 giữ tab) nhưng giữ nguyên bộ lọc đang chọn
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setLastTabParam(next);
+    router.replace(`/moderation?tab=${next}`, { scroll: false });
+  };
 
   const PAGE_SIZE = 8;
   const paginate = <T,>(list: T[]) => {
@@ -71,8 +92,8 @@ export default function ModerationPage() {
   // Review giờ luôn APPROVED ngay khi tạo/sửa (không còn hàng chờ duyệt) -> chỉ hiện danh sách đã duyệt,
   // không lọc theo "status" như 2 mục còn lại.
   const reviews = useApi(reviewApi.listApproved, [], tab === 'reviews');
-  const pois = useApi(() => destinationApi.listByStatus(status), [status], tab === 'pois');
-  const dinings = useApi(() => diningApi.listByStatus(status), [status], tab === 'dinings');
+  const pois = useApi(() => destinationApi.listProposals(status), [status], tab === 'pois');
+  const dinings = useApi(() => diningApi.listProposals(status), [status], tab === 'dinings');
   const lodgings = useApi(() => lodgingApi.listByStatus(status), [status], tab === 'lodgings');
   const posts = useApi(() => feedApi.listByStatus(status), [status], tab === 'posts');
 

@@ -1,9 +1,15 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { getJwtSecret } from '../utils/jwt.utils';
+import { PrismaService } from '../database/prisma.service';
+import { checkSessionUser } from './session-user';
+
 @Injectable()
 export class OptionalJwtAuthGuard implements CanActivate {
-    constructor(private readonly jwtService: JwtService) { }
+    constructor(
+        private readonly jwtService: JwtService,
+        private readonly prisma: PrismaService,
+    ) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const request = context.switchToHttp().getRequest();
@@ -12,15 +18,19 @@ export class OptionalJwtAuthGuard implements CanActivate {
         // Không có token → vẫn cho qua (khác với JwtAuthGuard)
         if (!authHeader || !authHeader.startsWith('Bearer ')) return true;
 
+        let payload: Record<string, any>;
         try {
             const token = authHeader.split(' ')[1];
-            const payload = await this.jwtService.verifyAsync(token, {
+            payload = await this.jwtService.verifyAsync(token, {
                 secret: getJwtSecret(),
             });
-            request.user = payload; // Gắn user nếu có token hợp lệ
         } catch {
-            // Token lỗi → vẫn cho qua (không throw)
+            return true; // Token lỗi → vẫn cho qua như khách (không throw)
         }
+
+        // Tài khoản bị khóa / không còn tồn tại → xem như khách, không gắn user
+        const session = await checkSessionUser(this.prisma, payload);
+        if (session.ok) request.user = session.user;
         return true;
     }
 }
