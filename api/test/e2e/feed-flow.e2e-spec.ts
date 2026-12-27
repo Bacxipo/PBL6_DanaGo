@@ -37,8 +37,13 @@ describe('Feed Flow (e2e)', () => {
     const created = await request(app.getHttpServer())
       .post('/feed/posts')
       .set('Authorization', `Bearer ${userToken}`)
-      .field('content', 'Check-in Cầu Rồng')
-      .field('postType', FeedPostType.NORMAL)
+      .field(
+        'data',
+        JSON.stringify({
+          content: 'Check-in Cầu Rồng',
+          postType: FeedPostType.NORMAL,
+        }),
+      )
       .expect(201);
 
     await request(app.getHttpServer())

@@ -28,7 +28,7 @@ describe('Review Moderation Flow (e2e)', () => {
     await app.close();
   });
 
-  it('user tạo review (PENDING, ẩn public) -> admin duyệt -> hiện trên trang destination', async () => {
+  it('user tạo review (APPROVED) -> admin từ chối (ẩn public) -> admin duyệt lại (hiện public)', async () => {
     const user = await createUser(prisma, { role: UserRole.USER });
     const admin = await createUser(prisma, { role: UserRole.ADMIN });
     const dest = await createDestination(prisma, { status: ContentStatus.APPROVED });
@@ -42,10 +42,21 @@ describe('Review Moderation Flow (e2e)', () => {
       .send({ destinationId: dest.id, rating: 5, comment: 'Rất đẹp' })
       .expect(201);
 
-    const beforeApprove = await request(app.getHttpServer())
+    const initialList = await request(app.getHttpServer())
       .get(`/community/reviews/destination/${dest.id}`)
       .expect(200);
-    expect(beforeApprove.body).toHaveLength(0);
+    expect(initialList.body).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .patch(`/community/reviews/${created.body.id}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: ContentStatus.REJECTED })
+      .expect(200);
+
+    const afterReject = await request(app.getHttpServer())
+      .get(`/community/reviews/destination/${dest.id}`)
+      .expect(200);
+    expect(afterReject.body).toHaveLength(0);
 
     await request(app.getHttpServer())
       .patch(`/community/reviews/${created.body.id}/status`)

@@ -30,6 +30,7 @@ describe('Admin Content & Statistics Flow (e2e)', () => {
 
   it('admin tạo category -> tạo destination -> duyệt APPROVED -> đặt nổi bật -> xem statistics', async () => {
     const admin = await createUser(prisma, { role: UserRole.ADMIN });
+    await createUser(prisma, { role: UserRole.USER });
     const adminToken = signTestToken(jwtService, { sub: admin.id, role: UserRole.ADMIN });
 
     const cat = await request(app.getHttpServer())
