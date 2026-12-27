@@ -211,86 +211,85 @@ export default function Explore() {
                 {/* Danh mục */}
                 <div>
                     <span className="text-sm font-bold text-gray-800 mb-3 block">Danh mục</span>
-                    <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 scrollbar-thin">
-                        <button
-                            type="button"
-                            onClick={() => setCategory("Tất cả")}
-                            className={`cursor-pointer px-3 py-2 rounded-xl text-xs text-center transition-all ${category === "Tất cả"
-                                ? "bg-[#007C83] text-white font-bold shadow-sm"
-                                : "bg-[#E2F5F6] text-[#007C83] hover:bg-[#d0f0f2]"
-                                }`}
-                        >
-                            Tất cả
-                        </button>
-                        {categories.map((cat) => (
+                        <div className="flex flex-wrap gap-2">
                             <button
-                                key={cat.id}
                                 type="button"
-                                onClick={() => setCategory(cat.name)}
-                                className={`cursor-pointer px-3 py-2 rounded-xl text-xs text-center transition-all truncate ${category === cat.name
+                                onClick={() => setCategory("Tất cả")}
+                                className={`cursor-pointer px-3 py-2 rounded-xl text-xs text-center transition-all ${category === "Tất cả"
                                     ? "bg-[#007C83] text-white font-bold shadow-sm"
                                     : "bg-[#E2F5F6] text-[#007C83] hover:bg-[#d0f0f2]"
                                     }`}
-                                title={cat.name}
                             >
-                                {cat.name}
+                                Tất cả
                             </button>
-                        ))}
+                            {categories.map((cat) => (
+                                <button
+                                    key={cat.id}
+                                    type="button"
+                                    onClick={() => setCategory(cat.name)}
+                                className={`cursor-pointer px-3 py-2 rounded-xl text-xs text-center transition-all ${category === cat.name
+                                        ? "bg-[#007C83] text-white font-bold shadow-sm"
+                                        : "bg-[#E2F5F6] text-[#007C83] hover:bg-[#d0f0f2]"
+                                        }`}
+                                >
+                                    {cat.name}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                </div>
 
-                {/* Đánh giá */}
-                <div className="mt-5">
-                    <span className="text-sm font-bold text-gray-800 mb-3 block">Đánh giá tối thiểu</span>
-                    <div className="space-y-2">
-                        {[
-                            { label: "Tất cả đánh giá", val: 0 },
-                            { label: "5 sao", val: 5 },
-                            { label: "Từ 4 sao trở lên", val: 4 },
-                            { label: "Từ 3 sao trở lên", val: 3 },
-                        ].map((r) => (
-                            <label
-                                key={r.val}
-                                className="flex items-center gap-3 cursor-pointer group text-xs text-gray-700"
-                            >
-                                <input
-                                    type="radio"
-                                    name="ratingFilter"
-                                    checked={minRating === r.val}
-                                    onChange={() => setMinRating(r.val)}
-                                    className="w-4 h-4 accent-[#006971] cursor-pointer"
-                                />
-                                {r.val > 0 ? <Rating rating={String(r.val)} /> : r.label}
-                            </label>
-                        ))}
+                    {/* Đánh giá */}
+                    <div className="mt-5">
+                        <span className="text-sm font-bold text-gray-800 mb-3 block">Đánh giá tối thiểu</span>
+                        <div className="space-y-2">
+                            {[
+                                { label: "Tất cả đánh giá", val: 0 },
+                                { label: "5 sao", val: 5 },
+                                { label: "Từ 4 sao trở lên", val: 4 },
+                                { label: "Từ 3 sao trở lên", val: 3 },
+                            ].map((r) => (
+                                <label
+                                    key={r.val}
+                                    className="flex items-center gap-3 cursor-pointer group text-xs text-gray-700"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="ratingFilter"
+                                        checked={minRating === r.val}
+                                        onChange={() => setMinRating(r.val)}
+                                        className="w-4 h-4 accent-[#006971] cursor-pointer"
+                                    />
+                                    {r.val > 0 ? <Rating rating={String(r.val)} /> : r.label}
+                                </label>
+                            ))}
+                        </div>
                     </div>
-                </div>
 
-                {/* Khu vực */}
-                <div className="mt-5">
-                    <span className="text-sm font-bold text-gray-800 mb-3 block">Khu vực / Quận</span>
-                    <select
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        className="w-full bg-[#f7fafa] border border-slate-200/80 rounded-xl px-3 py-2 text-sm outline-none cursor-pointer focus:border-[#006971]"
-                    >
-                        {districtsList.map((dist, idx) => (
-                            <option key={idx} value={dist}>
-                                {dist}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                    {/* Khu vực */}
+                    <div className="mt-5">
+                        <span className="text-sm font-bold text-gray-800 mb-3 block">Khu vực / Quận</span>
+                        <select
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            className="w-full bg-[#f7fafa] border border-slate-200/80 rounded-xl px-3 py-2 text-sm outline-none cursor-pointer focus:border-[#006971]"
+                        >
+                            {districtsList.map((dist, idx) => (
+                                <option key={idx} value={dist}>
+                                    {dist}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
 
-                <div className="flex justify-center mt-6">
-                    <button
-                        type="button"
-                        onClick={fetchData}
-                        className="flex items-center justify-center gap-2 bg-[#006971] w-full p-2.5 rounded-xl font-bold text-white cursor-pointer hover:bg-[#00555c] transition-colors"
-                    >
-                        <RefreshCw className="w-4 h-4" /> Làm mới dữ liệu
-                    </button>
-                </div>
+                    <div className="flex justify-center mt-6">
+                        <button
+                            type="button"
+                            onClick={fetchData}
+                            className="flex items-center justify-center gap-2 bg-[#006971] w-full p-2.5 rounded-xl font-bold text-white cursor-pointer hover:bg-[#00555c] transition-colors"
+                        >
+                            <RefreshCw className="w-4 h-4" /> Làm mới dữ liệu
+                        </button>
+                    </div>
             </aside>
 
             {/* Cột Danh Sách Địa Điểm Bên Phải */}

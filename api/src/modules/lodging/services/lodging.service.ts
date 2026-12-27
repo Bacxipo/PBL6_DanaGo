@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { extractCoordinates } from '../../../shared/utils/map.utils';
+import { assertNoDuplicatePlace } from '../../../shared/utils/duplicate.utils';
 import { LodgingRepository } from '../repositories/lodging.repository';
 import { LodgingMapper } from '../mappers/lodging.mapper';
 import { LodgingResponseDto, LodgingImageDto, AmenityResponseDto } from '../dto/lodging-response.dto';
@@ -71,10 +72,17 @@ export class LodgingService {
   async createLodging(dto: CreateLodgingDto, role?: UserRole): Promise<LodgingResponseDto> {
     const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
     const coords = dto.addressUrl ? extractCoordinates(dto.addressUrl) : null;
+    const latitude = dto.latitude ?? coords?.latitude;
+    const longitude = dto.longitude ?? coords?.longitude;
+    assertNoDuplicatePlace(
+      { name: dto.name, district: dto.district, latitude, longitude },
+      await this.lodgingRepository.findAll({ status: 'ALL' }),
+      'Nơi lưu trú',
+    );
     const created = await this.lodgingRepository.create({
       ...dto,
-      latitude: dto.latitude ?? coords?.latitude,
-      longitude: dto.longitude ?? coords?.longitude,
+      latitude,
+      longitude,
       status: isModerator ? dto.status : 'PENDING',
     });
     this.notifyAiServiceReload();

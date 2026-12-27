@@ -168,11 +168,13 @@ interface PendingCounts {
   destinations: number;
   feedPosts: number;
   events: number;
+  dinings: number;
+  lodgings: number;
 }
 
 interface PendingState {
   counts: PendingCounts;
-  moderation: number; // đánh giá + địa điểm + bài đăng chờ duyệt (badge "Kiểm duyệt")
+  moderation: number; // đánh giá + địa điểm + quán ăn + nơi lưu trú + bài đăng chờ duyệt
   refresh: () => void; // gọi sau mỗi lần duyệt / từ chối
 }
 
@@ -183,17 +185,29 @@ const countPending = (path: string) =>
 
 export function PendingProvider({ children }: { children: React.ReactNode }) {
   const { data, reload } = useApi<PendingCounts>(async () => {
-    const [destinations, feedPosts, events] = await Promise.all([
+    const [destinations, feedPosts, events, dinings, lodgings] = await Promise.all([
       countPending('/destinations'),
       countPending('/feed/posts'),
-      countPending('/events')
+      countPending('/events'),
+      countPending('/dinings'),
+      countPending('/lodgings')
     ]);
     // Review giờ luôn APPROVED ngay khi tạo/sửa -> không còn hàng chờ duyệt, không cần gọi API đếm
-    return { reviews: 0, destinations, feedPosts, events };
+    return { reviews: 0, destinations, feedPosts, events, dinings, lodgings };
   });
 
-  const counts = data ?? { reviews: 0, destinations: 0, feedPosts: 0, events: 0 };
-  return <PendingContext.Provider value={{ counts, moderation: counts.reviews + counts.destinations + counts.feedPosts, refresh: reload }}>{children}</PendingContext.Provider>;
+  const counts = data ?? { reviews: 0, destinations: 0, feedPosts: 0, events: 0, dinings: 0, lodgings: 0 };
+  return (
+    <PendingContext.Provider
+      value={{
+        counts,
+        moderation: counts.reviews + counts.destinations + counts.dinings + counts.lodgings + counts.feedPosts,
+        refresh: reload
+      }}
+    >
+      {children}
+    </PendingContext.Provider>
+  );
 }
 
 export function usePending() {

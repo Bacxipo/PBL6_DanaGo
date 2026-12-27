@@ -17,8 +17,12 @@ export default function Community() {
   const [feedError, setFeedError] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
 
-  const handleAddPost = () => {
-    setNotice('Đăng bài thành công. Bài viết đang chờ duyệt.');
+  const handleAddPost = (message) => {
+    setNotice(
+      typeof message === 'string' && message
+        ? message
+        : 'Đăng bài thành công. Bài viết đang chờ duyệt.',
+    );
   };
   useEffect(() => {
     let active = true;

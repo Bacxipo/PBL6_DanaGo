@@ -197,7 +197,7 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
         setFiles([]);
         setPlaceData({ ...INITIAL_PLACE_DATA });
         setSelectedDestination(null);
-        alert('Đã gửi đề xuất quán ăn/ẩm thực thành công! Quản trị viên sẽ duyệt trước khi hiển thị.');
+        onAddPost?.('Đã gửi đề xuất quán ăn/ẩm thực thành công! Quản trị viên sẽ duyệt trước khi hiển thị.');
         onClose();
         return;
       }
@@ -222,7 +222,7 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
         setFiles([]);
         setPlaceData({ ...INITIAL_PLACE_DATA });
         setSelectedDestination(null);
-        alert('Đã gửi đề xuất nơi lưu trú thành công! Quản trị viên sẽ duyệt trước khi hiển thị.');
+        onAddPost?.('Đã gửi đề xuất nơi lưu trú thành công! Quản trị viên sẽ duyệt trước khi hiển thị.');
         onClose();
         return;
       }
