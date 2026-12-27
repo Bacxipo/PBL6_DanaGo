@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { getJwtSecret } from '../utils/jwt.utils';
 @Injectable()
 export class OptionalJwtAuthGuard implements CanActivate {
     constructor(private readonly jwtService: JwtService) { }
@@ -14,7 +15,7 @@ export class OptionalJwtAuthGuard implements CanActivate {
         try {
             const token = authHeader.split(' ')[1];
             const payload = await this.jwtService.verifyAsync(token, {
-                secret: process.env.JWT_SECRET || 'danago_secret_key_change_in_production',
+                secret: getJwtSecret(),
             });
             request.user = payload; // Gắn user nếu có token hợp lệ
         } catch {

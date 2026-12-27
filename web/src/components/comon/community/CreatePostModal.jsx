@@ -12,11 +12,20 @@ import PostImagePicker from './PostImagePicker';
 import { createFeedPost, getFeedCategories } from '@/lib/feed-api';
 import { getMyProfile } from '@/lib/identity-api';
 import { getDestinations } from '@/lib/destination-api';
+import { createDiningProposal } from '@/lib/dining-api';
+import { createLodgingProposal } from '@/lib/lodging-api';
 
 const INITIAL_PLACE_DATA = {
+  placeKind: 'destination',
   placeName: '',
   district: '',
   categoryId: '',
+  diningType: 'quan_an',
+  lodgingType: 'Khách sạn',
+  address: '',
+  dishes: '',
+  pricePerNight: '500000',
+  maxGuests: 2,
   addressUrl: '',
   openTime: '07:00',
   closeTime: '22:30',
@@ -161,6 +170,63 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
     setIsSubmitting(true);
 
     try {
+      const parsePrice = (val) => {
+        const digits = String(val || '').replace(/[^\d]/g, '');
+        return digits ? Number(digits) : undefined;
+      };
+
+      if (isNewDestination && placeData.placeKind === 'dining') {
+        await createDiningProposal(
+          {
+            name: placeData.placeName.trim(),
+            type: placeData.diningType || 'quan_an',
+            district: placeData.district.trim(),
+            address: placeData.address.trim() || undefined,
+            dishes: placeData.dishes.trim() || undefined,
+            priceMin: placeData.isFree ? 0 : parsePrice(placeData.priceFrom),
+            priceMax: placeData.isFree ? 0 : parsePrice(placeData.priceTo),
+            openTime: placeData.openTime || undefined,
+            closeTime: placeData.closeTime || undefined,
+            description: placeData.description.trim(),
+            addressUrl: placeData.addressUrl.trim() || undefined,
+          },
+          files,
+          token,
+        );
+        setContent('');
+        setFiles([]);
+        setPlaceData({ ...INITIAL_PLACE_DATA });
+        setSelectedDestination(null);
+        alert('Đã gửi đề xuất quán ăn/ẩm thực thành công! Quản trị viên sẽ duyệt trước khi hiển thị.');
+        onClose();
+        return;
+      }
+
+      if (isNewDestination && placeData.placeKind === 'lodging') {
+        await createLodgingProposal(
+          {
+            name: placeData.placeName.trim(),
+            type: placeData.lodgingType || 'Khách sạn',
+            district: placeData.district.trim(),
+            pricePerNight: Number(placeData.pricePerNight) || 500000,
+            maxGuests: Number(placeData.maxGuests) || 2,
+            checkin: placeData.openTime || undefined,
+            checkout: placeData.closeTime || undefined,
+            description: placeData.description.trim(),
+            addressUrl: placeData.addressUrl.trim() || undefined,
+          },
+          files,
+          token,
+        );
+        setContent('');
+        setFiles([]);
+        setPlaceData({ ...INITIAL_PLACE_DATA });
+        setSelectedDestination(null);
+        alert('Đã gửi đề xuất nơi lưu trú thành công! Quản trị viên sẽ duyệt trước khi hiển thị.');
+        onClose();
+        return;
+      }
+
       const post = await createFeedPost(
         {
           content: postContent,

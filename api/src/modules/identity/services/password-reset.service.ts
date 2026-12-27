@@ -16,11 +16,20 @@ interface ResetCredential {
 
 @Injectable()
 export class PasswordResetService {
+  // shortcut: lưu trong RAM sẽ mất khi restart và chỉ chạy được 1 instance, chuyển sang DB/Redis khi scale >1 instance
   private readonly credentials = new Map<number, ResetCredential>();
 
   constructor(private readonly userRepository: UserRepository) {}
 
+  private pruneExpired(now = Date.now()): void {
+    for (const [uid, cred] of this.credentials.entries()) {
+      const exp = cred.authenticated ? cred.authenticatedUntil : cred.expiresAt;
+      if (!exp || exp <= now) this.credentials.delete(uid);
+    }
+  }
+
   async requestReset(email: string): Promise<{ message: string }> {
+    this.pruneExpired();
     const user = await this.userRepository.findByEmail(email.trim().toLowerCase());
     if (!user || !user.hasPassword) return { message: GENERIC_RESPONSE };
 
