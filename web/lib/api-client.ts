@@ -43,7 +43,7 @@ export async function fetchApi<T>(endpoint: string, options?: RequestInit): Prom
   };
 
   if (typeof window !== 'undefined') {
-    const token = sessionStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }

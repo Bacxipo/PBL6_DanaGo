@@ -448,10 +448,44 @@ export default function ItineraryDetail({ isStandalone = false }) {
         setHasUnsavedChanges(true);
     };
 
+    const hasDuplicateTime = (dayPlaces, targetTime, excludeItemId = null) =>
+        dayPlaces.some((p) => p.id !== excludeItemId && (p.time || '08:00') === targetTime);
+
+    const findNextAvailableTime = (dayPlaces, preferredTime = '08:00') => {
+        if (!hasDuplicateTime(dayPlaces, preferredTime)) return preferredTime;
+
+        const [rawH, rawM] = preferredTime.split(':').map(Number);
+        const startMinutes = (Number.isFinite(rawH) ? rawH : 8) * 60 + (Number.isFinite(rawM) ? rawM : 0);
+        const formatTime = (mins) => {
+            const h = String(Math.floor(mins / 60)).padStart(2, '0');
+            const m = String(mins % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        };
+
+        for (let mins = startMinutes + 60; mins < 24 * 60; mins += 60) {
+            const candidate = formatTime(mins);
+            if (!hasDuplicateTime(dayPlaces, candidate)) return candidate;
+        }
+        for (let mins = 0; mins < 24 * 60; mins += 30) {
+            const candidate = formatTime(mins);
+            if (!hasDuplicateTime(dayPlaces, candidate)) return candidate;
+        }
+        for (let mins = 0; mins < 24 * 60; mins += 1) {
+            const candidate = formatTime(mins);
+            if (!hasDuplicateTime(dayPlaces, candidate)) return candidate;
+        }
+        return preferredTime;
+    };
+
     // Chỉnh sửa giờ bắt đầu của một hoạt động
     const handleUpdateTime = (dayId, itemId, newTime) => {
         if (!workingItinerary) return;
         const dayPlaces = workingItinerary.days?.[dayId] || [];
+        if (hasDuplicateTime(dayPlaces, newTime, itemId)) {
+            setToastMessage(`Thời gian ${newTime} đã có hoạt động khác trong ngày. Vui lòng chọn giờ khác!`);
+            return;
+        }
+
         const updated = dayPlaces.map((p) => (p.id === itemId ? { ...p, time: newTime } : p));
         updated.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
@@ -466,8 +500,12 @@ export default function ItineraryDetail({ isStandalone = false }) {
     };
 
     // Thêm địa điểm tham quan hoặc ẩm thực vào ngày đang chọn
-    const handleAddPlaceToItinerary = (place, targetDayId, startTime = '08:00') => {
+    const handleAddPlaceToItinerary = (place, targetDayId, startTime) => {
         if (!workingItinerary) return;
+        const currentDayPlaces = workingItinerary.days?.[targetDayId] || [];
+        const preferredTime = startTime || '08:00';
+        const resolvedTime = findNextAvailableTime(currentDayPlaces, preferredTime);
+
         const isDining = place.entityKind === 'dining' || place.categoryType === 'food';
         const resolvedId = place.rawId ?? (typeof place.id === 'number' ? place.id : null);
         const newPlaceItem = {
@@ -478,13 +516,12 @@ export default function ItineraryDetail({ isStandalone = false }) {
             type: isDining ? 'dining' : 'destination',
             name: place.name,
             location: place.address || place.location || 'Đà Nẵng',
-            time: startTime,
+            time: resolvedTime,
             tag: place.category || (isDining ? 'Ẩm thực' : 'Địa điểm tham quan'),
             img: place.img || '',
             checklists: [],
         };
 
-        const currentDayPlaces = workingItinerary.days?.[targetDayId] || [];
         const updated = [...currentDayPlaces, newPlaceItem];
         updated.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
@@ -497,6 +534,10 @@ export default function ItineraryDetail({ isStandalone = false }) {
         });
         setHasUnsavedChanges(true);
         setActiveDay(targetDayId);
+
+        if (startTime && resolvedTime !== preferredTime) {
+            setToastMessage(`Giờ ${preferredTime} đã có hoạt động khác, đã tự động xếp vào ${resolvedTime}.`);
+        }
     };
 
     // Thêm hoạt động tùy chỉnh (Di chuyển, Nghỉ ngơi, Ăn uống, Hoạt động khác)
@@ -504,7 +545,13 @@ export default function ItineraryDetail({ isStandalone = false }) {
         if (!workingItinerary) return;
 
         const currentDayPlaces = workingItinerary.days?.[targetDayId] || [];
-        const updated = [...currentDayPlaces, { ...activityData, checklists: activityData.checklists || [] }];
+        const preferredTime = activityData.time || '08:00';
+        const resolvedTime = findNextAvailableTime(currentDayPlaces, preferredTime);
+
+        const updated = [
+            ...currentDayPlaces,
+            { ...activityData, time: resolvedTime, checklists: activityData.checklists || [] },
+        ];
         updated.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
         setWorkingItinerary({
@@ -515,6 +562,10 @@ export default function ItineraryDetail({ isStandalone = false }) {
             },
         });
         setHasUnsavedChanges(true);
+
+        if (resolvedTime !== preferredTime) {
+            setToastMessage(`Giờ ${preferredTime} đã có hoạt động khác, đã tự động xếp vào ${resolvedTime}.`);
+        }
     };
 
     // ================= XỬ LÝ CHECKLIST THEO HOẠT ĐỘNG =================
