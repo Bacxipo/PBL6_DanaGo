@@ -1,4 +1,4 @@
-import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
 import { createClient } from '@supabase/supabase-js';
 import { SupabaseStorageService } from './supabase-storage.service';
 
@@ -18,6 +18,8 @@ describe('SupabaseStorageService', () => {
   const originalSupabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     process.env.SUPABASE_URL = 'https://test.supabase.local';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
     bucketMock = {
@@ -32,6 +34,7 @@ describe('SupabaseStorageService', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     if (originalSupabaseUrl === undefined) delete process.env.SUPABASE_URL;
     else process.env.SUPABASE_URL = originalSupabaseUrl;
     if (originalSupabaseKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
