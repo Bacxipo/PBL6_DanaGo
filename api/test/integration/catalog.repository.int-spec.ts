@@ -46,7 +46,13 @@ describe('Catalog Repositories: Dining, Lodging, Event (integration)', () => {
     expect(list[0].name).toBe('Bún chả cá 109');
   });
 
-  it('LodgingRepository tạo lodging kèm amenityNames và lọc', async () => {
+  it('LodgingRepository tạo lodging kèm amenities và lọc', async () => {
+    await prisma.amenity.createMany({
+      data: [
+        { id: 1, code: 'wifi', nameVi: 'Wifi', category: 'basic' },
+        { id: 2, code: 'pool', nameVi: 'Hồ bơi', category: 'facility' },
+      ],
+    });
     const created = await lodgingRepo.create({
       name: 'Sea View Hotel',
       type: 'Hotel',
