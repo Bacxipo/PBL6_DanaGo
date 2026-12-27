@@ -304,36 +304,30 @@ class _SplashScreenState extends State<SplashScreen>
                                 );
                               },
                               child: Container(
-                                width: 118,
-                                height: 118,
-                                padding: const EdgeInsets.all(18),
+                                width: 124,
+                                height: 124,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(32),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Colors.white.withValues(alpha: 0.22),
-                                      Colors.white.withValues(alpha: 0.08),
-                                    ],
-                                  ),
                                   border: Border.all(
                                     color: Colors.white.withValues(alpha: 0.34),
-                                    width: 1.4,
+                                    width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withValues(
-                                        alpha: 0.22,
+                                        alpha: 0.25,
                                       ),
                                       blurRadius: 28,
                                       offset: const Offset(0, 14),
                                     ),
                                   ],
                                 ),
-                                child: const DanaGoLogo.mark(
-                                  markSize: 82,
-                                  onDark: true,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(30.5),
+                                  child: const DanaGoLogo.mark(
+                                    markSize: 124,
+                                    onDark: true,
+                                  ),
                                 ),
                               ),
                             ),

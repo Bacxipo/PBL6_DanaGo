@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 enum DanaGoLogoVariant { mark, horizontal, vertical }
@@ -56,13 +55,14 @@ class DanaGoLogo extends StatelessWidget {
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     final useLightInk = onDark || isDarkTheme;
 
-    final markWidget = SvgPicture.asset(
-      onDark
-          ? 'assets/images/danago_logo_mark_white.svg'
-          : 'assets/images/danago_logo_mark.svg',
-      width: markSize,
-      height: markSize,
-      fit: BoxFit.contain,
+    final markWidget = ClipRRect(
+      borderRadius: BorderRadius.circular(markSize * 0.24),
+      child: Image.asset(
+        'assets/images/app_icon.png',
+        width: markSize,
+        height: markSize,
+        fit: BoxFit.cover,
+      ),
     );
 
     if (variant == DanaGoLogoVariant.mark) {
