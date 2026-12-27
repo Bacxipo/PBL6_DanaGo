@@ -63,7 +63,7 @@ export default function ModerationPage() {
   // không lọc theo "status" như 2 mục còn lại.
   const reviews = useApi(reviewApi.listApproved, [], tab === 'reviews');
   const pois = useApi(() => destinationApi.listProposals(status), [status], tab === 'pois');
-  const dinings = useApi(() => diningApi.listByStatus(status), [status], tab === 'dinings');
+  const dinings = useApi(() => diningApi.listProposals(status), [status], tab === 'dinings');
   const lodgings = useApi(() => lodgingApi.listByStatus(status), [status], tab === 'lodgings');
   const posts = useApi(() => feedApi.listByStatus(status), [status], tab === 'posts');
   // Chỉ ADMIN xem được danh sách tài khoản -> dùng để hiện tên người gửi địa điểm

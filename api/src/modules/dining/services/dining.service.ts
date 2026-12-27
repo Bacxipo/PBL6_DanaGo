@@ -27,6 +27,7 @@ export class DiningService {
     district?: string;
     region?: string;
     maxPrice?: number;
+    proposalsOnly?: boolean;
   }): Promise<DiningResponseDto[]> {
     const list = await this.diningRepository.findAll(params);
     return list.map((item) => DiningMapper.toResponseDto(item));

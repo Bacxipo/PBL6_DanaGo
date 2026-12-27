@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { DiningEntity, DiningImageEntity } from '../entities/dining.entity';
 import { CreateDiningDto } from '../dto/create-dining.dto';
@@ -77,8 +77,14 @@ export class DiningRepository {
     district?: string;
     region?: string;
     maxPrice?: number;
+    proposalsOnly?: boolean;
   }): Promise<DiningEntity[]> {
     const where: any = {};
+
+    // Quán đề xuất = quán do tài khoản người dùng thường tạo (admin/staff tạo thì duyệt luôn)
+    if (params.proposalsOnly) {
+      where.creator = { role: UserRole.USER };
+    }
 
     if (params.status && params.status !== 'ALL') {
       where.status = toContentStatus(params.status);
