@@ -51,7 +51,8 @@ describe('Catalog Repositories: Dining, Lodging, Event (integration)', () => {
       name: 'Sea View Hotel',
       type: 'Hotel',
       district: 'Sơn Trà',
-      amenityNames: ['Wifi', 'Hồ bơi'],
+      pricePerNight: 500000,
+      amenities: ['Wifi', 'Hồ bơi'],
     } as any);
     await lodgingRepo.updateStatus(created.id, ContentStatus.APPROVED);
 
