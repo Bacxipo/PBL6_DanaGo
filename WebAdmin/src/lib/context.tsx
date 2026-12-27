@@ -192,6 +192,22 @@ export function PendingProvider({ children }: { children: React.ReactNode }) {
     return { reviews: 0, destinations, feedPosts, events };
   });
 
+  // Tự tải lại số việc cần xử lý mỗi 30 giây (khi tab đang mở) và ngay khi quay lại tab,
+  // để có bài/đề xuất/sự kiện mới là chuông hiện mà không cần F5.
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    const timer = window.setInterval(refreshIfVisible, 30_000);
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
+  }, [reload]);
+
   const counts = data ?? { reviews: 0, destinations: 0, feedPosts: 0, events: 0 };
   return <PendingContext.Provider value={{ counts, moderation: counts.reviews + counts.destinations + counts.feedPosts, refresh: reload }}>{children}</PendingContext.Provider>;
 }
