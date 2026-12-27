@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import { StatusBadge, StatusFilter, AsyncContent, EmptyState, Modal, ModalActions } from '@/components/ui';
 import { useApi, removeById, timeAgo, getImageUrl, getImageId } from '@/lib/utils';
@@ -11,6 +12,8 @@ import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star
 import { destinationApi, diningApi, feedApi, lodgingApi, reviewApi, userApi } from '@/lib/api';
 
 type Tab = 'reviews' | 'pois' | 'dinings' | 'lodgings' | 'posts';
+const TABS: readonly Tab[] = ['reviews', 'pois', 'dinings', 'lodgings', 'posts'];
+const isTab = (v: string | null): v is Tab => TABS.includes(v as Tab);
 
 // Nút duyệt / từ chối dùng chung cho cả 2 loại nội dung
 function ReviewButtons({ status, busy, onSet }: { status: ContentStatus; busy: boolean; onSet: (s: ContentStatus) => void }) {
@@ -34,9 +37,27 @@ export default function ModerationPage() {
   const { user } = useAuth();
   const { counts, refresh } = usePending();
   const { run, busy } = useAction();
-  const [tab, setTab] = useState<Tab>('reviews');
+  // ?tab=posts|pois|reviews (bấm từ chuông "Việc cần xử lý") -> mở đúng tab, lọc Chờ duyệt
+  const router = useRouter();
+  const tabParam = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(isTab(tabParam) ? tabParam : 'reviews');
   const [status, setStatus] = useState<ContentStatus>('PENDING');
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; author: string; place: string } | null>(null);
+  // Đang ở sẵn trang này mà bấm chuông: URL đổi nhưng component không mount lại -> đồng bộ khi render
+  const [lastTabParam, setLastTabParam] = useState(tabParam);
+  if (tabParam !== lastTabParam) {
+    setLastTabParam(tabParam);
+    if (isTab(tabParam)) {
+      setTab(tabParam);
+      setStatus('PENDING');
+    }
+  }
+  // Tự bấm tab: ghi tab lên URL (F5 giữ tab) nhưng giữ nguyên bộ lọc đang chọn
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setLastTabParam(next);
+    router.replace(`/moderation?tab=${next}`, { scroll: false });
+  };
 
   // Review giờ luôn APPROVED ngay khi tạo/sửa (không còn hàng chờ duyệt) -> chỉ hiện danh sách đã duyệt,
   // không lọc theo "status" như 2 mục còn lại.
@@ -95,7 +116,7 @@ export default function ModerationPage() {
       <div className="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         <div className="flex border-b border-[#e2e8f0] gap-6">
           {tabs.map((t) => (
-            <button key={t.key} onClick={() => setTab(t.key)} className={`pb-3.5 px-2 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${tab === t.key ? 'text-[#006971] border-b-2 border-[#006971]' : 'text-gray-500 hover:text-gray-900'}`}>
+            <button key={t.key} onClick={() => selectTab(t.key)} className={`pb-3.5 px-2 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${tab === t.key ? 'text-[#006971] border-b-2 border-[#006971]' : 'text-gray-500 hover:text-gray-900'}`}>
               <t.icon className="w-4 h-4" /> {t.label}
               {t.count > 0 && <span className="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">{t.count}</span>}
             </button>
