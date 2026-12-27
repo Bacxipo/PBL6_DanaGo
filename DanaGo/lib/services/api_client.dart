@@ -22,6 +22,10 @@ class ApiClient {
 
   static const _storage = FlutterSecureStorage();
   final http.Client _client = http.Client();
+
+  /// Gọi khi request có token mà Backend trả 401 (token hết hạn, tài khoản bị khóa/xóa).
+  /// AuthService đăng ký để tự đăng xuất, tránh import vòng giữa 2 service.
+  static void Function(String message)? onSessionEnded;
   // Địa chỉ Backend NestJS
   String get baseUrl => AuthConfig.apiUrl.replaceFirst(RegExp(r'/+$'), '');
   // Lấy mã JWT token
@@ -189,6 +193,12 @@ class ApiClient {
               ? (jsonBody['message'] as List).join(',')
               : jsonBody['message'].toString())
         : 'yêu cầu thất bại (${response.statusCode})';
+    // Phiên đang dùng không còn hợp lệ (VD: admin vừa khóa tài khoản) → đăng xuất
+    final sentToken =
+        response.request?.headers.containsKey('Authorization') ?? false;
+    if (response.statusCode == 401 && sentToken) {
+      onSessionEnded?.call(msg);
+    }
     throw ApiException(msg, statusCode: response.statusCode);
   }
 
