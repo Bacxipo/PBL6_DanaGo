@@ -74,7 +74,8 @@ export default function ItineraryEditorView({
             .sort(([a], [b]) => Number(a) - Number(b))
             .map(([dayKey, activities]) => ({
                 day: Number(dayKey),
-                items: (activities || [])
+                items: [...(activities || [])]
+                    .sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'))
                     .filter((act) => Number.isFinite(Number(act.latitude)) && Number.isFinite(Number(act.longitude)))
                     .map((act) => ({
                         id: act.id,
@@ -92,7 +93,10 @@ export default function ItineraryEditorView({
     }, [currentItinerary]);
 
     const sortedPlaces = useMemo(
-        () => [...activeDayPlaces].sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00')),
+        () =>
+            [...activeDayPlaces]
+                .sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'))
+                .map((item, idx) => ({ ...item, stepNumber: idx + 1 })),
         [activeDayPlaces],
     );
 
@@ -329,6 +333,7 @@ export default function ItineraryEditorView({
                                                                                     <TimelineTreeItem
                                                                                         key={item.id}
                                                                                         item={item}
+                                                                                        stepNumber={item.stepNumber}
                                                                                         isLast={index === session.items.length - 1}
                                                                                         onDelete={(id) => onDeletePlace(activeDay, id)}
                                                                                         onUpdateTime={(id, newTime) => onUpdateTime(activeDay, id, newTime)}

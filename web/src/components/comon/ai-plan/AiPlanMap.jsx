@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Maximize2, Minimize2 } from 'lucide-react';
 
 // Màu sắc cho các ngày
 const DAY_COLORS = ['#006971', '#d97706', '#7c3aed', '#db2777', '#2563eb', '#059669', '#dc2626'];
@@ -26,7 +27,8 @@ export default function AiPlanMap({
     activeDay: controlledActiveDay = null,
     onActiveDayChange = null,
 }) {
-    const [internalActiveDay, setInternalActiveDay] = React.useState(null);
+    const [internalActiveDay, setInternalActiveDay] = useState(null);
+    const [isExpanded, setIsExpanded] = useState(false);
     const activeDay = controlledActiveDay !== undefined && controlledActiveDay !== null ? controlledActiveDay : internalActiveDay;
 
     const handleSelectDay = (day) => {
@@ -131,19 +133,16 @@ export default function AiPlanMap({
                             !isLodgingItem &&
                             ['breakfast', 'lunch', 'dinner', 'meal', 'food', 'dining', 'cafe'].includes(item.type);
 
-                        let iconChar = `${idx + 1}`;
-                            let markerColor = '#006971';
-                            if (isDiningItem) {
-                                iconChar = '🍽️';
-                                markerColor = '#f59e0b';
-                            } else if (isLodgingItem) {
-                                iconChar = '🏨';
-                                markerColor = '#7c3aed';
-                            }
+                        let markerColor = '#006971';
+                        if (isDiningItem) {
+                            markerColor = '#f59e0b';
+                        } else if (isLodgingItem) {
+                            markerColor = '#7c3aed';
+                        }
 
-                            const marker = L.marker(latLng, {
-                                icon: createMarkerIcon(idx + 1, markerColor, iconChar),
-                            });
+                        const marker = L.marker(latLng, {
+                            icon: createMarkerIcon(idx + 1, markerColor, `${idx + 1}`),
+                        });
 
                             const popupHtml = `
                             <div class="p-1 font-sans text-xs space-y-1 min-w-[180px]">
@@ -242,10 +241,43 @@ export default function AiPlanMap({
         }
     }, [plan, selectedPlaces, selectedLodgings, selectedRegions, activeDay]);
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            mapInstanceRef.current?.invalidateSize();
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [isExpanded]);
+
     return (
-        <div className="relative w-full h-full min-h-[500px] lg:min-h-full rounded-2xl overflow-hidden shadow-inner border border-gray-200">
+        <>
+        {isExpanded && (
+            <div
+                className="fixed inset-0 z-[990] bg-black/60 backdrop-blur-xs"
+                onClick={() => setIsExpanded(false)}
+            />
+        )}
+        <div
+            className={
+                isExpanded
+                    ? 'fixed inset-3 sm:inset-6 z-[999] rounded-2xl overflow-hidden shadow-2xl border border-gray-200 bg-white'
+                    : 'relative w-full h-full min-h-[500px] lg:min-h-full rounded-2xl overflow-hidden shadow-inner border border-gray-200'
+            }
+        >
             {/* Vùng chứa bản đồ */}
             <div ref={mapContainerRef} className="w-full h-full min-h-[500px]" style={{ zIndex: 1 }} />
+
+            {/* Nút phóng to / thu nhỏ bản đồ */}
+            <button
+                type="button"
+                onClick={() => setIsExpanded((v) => !v)}
+                aria-label={isExpanded ? 'Thu nhỏ bản đồ' : 'Phóng to bản đồ'}
+                title={isExpanded ? 'Thu nhỏ bản đồ' : 'Phóng to bản đồ'}
+                className="absolute top-3 right-3 bg-white/95 hover:bg-white text-slate-700 hover:text-[#006971] px-2.5 py-2 rounded-xl shadow-md border border-gray-200/90 flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
+                style={{ zIndex: 400 }}
+            >
+                {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                <span className="hidden sm:inline">{isExpanded ? 'Thu nhỏ' : 'Phóng to'}</span>
+            </button>
 
             {/* Thanh chọn xem theo từng ngày trên bản đồ (hiện khi có lịch trình plan) */}
             {plan && plan.days && plan.days.length > 0 && (
@@ -305,6 +337,7 @@ export default function AiPlanMap({
                 </div>
             </div>
         </div>
+        </>
     );
 }
 

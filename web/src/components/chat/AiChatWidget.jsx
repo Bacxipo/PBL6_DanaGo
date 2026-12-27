@@ -101,6 +101,7 @@ export default function AiChatWidget() {
     const pathname = usePathname();
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [open, setOpen] = useState(false);
+    const [hidden, setHidden] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
 
@@ -145,6 +146,21 @@ export default function AiChatWidget() {
             window.removeEventListener('storage', syncAuth);
         };
     }, [pathname]);
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            setHidden(localStorage.getItem('danago_ai_chat_hidden') === '1');
+        }
+    }, []);
+
+    const toggleHidden = (nextHidden) => {
+        setHidden(nextHidden);
+        if (nextHidden) setOpen(false);
+        if (typeof window !== 'undefined') {
+            if (nextHidden) localStorage.setItem('danago_ai_chat_hidden', '1');
+            else localStorage.removeItem('danago_ai_chat_hidden');
+        }
+    };
 
     useEffect(() => {
         if (open) {
@@ -353,25 +369,52 @@ export default function AiChatWidget() {
 
     return (
         <>
-            {/* Nút bong bóng mở Chatbot góc phải dưới */}
-            {!open && (
+            {/* Tab nhỏ bên mép phải để mở lại khi đã ẩn chatbox */}
+            {!open && hidden && (
                 <button
                     type="button"
-                    onClick={() => setOpen(true)}
-                    aria-label="Mở Trợ lý AI DanaGO"
-                    className="fixed bottom-5 right-5 z-50 group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#005960] via-[#006971] to-[#00897b] pl-4 pr-5 py-3.5 text-white shadow-xl shadow-[#006971]/35 hover:scale-105 transition-all cursor-pointer border border-white/20"
+                    onClick={() => toggleHidden(false)}
+                    aria-label="Hiện Trợ lý AI DanaGO"
+                    title="Hiện Trợ lý AI DanaGO"
+                    className="fixed bottom-5 right-0 z-40 rounded-l-full border border-r-0 border-slate-200 bg-white/95 py-2.5 pl-3 pr-2 text-[#006971] shadow-md hover:bg-teal-50 transition-colors cursor-pointer"
                 >
-                    <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
-                        <Bot size={19} className="text-amber-300" />
-                        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#006971]" />
-                    </span>
-                    <div className="text-left">
-                        <div className="text-xs font-extrabold tracking-tight flex items-center gap-1">
-                            DanaGO AI <Sparkles size={12} className="text-amber-300 fill-amber-300" />
-                        </div>
-                        <div className="text-[10px] text-teal-100 font-medium">Tư vấn & lập lịch trình</div>
-                    </div>
+                    <Bot size={18} />
                 </button>
+            )}
+
+            {/* Nút bong bóng mở Chatbot góc phải dưới */}
+            {!open && !hidden && (
+                <div className="fixed bottom-5 right-5 z-50">
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            toggleHidden(true);
+                        }}
+                        aria-label="Ẩn Trợ lý AI"
+                        title="Ẩn hộp chat"
+                        className="absolute -top-2 -right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-500 hover:text-rose-600 shadow-md border border-slate-200 cursor-pointer transition-colors"
+                    >
+                        <X size={13} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setOpen(true)}
+                        aria-label="Mở Trợ lý AI DanaGO"
+                        className="group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#005960] via-[#006971] to-[#00897b] pl-4 pr-5 py-3.5 text-white shadow-xl shadow-[#006971]/35 hover:scale-105 transition-all cursor-pointer border border-white/20"
+                    >
+                        <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+                            <Bot size={19} className="text-amber-300" />
+                            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#006971]" />
+                        </span>
+                        <div className="text-left">
+                            <div className="text-xs font-extrabold tracking-tight flex items-center gap-1">
+                                DanaGO AI <Sparkles size={12} className="text-amber-300 fill-amber-300" />
+                            </div>
+                            <div className="text-[10px] text-teal-100 font-medium">Tư vấn & lập lịch trình</div>
+                        </div>
+                    </button>
+                </div>
             )}
 
             {/* Khung cửa sổ Chatbot */}

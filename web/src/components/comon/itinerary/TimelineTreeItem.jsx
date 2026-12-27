@@ -86,6 +86,7 @@ const TYPE_CONFIGS = {
 
     export default function TimelineTreeItem({
         item,
+        stepNumber,
         isLast = false,
         onDelete,
         onUpdateTime,
@@ -135,10 +136,14 @@ const TYPE_CONFIGS = {
                         />
 
                             {/* Nút icon tròn trên cây */}
-                <div
+                        <div
                             className={`mt-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full ${config.nodeBg} text-white flex items-center justify-center shadow-sm z-10 ring-4 ring-white shrink-0 transition-transform group-hover:scale-110`}
                         >
-                            <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
+                            {stepNumber ? (
+                                <span className="text-xs font-extrabold">{stepNumber}</span>
+                            ) : (
+                                <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
+                            )}
                         </div>
 
                         {/* Đường kẻ nối dài xuống nút tiếp theo (trừ phần tử cuối cùng) */}
