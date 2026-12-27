@@ -144,7 +144,7 @@ class QwenService:
             }
         )
         gen_kwargs: Dict[str, Any] = {
-            "max_new_tokens": min(max(32, max_new_tokens), 768),
+            "max_new_tokens": min(max(32, max_new_tokens), 1536),
             "pad_token_id": self.tok.pad_token_id,
             "eos_token_id": eos_ids,
         }

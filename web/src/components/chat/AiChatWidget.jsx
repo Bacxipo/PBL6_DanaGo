@@ -515,6 +515,15 @@ export default function AiChatWidget() {
                                                 <Link
                                                     key={`${card.card_type}-${card.id}-${i}`}
                                                     href={getCardHref(card)}
+                                                    onClick={() => {
+                                                        if (typeof window !== 'undefined') {
+                                                            window.dispatchEvent(
+                                                                new CustomEvent('danago-open-detail', {
+                                                                    detail: { type: card.card_type, id: card.id },
+                                                                }),
+                                                            );
+                                                        }
+                                                    }}
                                                     className="min-w-[210px] max-w-[225px] bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs hover:border-[#006971] hover:shadow-md transition-all shrink-0 flex flex-col justify-between"
                                                 >
                                                     <div className="space-y-1">

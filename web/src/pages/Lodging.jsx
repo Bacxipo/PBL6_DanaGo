@@ -138,13 +138,24 @@ export default function LodgingPage() {
 
     useEffect(() => {
         if (loading || lodgings.length === 0 || typeof window === 'undefined') return;
-        const targetId = new URLSearchParams(window.location.search).get('id');
-        if (!targetId) return;
-        const found = lodgings.find((l) => String(l.id) === String(targetId));
-        if (found) {
-            setActiveLodging(found);
-            setActiveImgIdx(0);
-        }
+        const openById = (targetId) => {
+            if (!targetId) return;
+            const found = lodgings.find((l) => String(l.id) === String(targetId));
+            if (found) {
+                setActiveLodging(found);
+                setActiveImgIdx(0);
+            }
+        };
+
+        openById(new URLSearchParams(window.location.search).get('id'));
+
+        const onOpenDetail = (event) => {
+            if (event.detail?.type === 'lodging') {
+                openById(event.detail.id);
+            }
+        };
+        window.addEventListener('danago-open-detail', onOpenDetail);
+        return () => window.removeEventListener('danago-open-detail', onOpenDetail);
     }, [loading, lodgings]);
 
     // Danh sách quận/huyện tự động trích từ dữ liệu
