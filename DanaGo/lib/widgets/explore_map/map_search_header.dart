@@ -401,7 +401,7 @@ class MapSearchHeader extends StatelessWidget {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: aiQuickPrompts.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        separatorBuilder: (_, _) => const SizedBox(width: 6),
                         itemBuilder: (context, idx) {
                           final item = aiQuickPrompts[idx];
                           return GestureDetector(

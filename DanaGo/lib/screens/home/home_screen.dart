@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:smarttrip/models/destination_item.dart';
 import 'package:smarttrip/models/event_item.dart';
-import 'package:smarttrip/screens/detail_place_screen.dart';
-import 'package:smarttrip/screens/HOME/event_detail_screen.dart';
-import 'package:smarttrip/screens/HOME/events_screen.dart';
-import 'package:smarttrip/screens/dining_screen.dart';
-import 'package:smarttrip/screens/lodging_screen.dart';
-import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
+import 'package:smarttrip/screens/explore/detail_place_screen.dart';
+import 'package:smarttrip/screens/home/event_detail_screen.dart';
+import 'package:smarttrip/screens/home/events_screen.dart';
+import 'package:smarttrip/screens/explore/dining_screen.dart';
+import 'package:smarttrip/screens/explore/lodging_screen.dart';
+import 'package:smarttrip/screens/profile/user_profile_posts_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/destination_service.dart';
 import 'package:smarttrip/services/event_service.dart';
@@ -40,21 +40,11 @@ class _HomeScreenState extends State<HomeScreen> {
     {'id': 0, 'name': 'Tất cả'},
   ];
 
-  final Map<String, int> _categoryIdMap = {
-    'Biển': 1,
-    'Ẩm thực': 2,
-    'Di tích': 3,
-    'Trekking': 4,
-    'Cafe': 5,
-  };
   List<DestinationItem> _featuredPlaces = [];
   List<EventItem> _upcomingEvents = [];
   List<DestinationItem> _recommendedPlaces = [];
   List<DestinationItem> _nearbyPlaces = [];
   List<DestinationItem> _categoryFilteredPlaces = [];
-
-  bool _isLoading = true;
-  bool _isCategoryLoading = false;
 
   @override
   void initState() {
@@ -76,7 +66,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadHomeData() async {
-    setState(() => _isLoading = true);
     try {
       // Đợt 1: Gọi song song Profile, Categories, Featured, Events và GPS cache
       final batch1 = await Future.wait<dynamic>([
@@ -134,13 +123,10 @@ class _HomeScreenState extends State<HomeScreen> {
           _upcomingEvents = upcomingEvents.take(10).toList();
           _recommendedPlaces = recommended;
           _nearbyPlaces = nearby;
-          _isLoading = false;
         });
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+    } catch (_) {
+      // Giữ nguyên dữ liệu hiện có khi tải lỗi
     }
   }
 
@@ -178,12 +164,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final selectedCat = _categories[index];
     final int catId = selectedCat['id'] as int;
     if (catId == 0) return;
-    setState(() => _isCategoryLoading = true);
     final places = await DestinationService.instance.getAll(categoryId: catId);
     if (mounted) {
       setState(() {
         _categoryFilteredPlaces = places;
-        _isCategoryLoading = false;
       });
     }
   }
@@ -794,7 +778,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${headerLabel}',
+                              headerLabel,
                               style: TextStyle(
                                 fontFamily: 'Be Vietnam Pro',
                                 fontSize: 12,

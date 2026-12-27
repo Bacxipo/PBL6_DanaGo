@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:smarttrip/screens/HOME/interest_screen.dart';
+import 'package:smarttrip/screens/auth/interest_screen.dart';
 import 'package:smarttrip/services/google_auth_service.dart';
-import 'package:smarttrip/screens/HOME/register_screen.dart';
-import 'package:smarttrip/screens/HOME/forgot_password_screen.dart';
-import 'package:smarttrip/screens/HOME/main_screen.dart';
+import 'package:smarttrip/screens/auth/register_screen.dart';
+import 'package:smarttrip/screens/auth/forgot_password_screen.dart';
+import 'package:smarttrip/screens/home/main_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/theme/app_styles.dart';
 import 'package:smarttrip/utils/ui_helpers.dart';
@@ -12,7 +12,7 @@ import 'package:smarttrip/widgets/common/custom_text_field.dart';
 import 'package:smarttrip/widgets/common/danago_logo.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/api_client.dart';
-import 'package:smarttrip/screens/HOME/reset_password_screen.dart';
+import 'package:smarttrip/screens/auth/reset_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -122,6 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
       final prefs = await AuthService.instance.getPreferences();
+      if (!mounted) return;
       if (prefs.isEmpty) {
         UiHelpers.showSuccess(
           context,

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/notification_item.dart';
-import 'package:smarttrip/screens/HOME/event_detail_screen.dart';
-import 'package:smarttrip/screens/HOME/events_screen.dart';
-import 'package:smarttrip/screens/Itinerary/itinerary_detail_screen.dart';
-import 'package:smarttrip/screens/HOME/main_screen.dart';
-import 'package:smarttrip/screens/FEED/post_detail_screen.dart';
-import 'package:smarttrip/screens/PROFILE/user_profile_posts_screen.dart';
+import 'package:smarttrip/screens/home/event_detail_screen.dart';
+import 'package:smarttrip/screens/home/events_screen.dart';
+import 'package:smarttrip/screens/itinerary/itinerary_detail_screen.dart';
+import 'package:smarttrip/screens/home/main_screen.dart';
+import 'package:smarttrip/screens/feed/post_detail_screen.dart';
+import 'package:smarttrip/screens/profile/user_profile_posts_screen.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/event_service.dart';
 import 'package:smarttrip/services/itinerary_service.dart';

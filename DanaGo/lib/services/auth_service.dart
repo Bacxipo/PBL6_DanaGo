@@ -116,7 +116,7 @@ class AuthService extends ChangeNotifier {
           'fullName': fullName.trim(),
           'phoneNumber': phoneNumber?.trim() ?? '',
           'bio': bio?.trim() ?? '',
-          if (categoryIds != null) 'categoryIds': categoryIds,
+          'categoryIds': ?categoryIds,
         },
       );
       if (reponse is Map<String, dynamic>) {

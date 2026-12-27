@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/ai_plan_model.dart';
 import 'package:smarttrip/services/ai_service.dart';
-import 'package:smarttrip/theme/app_colors.dart';
 
 class SelectLodgingSheet extends StatefulWidget {
   final String? currentRegion;
@@ -197,7 +196,7 @@ class _SelectLodgingSheetState extends State<SelectLodgingSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
               itemCount: _types.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final type = _types[i];
                 final isSelected = type == _selectedType;

@@ -16,8 +16,9 @@ class SearchFilterModel {
   Map<String, String> toQueryParams() {
     final Map<String, String> params = {};
     if (category != 'Tất cả') params['category'] = category;
-    if (priceFrom != null && priceFrom!.isNotEmpty)
+    if (priceFrom != null && priceFrom!.isNotEmpty) {
       params['min_price'] = priceFrom!;
+    }
     if (priceTo != null && priceTo!.isNotEmpty) params['max_price'] = priceTo!;
     if (area != 'Tất cả quận/huyện') params['district'] = area;
     if (minRating != 'any') params['min_rating'] = minRating;

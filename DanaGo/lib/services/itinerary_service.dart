@@ -130,8 +130,8 @@ class ItineraryService extends ChangeNotifier {
       await ApiClient.instance.patch(
         '/itineraries/checklists/$id',
         body: {
-          if (itemName != null) 'itemName': itemName,
-          if (isChecked != null) 'isChecked': isChecked,
+          'itemName': ?itemName,
+          'isChecked': ?isChecked,
         },
       );
       return true;
