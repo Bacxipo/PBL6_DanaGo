@@ -12,7 +12,7 @@ export interface ChecklistItemData {
 
 export function getCurrentUserId(): number | null {
   if (typeof window === 'undefined') return null;
-  const token = sessionStorage.getItem('accessToken');
+  const token = localStorage.getItem('accessToken');
   if (!token) return null;
   try {
     const parts = token.split('.');

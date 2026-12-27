@@ -2,32 +2,45 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Calendar, Sparkles, Compass } from 'lucide-react';
 import ItineraryDetail from '@/components/comon/itinerary/ItineraryDetail';
+import AuthRequiredNotice from '@/components/comon/auth/AuthRequiredNotice';
 
 export default function ItineraryPage() {
-    const router = useRouter();
     const [authorized, setAuthorized] = useState(false);
+    const [authChecked, setAuthChecked] = useState(false);
 
     useEffect(() => {
         const checkAuth = () => {
             const token = localStorage.getItem('accessToken');
-            if (!token) {
-                setAuthorized(false);
-                router.replace('/login');
-                return;
-            }
-            setAuthorized(true);
+            setAuthorized(Boolean(token));
+            setAuthChecked(true);
+        };
+
+        const onStorage = (event) => {
+            if (event.key === 'accessToken' || event.key === null) checkAuth();
         };
 
         checkAuth();
         window.addEventListener('auth-changed', checkAuth);
-        return () => window.removeEventListener('auth-changed', checkAuth);
-    }, [router]);
+        window.addEventListener('storage', onStorage);
+        return () => {
+            window.removeEventListener('auth-changed', checkAuth);
+            window.removeEventListener('storage', onStorage);
+        };
+    }, []);
+
+    if (!authChecked) {
+        return null;
+    }
 
     if (!authorized) {
-        return null;
+        return (
+            <AuthRequiredNotice
+                title="Vui lòng đăng nhập"
+                message="Bạn cần đăng nhập để xem và quản lý lịch trình chuyến đi của mình."
+            />
+        );
     }
 
     return (

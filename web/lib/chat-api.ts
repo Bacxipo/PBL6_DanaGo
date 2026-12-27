@@ -1,7 +1,7 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 function getAuthHeaders(): Record<string, string> {
-  const token = typeof window !== 'undefined' ? sessionStorage.getItem('accessToken') : null;
+  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
   if (!token) {
     throw new Error('Vui lòng đăng nhập để sử dụng Trợ lý AI DanaGO.');
   }
@@ -47,7 +47,7 @@ export async function sendAiChatMessage(payload: SendChatPayload) {
 }
 
 export async function getAiChatSessions(): Promise<ChatSessionSummary[]> {
-  if (typeof window === 'undefined' || !sessionStorage.getItem('accessToken')) {
+  if (typeof window === 'undefined' || !localStorage.getItem('accessToken')) {
     return [];
   }
   const res = await fetch(`${API_BASE_URL}/ai/sessions`, {

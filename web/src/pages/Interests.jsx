@@ -5,6 +5,7 @@ import Image from 'next/image';
 import imgHeader from '@/assets/images/hoppy.jpg';
 import { getDestinationCategories } from '@/lib/destination-api';
 import { getMyPreferences, saveMyPreferences } from '@/lib/preference-api';
+import AuthRequiredNotice from '@/components/comon/auth/AuthRequiredNotice';
 
 
 export default function Interests() {
@@ -14,13 +15,22 @@ export default function Interests() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [authorized, setAuthorized] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const busy = useRef(false);
   const router = useRouter();
 
   useEffect(() => {
     let active = true;
     const token = localStorage.getItem('accessToken');
-    if (!token) { router.replace('/login'); return; }
+    if (!token) {
+      setAuthorized(false);
+      setAuthChecked(true);
+      setLoading(false);
+      return;
+    }
+    setAuthorized(true);
+    setAuthChecked(true);
     async function load() {
       setLoading(true);
       setError('');
@@ -60,6 +70,19 @@ export default function Interests() {
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
+
+  if (!authChecked) {
+    return null;
+  }
+
+  if (!authorized) {
+    return (
+      <AuthRequiredNotice
+        title="Vui lòng đăng nhập"
+        message="Bạn cần đăng nhập để thiết lập sở thích du lịch của mình."
+      />
+    );
+  }
 
   return (
     <div className="dana-form-page min-h-[calc(100vh-140px)] flex items-center justify-center p-4 py-10 bg-[#f7fafa]">
