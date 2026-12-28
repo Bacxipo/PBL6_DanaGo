@@ -172,6 +172,12 @@ class _ItineraryScreenState extends State<ItineraryScreen>
           (data['startDateIso'] as String?) ??
           DateTime.now().toIso8601String().split('T').first;
       final endIso = (data['endDateIso'] as String?) ?? startIso;
+      final startDt = DateTime.tryParse(startIso) ?? DateTime.now();
+      final endDt = DateTime.tryParse(endIso) ?? startDt;
+      final dayCount = (endDt.difference(startDt).inDays + 1).clamp(1, 14);
+      final initialDays = <String, dynamic>{
+        for (int i = 1; i <= dayCount; i++) i.toString(): [],
+      };
 
       final payload = {
         'title': data['title'],
@@ -180,17 +186,18 @@ class _ItineraryScreenState extends State<ItineraryScreen>
         'description': data['description'] ?? '',
         'coverImg': Itinerary.defaultCoverImage,
         'budget': 0,
-        'days': {'1': []},
+        'days': initialDays,
       };
 
       final saved = await ItineraryService.instance.saveFullItinerary(payload);
       if (saved != null && mounted) {
-        Navigator.push(
+        await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => ItineraryDetailScreen(itinerary: saved),
           ),
         );
+        _loadItineraries();
       }
     } catch (e) {
       if (mounted) {
@@ -255,8 +262,8 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                                 return ItineraryCard(
                                   itinerary: item,
                                   onDelete: () => _confirmDelete(item),
-                                  onTap: () {
-                                    Navigator.push(
+                                  onTap: () async {
+                                    await Navigator.push(
                                       context,
                                       MaterialPageRoute(
                                         builder: (_) => ItineraryDetailScreen(
@@ -264,6 +271,7 @@ class _ItineraryScreenState extends State<ItineraryScreen>
                                         ),
                                       ),
                                     );
+                                    _loadItineraries();
                                   },
                                 );
                               },

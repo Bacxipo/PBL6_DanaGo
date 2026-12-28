@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:smarttrip/models/itinerary_model.dart';
 import 'package:smarttrip/screens/ai/suggest_itinerary_screen.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 class CreateItinerarySheet extends StatefulWidget {
-  const CreateItinerarySheet({super.key});
+  final Itinerary? initialItinerary;
+
+  const CreateItinerarySheet({super.key, this.initialItinerary});
 
   @override
   State<CreateItinerarySheet> createState() => _CreateItinerarySheetState();
@@ -16,6 +19,20 @@ class _CreateItinerarySheetState extends State<CreateItinerarySheet> {
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now().add(const Duration(days: 2));
   String? _errorMessage;
+
+  bool get _isEditing => widget.initialItinerary != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final init = widget.initialItinerary;
+    if (init != null) {
+      _titleController.text = init.title;
+      _descController.text = init.description;
+      if (init.startDate != null) _startDate = init.startDate!;
+      if (init.endDate != null) _endDate = init.endDate!;
+    }
+  }
 
   @override
   void dispose() {
@@ -124,7 +141,7 @@ class _CreateItinerarySheetState extends State<CreateItinerarySheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Tạo lịch trình mới',
+                  _isEditing ? 'Chỉnh sửa lịch trình' : 'Tạo lịch trình mới',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -417,50 +434,52 @@ class _CreateItinerarySheetState extends State<CreateItinerarySheet> {
             ),
             const SizedBox(height: 18),
 
-            // Nút Tạo bằng AI Plan
-            InkWell(
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SuggestItineraryScreen(),
-                  ),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF004E54), Color(0xFF006971)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
+            // Nút Tạo bằng AI Plan (ẩn khi đang sửa thông tin)
+            if (!_isEditing) ...[
+              InkWell(
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SuggestItineraryScreen(),
                     ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.auto_awesome, color: Colors.amber, size: 18),
-                    SizedBox(width: 8),
-                    Text(
-                      'Tạo lịch trình thông minh với DanaGo AI',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF004E54), Color(0xFF006971)],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.auto_awesome, color: Colors.amber, size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'Tạo lịch trình thông minh với DanaGo AI',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
 
             // 4. Hai nút bấm: Hủy & Tạo lịch trình
             Row(
@@ -501,9 +520,9 @@ class _CreateItinerarySheetState extends State<CreateItinerarySheet> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Tạo lịch trình',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  child: Text(
+                    _isEditing ? 'Lưu thay đổi' : 'Tạo lịch trình',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
               ],

@@ -4,8 +4,16 @@ import 'package:smarttrip/theme/app_colors.dart';
 class ItineraryBottomBar extends StatelessWidget {
   final VoidCallback? onAutoSave;
   final VoidCallback? onAddPlace;
+  final bool isSaved;
+  final bool isSaving;
 
-  const ItineraryBottomBar({super.key, this.onAutoSave, this.onAddPlace});
+  const ItineraryBottomBar({
+    super.key,
+    this.onAutoSave,
+    this.onAddPlace,
+    this.isSaved = true,
+    this.isSaving = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +33,17 @@ class ItineraryBottomBar extends StatelessWidget {
         children: [
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: onAutoSave ?? () {},
-              icon: const Icon(
-                Icons.auto_awesome,
+              onPressed: isSaving ? null : (onAutoSave ?? () {}),
+              icon: Icon(
+                isSaved ? Icons.check_circle_outline_rounded : Icons.save_rounded,
                 size: 18,
                 color: AppColors.primary,
               ),
-              label: const Text(
-                'Lưu tự động',
-                style: TextStyle(color: AppColors.primary),
+              label: Text(
+                isSaving
+                    ? 'Đang lưu...'
+                    : (isSaved ? 'Đã lưu' : 'Lưu thay đổi'),
+                style: const TextStyle(color: AppColors.primary),
               ),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.primary),
@@ -48,8 +58,8 @@ class ItineraryBottomBar extends StatelessWidget {
           Expanded(
             child: ElevatedButton.icon(
               onPressed: onAddPlace ?? () {},
-              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-              label: const Text('Gợi ý địa điểm'),
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+              label: const Text('Thêm hoạt động'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,

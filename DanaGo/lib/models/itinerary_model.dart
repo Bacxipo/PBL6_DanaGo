@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smarttrip/models/ai_plan_model.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 
 enum ItineraryStatus { ongoing, upcoming, planning, completed }
@@ -73,6 +74,8 @@ class ItineraryPlace {
   final String address;
   final String itemType;
   final String? tag;
+  final double? latitude;
+  final double? longitude;
   final List<ItineraryChecklistItem> checklists;
 
   const ItineraryPlace({
@@ -95,8 +98,62 @@ class ItineraryPlace {
     required this.address,
     this.itemType = 'attraction',
     this.tag,
+    this.latitude,
+    this.longitude,
     this.checklists = const [],
   });
+
+  ItineraryPlace copyWith({
+    int? itemId,
+    int? destinationId,
+    int? lodgingId,
+    int? diningId,
+    String? name,
+    String? imageUrl,
+    String? startTime,
+    String? endTime,
+    String? timeRange,
+    String? duration,
+    String? description,
+    double? rating,
+    String? price,
+    double? budget,
+    String? travelTime,
+    String? travelMode,
+    String? address,
+    String? itemType,
+    String? tag,
+    double? latitude,
+    double? longitude,
+    List<ItineraryChecklistItem>? checklists,
+  }) {
+    final nextStart = startTime ?? this.startTime;
+    final nextEnd = endTime ?? this.endTime;
+    return ItineraryPlace(
+      itemId: itemId ?? this.itemId,
+      destinationId: destinationId ?? this.destinationId,
+      lodgingId: lodgingId ?? this.lodgingId,
+      diningId: diningId ?? this.diningId,
+      name: name ?? this.name,
+      imageUrl: imageUrl ?? this.imageUrl,
+      startTime: nextStart,
+      endTime: nextEnd,
+      timeRange: timeRange ?? '$nextStart - $nextEnd',
+      duration: duration ?? computeDuration(nextStart, nextEnd),
+      description: description ?? this.description,
+      rating: rating ?? this.rating,
+      price: price ?? this.price,
+      budget: budget ?? this.budget,
+      travelTime: travelTime ?? this.travelTime,
+      travelMode: travelMode ?? this.travelMode,
+      address: address ?? this.address,
+      itemType: itemType ?? this.itemType,
+      tag: tag ?? this.tag,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      checklists: checklists ?? this.checklists,
+    );
+  }
 
   static const String defaultPlaceImage =
       'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=400';
@@ -198,6 +255,19 @@ class ItineraryPlace {
     final lodgingIdVal = json['lodgingId'] ?? json['lodging_id'] ?? lodging?['id'];
     final diningIdVal = json['diningId'] ?? json['dining_id'] ?? dining?['id'];
 
+    final rawLat = json['latitude'] ??
+        dest?['latitude'] ??
+        dining?['latitude'] ??
+        lodging?['latitude'];
+    final rawLng = json['longitude'] ??
+        dest?['longitude'] ??
+        dining?['longitude'] ??
+        lodging?['longitude'];
+    final parsedLat =
+        rawLat != null ? double.tryParse(rawLat.toString()) : null;
+    final parsedLng =
+        rawLng != null ? double.tryParse(rawLng.toString()) : null;
+
     return ItineraryPlace(
       itemId: (json['id'] as num?)?.toInt(),
       destinationId: destIdVal != null ? int.tryParse(destIdVal.toString()) : null,
@@ -208,7 +278,7 @@ class ItineraryPlace {
       startTime: start,
       endTime: end,
       timeRange: '$start - $end',
-      duration: _computeDuration(start, end),
+      duration: computeDuration(start, end),
       description: notes,
       rating: double.parse(parsedRating.toStringAsFixed(1)),
       price: _formatPrice(parsedBudget),
@@ -218,6 +288,8 @@ class ItineraryPlace {
       address: address,
       itemType: (json['itemType'] ?? json['item_type'] ?? 'attraction').toString(),
       tag: json['tag']?.toString(),
+      latitude: parsedLat,
+      longitude: parsedLng,
       checklists: checklists,
     );
   }
@@ -239,7 +311,7 @@ class ItineraryPlace {
     'checklists': checklists.map((c) => c.toSaveJson()).toList(),
   };
 
-  static String _computeDuration(String start, String end) {
+  static String computeDuration(String start, String end) {
     try {
       final sParts = start.split(':');
       final eParts = end.split(':');
@@ -330,6 +402,106 @@ class Itinerary {
       'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800';
 
   int? get dbId => int.tryParse(id);
+
+  Itinerary withUpdatedMetadata({
+    required String title,
+    required DateTime startDate,
+    required DateTime endDate,
+    String? description,
+  }) {
+    final s = DateTime(startDate.year, startDate.month, startDate.day);
+    final e = DateTime(endDate.year, endDate.month, endDate.day);
+    final dayCount = (e.difference(s).inDays + 1).clamp(1, 14);
+    final existingByDay = <int, List<ItineraryPlace>>{
+      for (final d in days) d.dayIndex: d.places,
+    };
+
+    final rebuiltDays = <ItineraryDay>[];
+    for (int d = 1; d <= dayCount; d++) {
+      final dateObj = s.add(Duration(days: d - 1));
+      final dateLabel =
+          '${dateObj.day.toString().padLeft(2, '0')}/${dateObj.month.toString().padLeft(2, '0')}';
+      rebuiltDays.add(
+        ItineraryDay(
+          dayIndex: d,
+          date: dateLabel,
+          label: 'Ngày $d',
+          places: existingByDay[d] ?? const [],
+        ),
+      );
+    }
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final nextStatus = today.isBefore(s)
+        ? ItineraryStatus.upcoming
+        : (today.isAfter(e)
+              ? ItineraryStatus.completed
+              : ItineraryStatus.ongoing);
+
+    String fmtShort(DateTime dt) =>
+        '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}';
+    String fmtFull(DateTime dt) =>
+        '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+    final rangeStr = s == e ? fmtFull(s) : '${fmtShort(s)} - ${fmtFull(e)}';
+
+    return copyWith(
+      title: title,
+      description: description ?? this.description,
+      startDate: s,
+      endDate: e,
+      dateRange: rangeStr,
+      status: nextStatus,
+      days: rebuiltDays,
+    );
+  }
+
+  AiPlanResult? toAiPlanResult() {
+    final mappedDays = <AiPlanDay>[];
+    bool hasAnyGeo = false;
+
+    for (final day in days) {
+      final sorted = [...day.places]
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+      final geoItems = <AiPlanItem>[];
+      for (final p in sorted) {
+        if (p.latitude == null || p.longitude == null) continue;
+        hasAnyGeo = true;
+        geoItems.add(
+          AiPlanItem(
+            id: p.destinationId ?? p.diningId ?? p.lodgingId ?? p.itemId ?? 0,
+            name: p.name,
+            district: p.address,
+            start: p.startTime,
+            end: p.endTime,
+            priceEst: p.budget.round(),
+            type: p.itemType,
+            label: p.tag ?? p.itemType,
+            latitude: p.latitude,
+            longitude: p.longitude,
+            description: p.description,
+          ),
+        );
+      }
+      mappedDays.add(
+        AiPlanDay(
+          day: day.dayIndex,
+          items: geoItems,
+          costPp: day.places.fold<int>(0, (s, p) => s + p.budget.round()),
+        ),
+      );
+    }
+
+    if (!hasAnyGeo) return null;
+    return AiPlanResult(
+      numDays: days.length,
+      budgetPp: costPerPerson.round(),
+      totalCostPp: mappedDays.fold<int>(0, (s, d) => s + d.costPp),
+      budgetLeftPp: 0,
+      days: mappedDays,
+      warnings: const [],
+    );
+  }
 
   Itinerary copyWith({
     String? id,
