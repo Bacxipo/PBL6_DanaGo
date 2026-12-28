@@ -58,7 +58,6 @@ export default function PostCommentSection({ post, acceptedCommentId, onAcceptCo
   const inputRef = useRef(null);
   const [comments, setComments] = useState([]);
   const [replyTarget, setReplyTarget] = useState(null);
-  const inputRef = useRef(null);
 
   const COMMENT_EMOJIS = [
     '😀', '😂', '😍', '🥰', '🤩', '😎', '😮', '😢',
