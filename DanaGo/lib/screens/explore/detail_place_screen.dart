@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/destination_item.dart';
+import 'package:smarttrip/screens/home/main_screen.dart';
 import 'package:smarttrip/services/review_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/place_detail/detail_about_section.dart';
@@ -252,14 +253,29 @@ class _DetailPlaceScreenState extends State<DetailPlaceScreen> {
                                   .map((e) => e.path)
                                   .toList(),
                             );
+                        isSubmitting = false;
                         if (!context.mounted) return;
                         Navigator.pop(context);
+                        if (!mounted) return;
                         if (created != null) {
-                          setState(() => _reviews.insert(0, created));
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          setState(() {
+                            _reviews.insert(0, created);
+                            pickedImages.clear();
+                          });
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             const SnackBar(
                               content: Text('Cảm ơn bạn đã gửi đánh giá!'),
                               backgroundColor: AppColors.primary,
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ReviewService.instance.lastError ??
+                                    'Không thể gửi đánh giá. Vui lòng thử lại.',
+                              ),
+                              backgroundColor: Colors.redAccent,
                             ),
                           );
                         }
@@ -288,11 +304,12 @@ class _DetailPlaceScreenState extends State<DetailPlaceScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       bottomNavigationBar: DetailBotttomActionBar(
         onAddtoItinerary: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Đã thêm "${widget.item.title}" vào lịch trình'),
-              backgroundColor: AppColors.secondary,
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MainScreen(initialIndex: 2),
             ),
+            (route) => false,
           );
         },
       ),

@@ -160,12 +160,13 @@ export function createFeedComment(
     postId: number,
     content: string,
     token: string,
+    replyToUserId?: number,
 ) {
     return apiRequest<FeedComment>(
         `/feed/posts/${postId}/comments`,
         {
             method: 'POST',
-            body: { content },
+            body: replyToUserId ? { content, replyToUserId } : { content },
             token,
         },
     );

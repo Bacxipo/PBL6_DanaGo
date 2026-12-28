@@ -37,28 +37,6 @@ class _FeedPostCardState extends State<FeedPostCard> {
     widget.onPostUpdated?.call();
   }
 
-  void _handleBookmark() {
-    setState(() {
-      widget.post.isSaved = !widget.post.isSaved;
-    });
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.post.isSaved
-              ? 'Đã lưu bài viết vào mục yêu thích'
-              : 'Đã bỏ lưu bài viết',
-          style: const TextStyle(fontFamily: 'Be Vietnam Pro', fontSize: 13),
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-    widget.onPostUpdated?.call();
-  }
-
   void _handleOpenComments() {
     FeedCommentSheet.show(
       context,
@@ -493,7 +471,7 @@ class _FeedPostCardState extends State<FeedPostCard> {
             ),
           ],
 
-          // 7. Action Bar (Like, Comment, Share, Bookmark)
+          // 7. Action Bar (Like, Comment)
           const SizedBox(height: 8),
           const Divider(
             height: 16,
@@ -504,10 +482,8 @@ class _FeedPostCardState extends State<FeedPostCard> {
             likesCount: post.likes,
             commentsCount: post.commentsCount,
             isLiked: post.isLiked,
-            isBookmarked: post.isSaved,
             onLikePressed: _handleLike,
             onCommentPressed: _handleOpenComments,
-            onBookmarkPressed: _handleBookmark,
           ),
         ],
       ),

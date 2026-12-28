@@ -332,6 +332,16 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                           content: Text('Đã cập nhật đánh giá thành công!'),
                         ),
                       );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ReviewService.instance.lastError ??
+                                'Không thể cập nhật đánh giá. Vui lòng thử lại.',
+                          ),
+                          backgroundColor: Colors.redAccent,
+                        ),
+                      );
                     }
                   },
                   child: const Text(
