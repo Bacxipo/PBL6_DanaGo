@@ -125,3 +125,56 @@ export async function deleteChecklistItemApi(id: number) {
   }
 }
 
+export type ItineraryStatusKey = 'ongoing' | 'upcoming' | 'completed';
+
+export interface ItineraryStatusMeta {
+  key: ItineraryStatusKey;
+  label: string;
+  badgeClass: string;
+  pillClass: string;
+}
+
+function parseDateOnly(value?: string): Date | null {
+  if (!value) return null;
+  const raw = String(value).trim().split('T')[0];
+  if (raw.includes('/')) {
+    const [d, m, y] = raw.split('/').map(Number);
+    if (y && m && d) return new Date(y, m - 1, d);
+  }
+  const [y, m, d] = raw.split('-').map(Number);
+  if (y && m && d) return new Date(y, m - 1, d);
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+
+export function getItineraryStatus(startDate?: string, endDate?: string): ItineraryStatusMeta {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = parseDateOnly(startDate) ?? today;
+  const end = parseDateOnly(endDate) ?? start;
+
+  if (today < start) {
+    return {
+      key: 'upcoming',
+      label: 'Sắp tới',
+      badgeClass: 'bg-sky-500/90 text-white',
+      pillClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    };
+  }
+  if (today > end) {
+    return {
+      key: 'completed',
+      label: 'Đã hoàn thành',
+      badgeClass: 'bg-emerald-600/90 text-white',
+      pillClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    };
+  }
+  return {
+    key: 'ongoing',
+    label: 'Đang diễn ra',
+    badgeClass: 'bg-amber-500/95 text-white',
+    pillClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  };
+}
+

@@ -9,6 +9,9 @@ class ItineraryTimelineItem extends StatelessWidget {
   final int total;
   final VoidCallback? onTap;
   final VoidCallback? onRemove;
+  final VoidCallback? onEditTime;
+  final VoidCallback? onOpenChecklist;
+  final void Function(int checklistIndex, bool isChecked)? onToggleChecklist;
 
   const ItineraryTimelineItem({
     super.key,
@@ -17,6 +20,9 @@ class ItineraryTimelineItem extends StatelessWidget {
     required this.total,
     this.onTap,
     this.onRemove,
+    this.onEditTime,
+    this.onOpenChecklist,
+    this.onToggleChecklist,
   });
 
   Color _priceColor(String price) {
@@ -94,37 +100,48 @@ class ItineraryTimelineItem extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.access_time_rounded,
-                                        size: 12,
-                                        color: AppColors.primary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          '${place.timeRange} (${place.duration})',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                child: GestureDetector(
+                                  onTap: onEditTime,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.access_time_rounded,
+                                          size: 12,
+                                          color: AppColors.primary,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            '${place.timeRange} (${place.duration})',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (onEditTime != null) ...[
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.edit_outlined,
+                                            size: 11,
+                                            color: AppColors.primary,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -266,6 +283,11 @@ class ItineraryTimelineItem extends StatelessWidget {
                                         ),
                                       ],
                                     ),
+                                    if (place.checklists.isNotEmpty ||
+                                        onOpenChecklist != null) ...[
+                                      const SizedBox(height: 8),
+                                      _buildChecklistSection(isDark),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -327,6 +349,105 @@ class ItineraryTimelineItem extends StatelessWidget {
               ),
             ],
           ),
+      ],
+    );
+  }
+
+  Widget _buildChecklistSection(bool isDark) {
+    final totalCount = place.checklists.length;
+    final doneCount = place.checklists.where((c) => c.isChecked).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            if (place.checklists.isNotEmpty)
+              ...place.checklists.asMap().entries.take(3).map((entry) {
+                final idx = entry.key;
+                final chk = entry.value;
+                return GestureDetector(
+                  onTap: onToggleChecklist != null
+                      ? () => onToggleChecklist!(idx, !chk.isChecked)
+                      : null,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: chk.isChecked
+                          ? const Color(0xFFECFDF5)
+                          : (isDark
+                                ? const Color(0xFF0F172A)
+                                : const Color(0xFFF8FAFC)),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: chk.isChecked
+                            ? const Color(0xFFA7F3D0)
+                            : AppColors.borderLight,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          chk.isChecked
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded,
+                          size: 12,
+                          color: chk.isChecked
+                              ? const Color(0xFF047857)
+                              : AppColors.textTertiary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          chk.itemName,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            decoration: chk.isChecked
+                                ? TextDecoration.lineThrough
+                                : null,
+                            color: chk.isChecked
+                                ? const Color(0xFF047857)
+                                : (isDark
+                                      ? Colors.white70
+                                      : AppColors.textSecondary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            if (onOpenChecklist != null)
+              GestureDetector(
+                onTap: onOpenChecklist,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    totalCount > 0
+                        ? 'Checklist $doneCount/$totalCount'
+                        : '+ Checklist',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }

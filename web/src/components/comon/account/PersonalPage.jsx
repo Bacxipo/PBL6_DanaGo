@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Grid3X3, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 import { getMyFeedPosts } from '@/lib/feed-api';
 import { getMyProfile } from '@/lib/identity-api';
 import { mapFeedPost, updatePostInList } from '@/lib/feed-utils';
-import StandardPostCard from '../community/StandardPostCard';
+import ProfilePostsTabs from '../community/ProfilePostsTabs';
 import FollowListModal from './FollowListModal';
 
 export default function PersonalPage() {
@@ -110,45 +110,34 @@ export default function PersonalPage() {
                     )}
                 </div>
             </div>
-            <div className="border-t border-gray-100 pt-5" aria-busy={loading}>
+            <div className="border-t border-gray-100 pt-2" aria-busy={loading}>
                 {loading ? (
-                    <p role="status">Đang tải bài viết...</p>
+                    <p role="status" className="pt-3">Đang tải bài viết...</p>
                 ) : !loggedIn ? (
-                    <p>Vui lòng <Link href="/login" className="text-[#006971] underline">đăng nhập</Link> để xem bài viết của bạn.</p>
+                    <p className="pt-3">Vui lòng <Link href="/login" className="text-[#006971] underline">đăng nhập</Link> để xem bài viết của bạn.</p>
                 ) : error ? (
-                    <div role="alert" className="text-red-600">
+                    <div role="alert" className="pt-3 text-red-600">
                         <p>{error}</p>
                         <button type="button" onClick={() => setReloadKey((value) => value + 1)} className="mt-2 underline cursor-pointer">Thử lại</button>
                     </div>
-                ) : posts.length === 0 ? (
-                    <div className="flex flex-col items-center py-16 gap-3 text-gray-500">
-                        <Grid3X3 size={48} />
-                        <p>Bạn chưa có bài viết nào.</p>
-                        <Link href="/community" className="text-[#006971] underline">Đăng bài viết đầu tiên</Link>
-                    </div>
                 ) : (
-                    posts.map((post) => (
-                        <div
-                            key={post.id}
-                            ref={(element) => { postRefs.current[post.id] = element; }}
-                            className={`rounded-2xl transition-shadow duration-500 ${highlightedPostId === Number(post.id) ? 'ring-4 ring-teal-300 ring-offset-2' : ''}`}
-                        >
-                            <StandardPostCard
-                                post={post}
-                            currentUserId={profile?.id}
-                            onDeleted={(postId) => {
-                                setPosts((previous) =>
-                                    previous.filter((item) => item.id !== postId)
-                                );
-                            }}
-                            onUpdated={(updatedPost) => {
-                                setPosts((previous) =>
-                                    updatePostInList(previous, updatedPost)
-                                );
-                            }}
-                            />
-                        </div>
-                    ))
+                    <ProfilePostsTabs
+                        posts={posts}
+                        currentUserId={profile?.id}
+                        isCurrentUser={true}
+                        postRefs={postRefs}
+                        highlightedPostId={highlightedPostId}
+                        onDeleted={(postId) => {
+                            setPosts((previous) =>
+                                previous.filter((item) => item.id !== postId)
+                            );
+                        }}
+                        onUpdated={(updatedPost) => {
+                            setPosts((previous) =>
+                                updatePostInList(previous, updatedPost)
+                            );
+                        }}
+                    />
                 )}
             </div>
             <FollowListModal

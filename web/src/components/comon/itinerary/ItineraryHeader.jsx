@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Calendar, ArrowLeft, Edit3, Save, Check, Sparkles, CheckSquare } from 'lucide-react';
+import { Calendar, ArrowLeft, Edit3, Save, Check, CheckSquare } from 'lucide-react';
+import { getItineraryStatus } from '@/lib/itinerary-api';
 
     export default function ItineraryHeader({
         title,
@@ -22,6 +23,8 @@ import { Calendar, ArrowLeft, Edit3, Save, Check, Sparkles, CheckSquare } from '
             if (day && month && year) return `${day}/${month}/${year}`;
             return dateStr;
         };
+
+        const statusMeta = getItineraryStatus(startDate, endDate);
 
                     return (
                     <div className="flex flex-col gap-4">
@@ -110,10 +113,15 @@ import { Calendar, ArrowLeft, Edit3, Save, Check, Sparkles, CheckSquare } from '
                                         </button>
                                     )}
                                 </div>
-                                <div className="flex items-center gap-2 text-slate-500 text-sm mt-1.5 font-medium">
-                                    <Calendar className="w-4 h-4 text-[#006971]" />
-                                    <span>
-                                        {formatDate(startDate)} - {formatDate(endDate)}
+                                <div className="flex flex-wrap items-center gap-3 text-slate-500 text-sm mt-1.5 font-medium">
+                                    <div className="flex items-center gap-2">
+                                        <Calendar className="w-4 h-4 text-[#006971]" />
+                                        <span>
+                                            {formatDate(startDate)} - {formatDate(endDate)}
+                                        </span>
+                                    </div>
+                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusMeta.pillClass}`}>
+                                        {statusMeta.label}
                                     </span>
                                 </div>
                             </div>

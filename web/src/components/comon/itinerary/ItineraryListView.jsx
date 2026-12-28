@@ -1,8 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Plus, Calendar, Trash2, Compass } from 'lucide-react';
 import Image from 'next/image';
+import { getItineraryStatus } from '@/lib/itinerary-api';
+
+const FILTER_TABS = [
+    { key: 'all', label: 'Tất cả' },
+    { key: 'ongoing', label: 'Đang diễn ra' },
+    { key: 'upcoming', label: 'Sắp tới' },
+    { key: 'completed', label: 'Đã hoàn thành' },
+];
 
 export default function ItineraryListView({
     itineraries = [],
@@ -11,10 +19,34 @@ export default function ItineraryListView({
     onDeleteItinerary,
     calculateDaysList
 }) {
+    const [activeFilter, setActiveFilter] = useState('all');
+
+    const enrichedItineraries = useMemo(
+        () =>
+            itineraries.map((it) => ({
+                ...it,
+                _status: getItineraryStatus(it.startDate, it.endDate),
+            })),
+        [itineraries],
+    );
+
+    const statusCounts = useMemo(() => {
+        const counts = { all: enrichedItineraries.length, ongoing: 0, upcoming: 0, completed: 0 };
+        enrichedItineraries.forEach((it) => {
+            counts[it._status.key] = (counts[it._status.key] || 0) + 1;
+        });
+        return counts;
+    }, [enrichedItineraries]);
+
+    const filteredItineraries = useMemo(() => {
+        if (activeFilter === 'all') return enrichedItineraries;
+        return enrichedItineraries.filter((it) => it._status.key === activeFilter);
+    }, [enrichedItineraries, activeFilter]);
+
     return (
         <div className="w-full bg-white p-0 sm:p-1 rounded-2xl min-h-[500px]">
             {/* Header list */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-200/60">
                 <div>
                     <h2 className="text-2xl font-extrabold text-slate-800">Lịch trình của tôi</h2>
                     <p className="text-slate-500 text-sm mt-1">
@@ -29,6 +61,36 @@ export default function ItineraryListView({
                     <span>Tạo lịch trình mới</span>
                 </button>
             </div>
+
+            {/* Filter tabs theo trạng thái (giống App) */}
+            {itineraries.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 mb-6">
+                    {FILTER_TABS.map((tab) => {
+                        const isActive = activeFilter === tab.key;
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setActiveFilter(tab.key)}
+                                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer border ${
+                                    isActive
+                                        ? 'bg-[#006971] text-white border-[#006971] shadow-xs'
+                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#006971]/40 hover:text-[#006971]'
+                                }`}
+                            >
+                                <span>{tab.label}</span>
+                                <span
+                                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                        isActive ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'
+                                    }`}
+                                >
+                                    {statusCounts[tab.key] ?? 0}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
 
             {/* List of itineraries */}
             {itineraries.length === 0 ? (
@@ -47,11 +109,18 @@ export default function ItineraryListView({
                         Tạo lịch trình đầu tiên
                     </button>
                 </div>
+            ) : filteredItineraries.length === 0 ? (
+                <div className="bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 p-10 text-center">
+                    <p className="text-sm font-semibold text-slate-600">
+                        Không có lịch trình nào ở trạng thái &quot;{FILTER_TABS.find((t) => t.key === activeFilter)?.label}&quot;.
+                    </p>
+                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {itineraries.map((it) => {
+                    {filteredItineraries.map((it) => {
                         const daysList = calculateDaysList(it.startDate, it.endDate, it.days);
                         const totalPlacesCount = Object.values(it.days || {}).reduce((acc, arr) => acc + (arr?.length || 0), 0);
+                        const statusMeta = it._status;
 
                         return (
                             <div
@@ -72,6 +141,9 @@ export default function ItineraryListView({
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">Không có ảnh</div>
                                         )}
+                                        <div className={`absolute top-3 left-3 backdrop-blur-xs text-xs font-bold px-2.5 py-1 rounded-full z-10 shadow-xs ${statusMeta.badgeClass}`}>
+                                            {statusMeta.label}
+                                        </div>
                                         <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded-lg z-10">
                                             {daysList.length} Ngày
                                         </div>
