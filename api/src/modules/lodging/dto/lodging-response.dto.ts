@@ -26,6 +26,7 @@ export class LodgingResponseDto {
   avgRating: number;
   description?: string;
   status: string;
+  createdBy?: number;
   createdAt: Date;
   addressUrl?: string;
   website?: string;

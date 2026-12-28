@@ -53,6 +53,7 @@ export class LodgingController {
     @Query('guests') guests?: string,
     @Query('maxGuests') maxGuests?: string,
     @Query('amenities') amenities?: string,
+    @Query('proposals') proposals?: string,
   ): Promise<LodgingResponseDto[]> {
     const canModerate = role === UserRole.ADMIN || role === UserRole.STAFF;
     const targetStatus = canModerate ? (status || 'APPROVED') : 'APPROVED';
@@ -76,6 +77,7 @@ export class LodgingController {
       region,
       guests: parsedGuests,
       amenities: parsedAmenities,
+      proposalsOnly: canModerate && proposals === 'true',
     });
   }
 
@@ -100,9 +102,10 @@ export class LodgingController {
   @UseGuards(JwtAuthGuard)
   async create(
     @Body() dto: CreateLodgingDto,
+    @CurrentUser('sub') userId?: number,
     @CurrentUser('role') role?: UserRole,
   ): Promise<LodgingResponseDto> {
-    return this.lodgingService.createLodging(dto, role);
+    return this.lodgingService.createLodging(dto, userId, role);
   }
 
   @Put(':id')
@@ -140,6 +143,7 @@ export class LodgingController {
   async uploadImages(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser('sub') userId?: number,
     @CurrentUser('role') role?: UserRole,
   ): Promise<LodgingImageDto[]> {
     if (!files || files.length === 0) {
@@ -147,7 +151,7 @@ export class LodgingController {
         'Vui lòng chọn ít nhất 1 ảnh để tải lên (field: images).',
       );
     }
-    return this.lodgingService.uploadImages(id, files, role);
+    return this.lodgingService.uploadImages(id, files, userId, role);
   }
 
   @Delete('images/:imageId')

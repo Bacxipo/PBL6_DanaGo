@@ -88,6 +88,7 @@ model User {
   uploadedEventImages  EventImage[]
   eventFavorites       EventFavorite[]
   createdDinings       Dining[]           @relation("CreatedDinings")
+  createdLodgings      Lodging[]          @relation("CreatedLodgings")
   following            UserFollow[]       @relation("UserFollowing")
   followers            UserFollow[]       @relation("UserFollowers")     
   @@map("user")
@@ -432,10 +433,12 @@ model Lodging {
   avgRating        Decimal?         @map("avg_rating") @db.Decimal(2, 1)
   description      String?          @db.Text
   status           String           @default("APPROVED")
+  createdBy        Int?             @map("created_by")
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   addressUrl       String?          @map("address_url") @db.Text
   website          String?          @db.Text
 
+  creator          User?            @relation("CreatedLodgings", fields: [createdBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
   images           LodgingImage[]
   itineraryItems   ItineraryItem[]
   lodgingAmenities LodgingAmenity[]
