@@ -166,6 +166,8 @@ export default function Community() {
 
         setLoadingMore(true);
         try {
+          // Chờ nhẹ để tránh bắn nhiều request liên tiếp khi người dùng cuộn nhanh
+          await new Promise((resolve) => setTimeout(resolve, 450));
           const token = localStorage.getItem('accessToken');
           const nextData = await getFeedPosts(token, {
             limit: FEED_PAGE_SIZE,
@@ -185,7 +187,7 @@ export default function Community() {
           setLoadingMore(false);
         }
       },
-      { rootMargin: '250px' },
+      { rootMargin: '0px', threshold: 0.2 },
     );
 
     observer.observe(target);
