@@ -13,6 +13,8 @@ import { getFeedPosts, getMyFeedPosts } from '@/lib/feed-api';
 import { getMyProfile, getSuggestedUsers, searchUsers, toggleFollow } from '@/lib/identity-api';
 import { mapFeedPost, updatePostInList } from '@/lib/feed-utils';
 
+const FEED_PAGE_SIZE = 5;
+
 const POST_TYPE_FILTERS = [
   { value: 'ALL', label: 'Tất cả bài viết' },
   { value: 'NORMAL', label: 'Trải nghiệm' },
@@ -27,6 +29,9 @@ export default function Community() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadMoreRef = React.useRef(null);
   const [myPostsLoading, setMyPostsLoading] = useState(false);
   const [feedError, setFeedError] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
@@ -77,21 +82,6 @@ export default function Community() {
   useEffect(() => {
     let active = true;
 
-    async function loadPosts() {
-      try {
-        const token = localStorage.getItem('accessToken');
-        const data = await getFeedPosts(token);
-        if (!active) return;
-        setPosts(data.map(mapFeedPost));
-      } catch (error) {
-        if (active) {
-          setFeedError(error instanceof Error ? error.message : 'Không thể tải bài viết.');
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
     async function loadUserAndSuggestions() {
       const token = localStorage.getItem('accessToken');
       if (!token) {
@@ -122,7 +112,6 @@ export default function Community() {
       }
     }
 
-    loadPosts();
     loadUserAndSuggestions();
     window.addEventListener('auth-changed', loadUserAndSuggestions);
     return () => {
@@ -130,6 +119,78 @@ export default function Community() {
       window.removeEventListener('auth-changed', loadUserAndSuggestions);
     };
   }, []);
+
+  // Tải bài viết từ server theo tìm kiếm & bộ lọc (reset về trang 1 mỗi khi đổi)
+  useEffect(() => {
+    if (activeNav === 'my-posts') return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setFeedError('');
+      try {
+        const token = localStorage.getItem('accessToken');
+        const data = await getFeedPosts(token, {
+          limit: FEED_PAGE_SIZE,
+          ...(postTypeFilter !== 'ALL' ? { postType: postTypeFilter } : {}),
+          ...(postSearch.trim() ? { search: postSearch.trim() } : {}),
+        });
+        if (cancelled) return;
+        setPosts(data.map(mapFeedPost));
+        setHasMore(data.length >= FEED_PAGE_SIZE);
+      } catch (error) {
+        if (!cancelled) {
+          setFeedError(error instanceof Error ? error.message : 'Không thể tải bài viết.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, postSearch.trim() ? 300 : 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeNav, postTypeFilter, postSearch]);
+
+  // Infinite scroll: tự động tải thêm bài viết khi cuộn xuống cuối danh sách
+  useEffect(() => {
+    if (activeNav === 'my-posts' || !hasMore || loading || loadingMore) return;
+    const target = loadMoreRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      async (entries) => {
+        if (!entries[0]?.isIntersecting || loadingMore || !hasMore) return;
+        const lastPost = posts[posts.length - 1];
+        if (!lastPost) return;
+
+        setLoadingMore(true);
+        try {
+          const token = localStorage.getItem('accessToken');
+          const nextData = await getFeedPosts(token, {
+            limit: FEED_PAGE_SIZE,
+            cursor: lastPost.id,
+            ...(postTypeFilter !== 'ALL' ? { postType: postTypeFilter } : {}),
+            ...(postSearch.trim() ? { search: postSearch.trim() } : {}),
+          });
+          const mapped = nextData.map(mapFeedPost);
+          setPosts((prev) => {
+            const seen = new Set(prev.map((p) => p.id));
+            return [...prev, ...mapped.filter((p) => !seen.has(p.id))];
+          });
+          setHasMore(nextData.length >= FEED_PAGE_SIZE);
+        } catch {
+          // Bỏ qua lỗi tạm thời khi cuộn; người dùng có thể cuộn lại để thử tiếp
+        } finally {
+          setLoadingMore(false);
+        }
+      },
+      { rootMargin: '250px' },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeNav, hasMore, loading, loadingMore, posts, postTypeFilter, postSearch]);
 
   // Debounced user search for "Kết bạn"
   useEffect(() => {
@@ -218,11 +279,10 @@ export default function Community() {
             <button
               type="button"
               onClick={() => handleSelectNav('search-posts')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${
-                activeNav === 'search-posts'
-                  ? 'bg-teal-50 text-[#006971] font-bold'
-                  : 'text-slate-700 font-medium hover:bg-slate-50'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${activeNav === 'search-posts'
+                ? 'bg-teal-50 text-[#006971] font-bold'
+                : 'text-slate-700 font-medium hover:bg-slate-50'
+                }`}
             >
               <Search size={19} />
               <span>Tìm kiếm bài viết</span>
@@ -231,11 +291,10 @@ export default function Community() {
             <button
               type="button"
               onClick={() => handleSelectNav('find-friends')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${
-                activeNav === 'find-friends'
-                  ? 'bg-teal-50 text-[#006971] font-bold'
-                  : 'text-slate-700 font-medium hover:bg-slate-50'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${activeNav === 'find-friends'
+                ? 'bg-teal-50 text-[#006971] font-bold'
+                : 'text-slate-700 font-medium hover:bg-slate-50'
+                }`}
             >
               <UserPlus size={19} />
               <span>Kết bạn</span>
@@ -244,11 +303,10 @@ export default function Community() {
             <button
               type="button"
               onClick={() => handleSelectNav('my-posts')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${
-                activeNav === 'my-posts'
-                  ? 'bg-teal-50 text-[#006971] font-bold'
-                  : 'text-slate-700 font-medium hover:bg-slate-50'
-              }`}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${activeNav === 'my-posts'
+                ? 'bg-teal-50 text-[#006971] font-bold'
+                : 'text-slate-700 font-medium hover:bg-slate-50'
+                }`}
             >
               <FileText size={19} />
               <span>Các bài đăng của mình</span>
@@ -326,9 +384,8 @@ export default function Community() {
                           type="button"
                           disabled={followBusyId === u.id}
                           onClick={() => handleToggleFollowUser(u.id)}
-                          className={`shrink-0 text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                            u.isFollowing ? 'text-slate-500 hover:text-slate-700' : 'text-[#006971] hover:underline'
-                          }`}
+                          className={`shrink-0 text-xs font-bold cursor-pointer disabled:opacity-50 ${u.isFollowing ? 'text-slate-500 hover:text-slate-700' : 'text-[#006971] hover:underline'
+                            }`}
                         >
                           {u.isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
                         </button>
@@ -354,11 +411,10 @@ export default function Community() {
                     key={f.value}
                     type="button"
                     onClick={() => setPostTypeFilter(f.value)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#006971] text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-[#006971]'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${active
+                      ? 'bg-[#006971] text-white shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-[#006971]'
+                      }`}
                   >
                     {f.label}
                   </button>
@@ -428,6 +484,11 @@ export default function Community() {
             <CommunityFeed
               posts={visiblePosts}
               currentUserId={currentUser?.id}
+              onHashtagClick={(tag) => {
+                setActiveNav('search-posts');
+                setPostSearch(tag);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onUpdated={(updatedPost) => {
                 const updater = (previous) =>
                   updatePostInList(previous, updatedPost).filter((post) =>
@@ -442,6 +503,19 @@ export default function Community() {
                 setMyPosts((previous) => previous.filter((item) => item.id !== postId));
               }}
             />
+          )}
+
+          {activeNav !== 'my-posts' && !isFeedLoading && !feedError && visiblePosts.length > 0 && (
+            <div ref={loadMoreRef} className="py-4 text-center text-xs text-slate-400">
+              {loadingMore ? (
+                <span className="inline-flex items-center gap-2 font-medium text-[#006971]">
+                  <Loader2 size={15} className="animate-spin" />
+                  Đang tải thêm bài viết...
+                </span>
+              ) : !hasMore ? (
+                <span>Bạn đã xem hết tất cả bài viết</span>
+              ) : null}
+            </div>
           )}
         </main>
 
@@ -504,9 +578,8 @@ export default function Community() {
                       type="button"
                       disabled={followBusyId === u.id}
                       onClick={() => handleToggleFollowUser(u.id)}
-                      className={`shrink-0 text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                        u.isFollowing ? 'text-slate-500 hover:text-slate-700' : 'text-[#006971] hover:underline'
-                      }`}
+                      className={`shrink-0 text-xs font-bold cursor-pointer disabled:opacity-50 ${u.isFollowing ? 'text-slate-500 hover:text-slate-700' : 'text-[#006971] hover:underline'
+                        }`}
                     >
                       {u.isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
                     </button>

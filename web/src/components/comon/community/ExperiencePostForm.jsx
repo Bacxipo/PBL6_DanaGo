@@ -1,30 +1,64 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { MapPin, Search, X } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Bold, Hash, Heading1, Heading2, MapPin, Search, X } from 'lucide-react';
 import PostImagePreview from './PostImagePreview';
 
 export default function ExperiencePostForm({ postType, content, onChangeContent, files = [], onRemoveImage, isSubmitting = false, destinations = [], selectedDestination, onSelectDestination }) {
   const [searchTerm, setSearchTerm] = useState('');
+  const textareaRef = useRef(null);
   const filteredDestinations = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase('vi');
     if (!query) return destinations.slice(0, 8);
     return destinations.filter((place) => `${place.name} ${place.district} ${place.address}`.toLocaleLowerCase('vi').includes(query)).slice(0, 8);
   }, [destinations, searchTerm]);
 
+  const insertSnippet = (snippet, prefixNewLine = false) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? content.length;
+    const end = el?.selectionEnd ?? content.length;
+    const before = content.slice(0, start);
+    const after = content.slice(end);
+    const needsNewLine = prefixNewLine && before.length > 0 && !before.endsWith('\n');
+    const inserted = `${needsNewLine ? '\n' : ''}${snippet}`;
+    onChangeContent(`${before}${inserted}${after}`);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const pos = before.length + inserted.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
   return (
     <div className="space-y-4">
-    <div className="py-12 min-h-[180px] flex items-center justify-center">
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200/80 pb-2">
+        <button type="button" onClick={() => insertSnippet('# ', true)} disabled={isSubmitting} className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700 hover:border-[#006971] hover:text-[#006971] cursor-pointer" title="Tiêu đề lớn (# )">
+          <Heading1 size={13} /> H1
+        </button>
+        <button type="button" onClick={() => insertSnippet('## ', true)} disabled={isSubmitting} className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700 hover:border-[#006971] hover:text-[#006971] cursor-pointer" title="Tiêu đề nhỏ (## )">
+          <Heading2 size={13} /> H2
+        </button>
+        <button type="button" onClick={() => insertSnippet('**in đậm**')} disabled={isSubmitting} className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700 hover:border-[#006971] hover:text-[#006971] cursor-pointer" title="Chữ in đậm">
+          <Bold size={13} /> Đậm
+        </button>
+        <button type="button" onClick={() => insertSnippet('#')} disabled={isSubmitting} className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700 hover:border-[#006971] hover:text-[#006971] cursor-pointer" title="Thêm hashtag">
+          <Hash size={13} /> Hashtag
+        </button>
+        <span className="ml-auto text-[11px] text-slate-400">Hỗ trợ xuống dòng &amp; #hashtag</span>
+      </div>
       <textarea
+        ref={textareaRef}
         value={content}
         onChange={(e) => onChangeContent(e.target.value)}
         placeholder={
           postType === 'hoi-dap'
-            ? 'Bạn muốn đặt câu hỏi gì về du lịch Đà Nẵng nào ?'
-            : 'Lưu lại khoảng khắc mới nhất của bạn nào !'
+            ? 'Bạn muốn đặt câu hỏi gì về du lịch Đà Nẵng nào?'
+            : 'Chia sẻ trải nghiệm của bạn... (gõ # Tiêu đề, xuống dòng, hoặc #DaNang)'
         }
-        rows={3}
-        className="w-full text-center border-none focus:outline-none resize-none text-base sm:text-lg font-medium text-gray-700 placeholder-gray-400 bg-transparent leading-relaxed"
+        rows={5}
+        className="w-full text-left border-none focus:outline-none resize-y text-sm sm:text-base font-normal text-gray-800 placeholder-gray-400 bg-transparent leading-relaxed min-h-[130px]"
       />
     </div>
     <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">

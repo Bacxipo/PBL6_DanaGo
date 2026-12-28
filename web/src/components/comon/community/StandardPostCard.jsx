@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { MoreVertical, Heart, MessageCircle, Store, HelpCircle } from 'lucide-react';
+import { MoreVertical, Heart, MessageCircle, Store, HelpCircle, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -13,10 +13,28 @@ import UserAvatar from '@/components/comon/ui/UserAvatar';
 
 import { toggleFeedLike, deleteFeedPost, updateFeedPost, } from '@/lib/feed-api';
 
-export default function StandardPostCard({ post, currentUserId, onDeleted, onUpdated }) {
+const REACTIONS = [
+  { type: 'LIKE', emoji: '👍', label: 'Thích', color: 'text-[#006971]' },
+  { type: 'LOVE', emoji: '❤️', label: 'Yêu thích', color: 'text-rose-500' },
+  { type: 'HAHA', emoji: '😆', label: 'Haha', color: 'text-amber-500' },
+  { type: 'WOW', emoji: '😮', label: 'Wow', color: 'text-amber-500' },
+  { type: 'SAD', emoji: '😢', label: 'Buồn', color: 'text-amber-600' },
+  { type: 'ANGRY', emoji: '😡', label: 'Phẫn nộ', color: 'text-orange-600' },
+];
+
+const REACTION_MAP = Object.fromEntries(REACTIONS.map((r) => [r.type, r]));
+
+export default function StandardPostCard({ post, currentUserId, onDeleted, onUpdated, onHashtagClick }) {
   const router = useRouter();
   const [isLiked, setIsLiked] = useState(post?.isLiked || false);
+  const [acceptedCommentId, setAcceptedCommentId] = useState(post?.acceptedCommentId ?? null);
+  const [myReaction, setMyReaction] = useState(
+    post?.myReaction || (post?.isLiked ? 'LIKE' : null),
+  );
+  const [reactionCounts, setReactionCounts] = useState(post?.reactionCounts || {});
   const [likesCount, setLikesCount] = useState(post?.likes || 0);
+  const [showReactions, setShowReactions] = useState(false);
+  const hoverTimerRef = React.useRef(null);
 
   const [isLiking, setIsLiking] = useState(false);
   const [likeError, setLikeError] = useState('');
@@ -67,10 +85,11 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
     NEW_DESTINATION: 'dia-diem-moi',
   }[rawPostType] || rawPostType;
 
-  const toggleLike = async () => {
+  const toggleLike = async (reactionType) => {
     if (isLiking || !canInteract) return;
 
     setLikeError('');
+    setShowReactions(false);
 
     const token = localStorage.getItem('accessToken');
 
@@ -83,25 +102,41 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
     setIsLiking(true);
 
     try {
-      const result = await toggleFeedLike(post.id, token);
+      const targetType = reactionType || (myReaction ? myReaction : 'LIKE');
+      const result = await toggleFeedLike(post.id, token, targetType);
 
-      if (result.liked !== isLiked) {
-        setLikesCount((previous) =>
-          Math.max(0, previous + (result.liked ? 1 : -1))
-        );
+      setIsLiked(Boolean(result.liked));
+      setMyReaction(result.myReaction ?? null);
+      if (result.reactionCounts) setReactionCounts(result.reactionCounts);
+      if (typeof result.totalLikes === 'number') {
+        setLikesCount(result.totalLikes);
       }
-
-      setIsLiked(result.liked);
     } catch (error) {
       setLikeError(
         error instanceof Error
           ? error.message
-          : 'Không thể cập nhật lượt thích.'
+          : 'Không thể cập nhật cảm xúc.'
       );
     } finally {
       setIsLiking(false);
     }
   };
+
+  const openReactionBar = () => {
+    if (!canInteract) return;
+    clearTimeout(hoverTimerRef.current);
+    setShowReactions(true);
+  };
+
+  const closeReactionBar = () => {
+    clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = setTimeout(() => setShowReactions(false), 180);
+  };
+
+  const topReactionEmojis = REACTIONS.filter((r) => (reactionCounts?.[r.type] ?? 0) > 0)
+    .sort((a, b) => (reactionCounts?.[b.type] ?? 0) - (reactionCounts?.[a.type] ?? 0))
+    .slice(0, 3);
+  const activeReaction = myReaction ? REACTION_MAP[myReaction] : null;
 
   const renderAvatar = () => (
     <UserAvatar user={{ avatarUrl: post?.user?.avatar, fullName: post?.user?.name }} size={40} />
@@ -186,7 +221,13 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
   };
 
   return (
-    <div className="mb-6 space-y-4 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_4px_24px_-16px_rgba(7,61,70,0.2)] transition-shadow hover:shadow-md">
+    <div
+      className={`mb-6 space-y-4 rounded-3xl border p-5 shadow-[0_4px_24px_-16px_rgba(7,61,70,0.2)] transition-shadow hover:shadow-md ${
+        postType === 'hoi-dap'
+          ? 'border-amber-200/90 bg-gradient-to-b from-amber-50/40 to-white'
+          : 'border-slate-200/70 bg-white'
+      }`}
+    >
 
       {/* ================= 1. HEADER ================= */}
       <div className="flex items-start justify-between">
@@ -219,10 +260,18 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
           )}
 
           {postType === 'hoi-dap' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-full border border-amber-200">
-              <HelpCircle size={12} />
-              Hỏi đáp
-            </span>
+            <div className="flex items-center gap-1.5">
+              {acceptedCommentId && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full border border-emerald-200">
+                  <CheckCircle2 size={12} />
+                  Đã giải đáp
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full border border-amber-200">
+                <HelpCircle size={12} />
+                Hỏi đáp cộng đồng
+              </span>
+            </div>
           )}
 
           {postType === 'dia-diem-moi' && (
@@ -290,37 +339,82 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
 
       {/* ================= 2. NỘI DUNG ================= */}
       {postType === 'dia-diem-moi' ? (
-        <NewPlacePost post={post} />
+        <NewPlacePost post={post} onHashtagClick={onHashtagClick} />
       ) : (
-        <ContentPost post={post} />
+        <ContentPost post={post} onHashtagClick={onHashtagClick} />
       )}
 
       {/* ================= 3. THỐNG KÊ (YÊU THÍCH - BÌNH LUẬN) ================= */}
       <div className="flex items-center justify-between text-xs text-gray-500 font-medium px-1 pt-1">
-        <span>{likesCount} yêu thích</span>
+        <span className="inline-flex items-center gap-1.5">
+          {topReactionEmojis.length > 0 && (
+            <span className="inline-flex items-center -space-x-1">
+              {topReactionEmojis.map((r) => (
+                <span key={r.type} className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs ring-2 ring-white">
+                  {r.emoji}
+                </span>
+              ))}
+            </span>
+          )}
+          <span>{likesCount} cảm xúc</span>
+        </span>
         <button
           type="button"
           onClick={toggleComments}
           disabled={!canInteract}
           className="hover:underline hover:text-[#006971] cursor-pointer"
         >
-          {commentsCount} bình luận
+          {postType === 'hoi-dap'
+            ? (commentsCount === 0 ? 'Chưa có câu trả lời' : `${commentsCount} câu trả lời`)
+            : `${commentsCount} bình luận`}
         </button>
       </div>
 
       {/* ================= 4. HÀNG NÚT HÀNH ĐỘNG ================= */}
       <div className="border-t border-gray-100 pt-3 flex items-center justify-around text-gray-600 font-semibold text-sm">
-        <button
-          type="button"
-          disabled={isLiking || !canInteract}
-          aria-pressed={isLiked}
-          onClick={toggleLike}
-          className={`flex items-center gap-2 enabled:hover:text-rose-500 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 py-1.5 px-4 rounded-xl enabled:hover:bg-rose-50/50 ${isLiked ? 'text-rose-500 font-bold' : ''
-            }`}
+        <div
+          className="relative"
+          onMouseEnter={openReactionBar}
+          onMouseLeave={closeReactionBar}
         >
-          <Heart className={`w-5 h-5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
-          <span>Thích</span>
-        </button>
+          {showReactions && canInteract && (
+            <div
+              onMouseEnter={openReactionBar}
+              onMouseLeave={closeReactionBar}
+              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 shadow-xl"
+            >
+              {REACTIONS.map((reaction) => (
+                <button
+                  key={reaction.type}
+                  type="button"
+                  title={reaction.label}
+                  aria-label={reaction.label}
+                  onClick={() => toggleLike(reaction.type)}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition-transform hover:scale-125 hover:bg-slate-100 cursor-pointer"
+                >
+                  {reaction.emoji}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={isLiking || !canInteract}
+            aria-pressed={isLiked}
+            onClick={() => toggleLike()}
+            className={`flex items-center gap-2 enabled:hover:text-[#006971] transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 py-1.5 px-4 rounded-xl enabled:hover:bg-slate-100/70 ${
+              activeReaction ? `${activeReaction.color} font-bold` : ''
+            }`}
+          >
+            {activeReaction ? (
+              <span className="text-lg leading-none">{activeReaction.emoji}</span>
+            ) : (
+              <Heart className="w-5 h-5" />
+            )}
+            <span>{activeReaction ? activeReaction.label : 'Thích'}</span>
+          </button>
+        </div>
 
         {/*3. Bấm nút Bình luận sẽ toggle ẩn/hiện bình luận bên dưới */}
         <button
@@ -333,7 +427,7 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
             }`}
         >
           <MessageCircle className="w-5 h-5" />
-          <span>Bình luận</span>
+          <span>{postType === 'hoi-dap' ? 'Trả lời' : 'Bình luận'}</span>
         </button>
       </div>
       {!canInteract && (
@@ -348,6 +442,8 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
       {canInteract && showComments && (
         <PostCommentSection
           post={post}
+          acceptedCommentId={acceptedCommentId}
+          onAcceptComment={setAcceptedCommentId}
           onCommentAdded={() =>
             setCommentsCount((previous) => previous + 1)
           }

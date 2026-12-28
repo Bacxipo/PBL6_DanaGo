@@ -5,7 +5,7 @@ import React from 'react';
 
 import StandardPostCard from './StandardPostCard';
 
-export default function CommunityFeed({ posts, currentUserId, onDeleted, onUpdated, }) {
+export default function CommunityFeed({ posts, currentUserId, onDeleted, onUpdated, onHashtagClick }) {
   if (!posts || posts.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-teal-200 bg-teal-50/40 p-10 text-center text-sm leading-7 text-slate-500">
@@ -23,7 +23,8 @@ export default function CommunityFeed({ posts, currentUserId, onDeleted, onUpdat
           post={post}
           currentUserId={currentUserId}
           onDeleted={onDeleted}
-          onUpdated={onUpdated} />;
+          onUpdated={onUpdated}
+          onHashtagClick={onHashtagClick} />;
       })}
     </div>
   );

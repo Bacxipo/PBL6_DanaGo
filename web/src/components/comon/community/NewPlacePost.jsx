@@ -3,8 +3,9 @@
 import React from 'react';
 import { Store, Clock, Banknote } from 'lucide-react';
 import Image from 'next/image';
+import FormattedPostContent from './FormattedPostContent';
 
-export default function NewPlacePost({ post }) {
+export default function NewPlacePost({ post, onHashtagClick }) {
   const destination = post?.destination;
   const name = destination?.name ?? post?.placeName ?? post?.name ?? 'Địa điểm mới';
   const category = destination?.category?.name ?? post?.category;
@@ -68,11 +69,7 @@ export default function NewPlacePost({ post }) {
       </div>
 
       {/* Mô tả */}
-      {description && (
-        <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
-          {description}
-        </p>
-      )}
+      {description && <FormattedPostContent content={description} onHashtagClick={onHashtagClick} />}
 
       {/* Ảnh thực tế có thể vuốt ngang */}
       {post?.images && post.images.length > 0 && (

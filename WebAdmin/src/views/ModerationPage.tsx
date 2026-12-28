@@ -4,15 +4,21 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import { StatusBadge, StatusFilter, AsyncContent, EmptyState, Modal, ModalActions } from '@/components/ui';
+import { DetailActions, DetailGrid, DetailRow, ImageGallery } from '@/components/DetailView';
 import Pagination from '@/components/Pagination';
 import { useApi, removeById, timeAgo, getImageUrl, getImageId } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
 import { useAction, useAuth, usePending } from '@/lib/context';
-import { CONTENT_STATUSES, DINING_TYPE_LABEL, type ContentStatus } from '@/lib/types';
-import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star, Trash2, Utensils, Hotel } from 'lucide-react';
+import { CONTENT_STATUSES, DINING_TYPE_LABEL, type ContentStatus, type Destination, type Dining, type FeedPost, type Lodging } from '@/lib/types';
+import { CheckCircle2, XCircle, ExternalLink, MapPin, MessageSquare, Heart, Star, Trash2, Utensils, Hotel, Eye } from 'lucide-react';
 import { destinationApi, diningApi, feedApi, lodgingApi, reviewApi, userApi } from '@/lib/api';
 
 type Tab = 'reviews' | 'pois' | 'dinings' | 'lodgings' | 'posts';
+type DetailItem =
+  | { kind: 'pois'; item: Destination }
+  | { kind: 'dinings'; item: Dining }
+  | { kind: 'lodgings'; item: Lodging }
+  | { kind: 'posts'; item: FeedPost };
 const TABS: readonly Tab[] = ['reviews', 'pois', 'dinings', 'lodgings', 'posts'];
 const isTab = (v: string | null): v is Tab => TABS.includes(v as Tab);
 
@@ -45,6 +51,7 @@ export default function ModerationPage() {
   const [status, setStatus] = useState<ContentStatus>('PENDING');
   const [page, setPage] = useState(1);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; author: string; place: string } | null>(null);
+  const [detailItem, setDetailItem] = useState<DetailItem | null>(null);
   // Đang ở sẵn trang này mà bấm chuông: URL đổi nhưng component không mount lại -> đồng bộ khi render
   const [lastTabParam, setLastTabParam] = useState(tabParam);
   if (tabParam !== lastTabParam) {
@@ -217,7 +224,11 @@ export default function ModerationPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {paged.map((d) => (
-                    <div key={d.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
+                    <div
+                      key={d.id}
+                      onClick={() => setDetailItem({ kind: 'pois', item: d })}
+                      className="bg-white rounded-2xl border border-[#e2e8f0] hover:border-[#006971]/50 transition-colors p-5 shadow-xs space-y-3 cursor-pointer"
+                    >
                       {d.images?.[0] && <img src={getImageUrl(d.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -226,19 +237,21 @@ export default function ModerationPage() {
                         </div>
                         <StatusBadge status={d.status} />
                       </div>
-                      {d.description && <p className="text-xs text-gray-600 leading-relaxed bg-[#e6f4f2] p-3 rounded-xl">&ldquo;{d.description}&rdquo;</p>}
+                      {d.description && <p className="text-xs text-gray-600 leading-relaxed bg-[#e6f4f2] p-3 rounded-xl line-clamp-3">&ldquo;{d.description}&rdquo;</p>}
                       <dl className="grid grid-cols-2 gap-2 text-xs">
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Tọa độ GPS</dt><dd className="font-mono text-gray-800">{d.latitude ?? '—'}, {d.longitude ?? '—'}</dd></div>
                         <div>
                           <dt className="text-gray-400 text-[10px] uppercase font-semibold">Bản đồ</dt>
-                          <dd>{d.addressUrl ? <a href={d.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
+                          <dd>{d.addressUrl ? <a href={d.addressUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
                         </div>
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Giờ mở cửa</dt><dd className="text-gray-800">{d.openHours ?? '—'}</dd></div>
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Giá vé</dt><dd className="text-gray-800">{d.ticketPrice ?? '—'}</dd></div>
                       </dl>
                       <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-gray-500">Người gửi: <b className="text-gray-700">{userName(d.createdBy)}</b> · {timeAgo(d.createdAt)}</span>
-                        <ReviewButtons status={d.status} busy={busy} onSet={(s) => moderate('pois', d.id, s)} />
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <ReviewButtons status={d.status} busy={busy} onSet={(s) => moderate('pois', d.id, s)} />
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -260,7 +273,11 @@ export default function ModerationPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {paged.map((d) => (
-                    <div key={d.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
+                    <div
+                      key={d.id}
+                      onClick={() => setDetailItem({ kind: 'dinings', item: d })}
+                      className="bg-white rounded-2xl border border-[#e2e8f0] hover:border-[#006971]/50 transition-colors p-5 shadow-xs space-y-3 cursor-pointer"
+                    >
                       {d.images?.[0] && <img src={getImageUrl(d.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -277,14 +294,16 @@ export default function ModerationPage() {
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Giờ mở cửa</dt><dd className="text-gray-800">{d.openTime || d.closeTime ? `${d.openTime ?? '?'} - ${d.closeTime ?? '?'}` : '—'}</dd></div>
                         <div>
                           <dt className="text-gray-400 text-[10px] uppercase font-semibold">Bản đồ</dt>
-                          <dd>{d.addressUrl ? <a href={d.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
+                          <dd>{d.addressUrl ? <a href={d.addressUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
                         </div>
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Món nổi bật</dt><dd className="text-gray-800">{d.dishes ?? '—'}</dd></div>
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Khoảng giá</dt><dd className="text-gray-800">{d.priceMin != null || d.priceMax != null ? `${(d.priceMin ?? 0).toLocaleString('vi-VN')} - ${(d.priceMax ?? 0).toLocaleString('vi-VN')} đ` : '—'}</dd></div>
                       </dl>
                       <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-gray-500">Người gửi: <b className="text-gray-700">{userName(d.createdBy)}</b> · {timeAgo(d.createdAt)}</span>
-                        <ReviewButtons status={d.status} busy={busy} onSet={(s) => moderate('dinings', d.id, s)} />
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <ReviewButtons status={d.status} busy={busy} onSet={(s) => moderate('dinings', d.id, s)} />
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -305,7 +324,11 @@ export default function ModerationPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {paged.map((l) => (
-                    <div key={l.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs space-y-3">
+                    <div
+                      key={l.id}
+                      onClick={() => setDetailItem({ kind: 'lodgings', item: l })}
+                      className="bg-white rounded-2xl border border-[#e2e8f0] hover:border-[#006971]/50 transition-colors p-5 shadow-xs space-y-3 cursor-pointer"
+                    >
                       {l.images?.[0] && <img src={getImageUrl(l.images[0])} alt="" className="w-full h-32 object-cover rounded-xl" />}
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -317,19 +340,21 @@ export default function ModerationPage() {
                         </div>
                         <StatusBadge status={l.status} />
                       </div>
-                      {l.description && <p className="text-xs text-gray-600 leading-relaxed bg-[#e6f4f2] p-3 rounded-xl">&ldquo;{l.description}&rdquo;</p>}
+                      {l.description && <p className="text-xs text-gray-600 leading-relaxed bg-[#e6f4f2] p-3 rounded-xl line-clamp-3">&ldquo;{l.description}&rdquo;</p>}
                       <dl className="grid grid-cols-2 gap-2 text-xs">
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Giá / đêm</dt><dd className="text-gray-800">{l.pricePerNight ? `${l.pricePerNight.toLocaleString('vi-VN')} đ` : '—'}</dd></div>
                         <div>
                           <dt className="text-gray-400 text-[10px] uppercase font-semibold">Bản đồ</dt>
-                          <dd>{l.addressUrl ? <a href={l.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
+                          <dd>{l.addressUrl ? <a href={l.addressUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-[#006971] hover:underline inline-flex items-center gap-1">Mở Google Maps <ExternalLink className="w-3 h-3" /></a> : <span className="text-rose-600">Chưa có link</span>}</dd>
                         </div>
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Check-in / out</dt><dd className="text-gray-800">{l.checkin || l.checkout ? `${l.checkin ?? '?'} - ${l.checkout ?? '?'}` : '—'}</dd></div>
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Số khách tối đa</dt><dd className="text-gray-800">{l.maxGuests ?? '—'}</dd></div>
                       </dl>
                       <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-gray-500">Người gửi: <b className="text-gray-700">{userName(l.createdBy)}</b> · {timeAgo(l.createdAt)}</span>
-                        <ReviewButtons status={l.status} busy={busy} onSet={(s) => moderate('lodgings', l.id, s)} />
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <ReviewButtons status={l.status} busy={busy} onSet={(s) => moderate('lodgings', l.id, s)} />
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -350,12 +375,16 @@ export default function ModerationPage() {
                 <div className="space-y-4">
                   <div className="space-y-3">
                     {paged.map((p) => (
-                    <div key={p.id} className="bg-white rounded-2xl border border-[#e2e8f0] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div
+                      key={p.id}
+                      onClick={() => setDetailItem({ kind: 'posts', item: p })}
+                      className="bg-white rounded-2xl border border-[#e2e8f0] hover:border-[#006971]/50 transition-colors p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer"
+                    >
                       <div className="flex items-start gap-4 min-w-0">
                         <Avatar src={p.user.avatarUrl} className="w-11 h-11 rounded-full bg-[#e6f4f2] border border-gray-200 shrink-0 object-cover" />
                         <div className="space-y-1.5 min-w-0">
                           <p className="text-sm"><b className="text-gray-900">{p.user.fullName}</b> <span className="text-xs text-gray-400">• {timeAgo(p.createdAt)}</span></p>
-                          <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-line">{p.content}</p>
+                          <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-line line-clamp-4">{p.content}</p>
                           {p.images.length > 0 && (
                             <div className="flex gap-2 pt-1">{p.images.map((im, idx) => <img key={getImageId(im) ?? idx} src={getImageUrl(im)} alt="" className="w-16 h-16 rounded-lg object-cover border border-gray-200" />)}</div>
                           )}
@@ -364,7 +393,9 @@ export default function ModerationPage() {
                       </div>
                       <div className="flex md:flex-col items-center md:items-end justify-between gap-3 shrink-0">
                         <StatusBadge status={p.status} />
-                        <ReviewButtons status={p.status} busy={busy} onSet={(s) => moderate('posts', p.id, s)} />
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <ReviewButtons status={p.status} busy={busy} onSet={(s) => moderate('posts', p.id, s)} />
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -376,6 +407,123 @@ export default function ModerationPage() {
           </AsyncContent>
         )}
       </div>
+
+      {detailItem && (
+        <Modal
+          title={
+            detailItem.kind === 'posts'
+              ? `Bài đăng của ${detailItem.item.user.fullName}`
+              : detailItem.item.name
+          }
+          subtitle={
+            detailItem.kind === 'pois'
+              ? 'Chi tiết địa điểm đề xuất'
+              : detailItem.kind === 'dinings'
+                ? 'Chi tiết quán ăn / ẩm thực đề xuất'
+                : detailItem.kind === 'lodgings'
+                  ? 'Chi tiết nơi lưu trú đề xuất'
+                  : `Bài đăng cộng đồng · ${timeAgo(detailItem.item.createdAt)}`
+          }
+          icon={Eye}
+          maxWidth="max-w-2xl"
+          onClose={() => setDetailItem(null)}
+        >
+          <div className="space-y-4">
+            <ImageGallery images={detailItem.item.images} />
+
+            {detailItem.kind === 'pois' && (
+              <DetailGrid>
+                <DetailRow label="Khu vực">{detailItem.item.district}</DetailRow>
+                <DetailRow label="Trạng thái"><StatusBadge status={detailItem.item.status} /></DetailRow>
+                <DetailRow label="Tọa độ GPS">{detailItem.item.latitude ?? '—'}, {detailItem.item.longitude ?? '—'}</DetailRow>
+                <DetailRow label="Bản đồ">
+                  {detailItem.item.addressUrl ? (
+                    <a href={detailItem.item.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">
+                      Mở Google Maps <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : 'Chưa có link'}
+                </DetailRow>
+                <DetailRow label="Giờ mở cửa">{detailItem.item.openHours ?? '—'}</DetailRow>
+                <DetailRow label="Giá vé">{detailItem.item.ticketPrice ?? '—'}</DetailRow>
+                <DetailRow label="Người đề xuất" full>{userName(detailItem.item.createdBy)} · {timeAgo(detailItem.item.createdAt)}</DetailRow>
+                <DetailRow label="Mô tả chi tiết" full>
+                  <p className="font-normal whitespace-pre-line">{detailItem.item.description ?? '—'}</p>
+                </DetailRow>
+              </DetailGrid>
+            )}
+
+            {detailItem.kind === 'dinings' && (
+              <DetailGrid>
+                <DetailRow label="Khu vực">{detailItem.item.district}</DetailRow>
+                <DetailRow label="Loại hình">{DINING_TYPE_LABEL[detailItem.item.type] ?? detailItem.item.type}</DetailRow>
+                <DetailRow label="Địa chỉ" full>{detailItem.item.address ?? '—'}</DetailRow>
+                <DetailRow label="Giờ mở cửa">{detailItem.item.openTime || detailItem.item.closeTime ? `${detailItem.item.openTime ?? '?'} - ${detailItem.item.closeTime ?? '?'}` : '—'}</DetailRow>
+                <DetailRow label="Khoảng giá">{detailItem.item.priceMin != null || detailItem.item.priceMax != null ? `${(detailItem.item.priceMin ?? 0).toLocaleString('vi-VN')} - ${(detailItem.item.priceMax ?? 0).toLocaleString('vi-VN')} đ` : '—'}</DetailRow>
+                <DetailRow label="Món nổi bật" full>{detailItem.item.dishes ?? '—'}</DetailRow>
+                <DetailRow label="Bản đồ">
+                  {detailItem.item.addressUrl ? (
+                    <a href={detailItem.item.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">
+                      Mở Google Maps <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : 'Chưa có link'}
+                </DetailRow>
+                <DetailRow label="Người đề xuất">{userName(detailItem.item.createdBy)} · {timeAgo(detailItem.item.createdAt)}</DetailRow>
+                <DetailRow label="Mô tả chi tiết" full>
+                  <p className="font-normal whitespace-pre-line">{detailItem.item.description ?? '—'}</p>
+                </DetailRow>
+              </DetailGrid>
+            )}
+
+            {detailItem.kind === 'lodgings' && (
+              <DetailGrid>
+                <DetailRow label="Khu vực">{detailItem.item.district ?? '—'}</DetailRow>
+                <DetailRow label="Loại hình">{detailItem.item.type}</DetailRow>
+                <DetailRow label="Giá / đêm">{detailItem.item.pricePerNight ? `${detailItem.item.pricePerNight.toLocaleString('vi-VN')} đ` : '—'}</DetailRow>
+                <DetailRow label="Số khách tối đa">{detailItem.item.maxGuests ?? '—'}</DetailRow>
+                <DetailRow label="Check-in / Check-out">{detailItem.item.checkin || detailItem.item.checkout ? `${detailItem.item.checkin ?? '?'} - ${detailItem.item.checkout ?? '?'}` : '—'}</DetailRow>
+                <DetailRow label="Bản đồ">
+                  {detailItem.item.addressUrl ? (
+                    <a href={detailItem.item.addressUrl} target="_blank" rel="noreferrer" className="text-[#006971] hover:underline inline-flex items-center gap-1">
+                      Mở Google Maps <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : 'Chưa có link'}
+                </DetailRow>
+                <DetailRow label="Website">{detailItem.item.website ?? '—'}</DetailRow>
+                <DetailRow label="Người đề xuất">{userName(detailItem.item.createdBy)} · {timeAgo(detailItem.item.createdAt)}</DetailRow>
+                {!!detailItem.item.amenities?.length && (
+                  <DetailRow label="Tiện ích" full>{detailItem.item.amenities.join(', ')}</DetailRow>
+                )}
+                <DetailRow label="Mô tả chi tiết" full>
+                  <p className="font-normal whitespace-pre-line">{detailItem.item.description ?? '—'}</p>
+                </DetailRow>
+              </DetailGrid>
+            )}
+
+            {detailItem.kind === 'posts' && (
+              <DetailGrid>
+                <DetailRow label="Tác giả">{detailItem.item.user.fullName}</DetailRow>
+                <DetailRow label="Trạng thái"><StatusBadge status={detailItem.item.status} /></DetailRow>
+                <DetailRow label="Tương tác">{detailItem.item._count.likes} cảm xúc · {detailItem.item._count.comments} bình luận</DetailRow>
+                <DetailRow label="Thời gian">{timeAgo(detailItem.item.createdAt)}</DetailRow>
+                <DetailRow label="Nội dung đầy đủ" full>
+                  <p className="font-normal whitespace-pre-line">{detailItem.item.content}</p>
+                </DetailRow>
+              </DetailGrid>
+            )}
+
+            <DetailActions>
+              <ReviewButtons
+                status={detailItem.item.status}
+                busy={busy}
+                onSet={async (s) => {
+                  const ok = await moderate(detailItem.kind, detailItem.item.id, s);
+                  if (ok) setDetailItem(null);
+                }}
+              />
+            </DetailActions>
+          </div>
+        </Modal>
+      )}
 
       {confirmDelete && (
         <Modal title="Xóa đánh giá" icon={Trash2} maxWidth="max-w-md" onClose={() => setConfirmDelete(null)}>

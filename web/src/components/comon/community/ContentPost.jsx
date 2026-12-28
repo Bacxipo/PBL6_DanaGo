@@ -3,100 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import { Heart, MapPin } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import {
-  addFavorite,
-  getFavoriteIdsCached,
-  removeFavorite,
-  updateFavoriteIdsCache,
-} from '@/lib/favorite-api';
+import FormattedPostContent from './FormattedPostContent';
 
-export default function ContentPost({ post }) {
-  const router = useRouter();
-  const destinationId = Number(post?.destinationId ?? post?.destination?.id);
-  const hasDestinationId = Number.isSafeInteger(destinationId) && destinationId > 0;
-  const locationName = post?.location || post?.destination?.name;
-
-  const [isFavorited, setIsFavorited] = useState(false);
-  const [favSaving, setFavSaving] = useState(false);
-
-  useEffect(() => {
-    if (!hasDestinationId) return;
-    let active = true;
-
-    const syncFavorite = async () => {
-      const token = localStorage.getItem('accessToken');
-      if (!token) {
-        if (active) setIsFavorited(false);
-        return;
-      }
-      try {
-        const ids = await getFavoriteIdsCached(token);
-        if (active && token === localStorage.getItem('accessToken')) {
-          setIsFavorited(ids.has(destinationId));
-        }
-      } catch {
-        // ignore silent background sync error
-      }
-    };
-
-    const onFavoritesChanged = (event) => {
-      if (event?.detail?.destinationId === destinationId) {
-        setIsFavorited(Boolean(event.detail.isFavorited));
-      }
-    };
-
-    const onStorage = (event) => {
-      if (event.key === 'accessToken' || event.key === null) syncFavorite();
-    };
-
-    syncFavorite();
-    window.addEventListener('auth-changed', syncFavorite);
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('favorites-changed', onFavoritesChanged);
-    return () => {
-      active = false;
-      window.removeEventListener('auth-changed', syncFavorite);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('favorites-changed', onFavoritesChanged);
-    };
-  }, [destinationId, hasDestinationId]);
-
-  const handleToggleFavorite = async () => {
-    if (!hasDestinationId || favSaving) return;
-    const token = localStorage.getItem('accessToken');
-    if (!token) {
-      router.push('/login');
-      return;
-    }
-
-    setFavSaving(true);
-    try {
-      if (isFavorited) {
-        await removeFavorite(destinationId, token);
-        setIsFavorited(false);
-        updateFavoriteIdsCache(destinationId, false, token);
-      } else {
-        await addFavorite(destinationId, token);
-        setIsFavorited(true);
-        updateFavoriteIdsCache(destinationId, true, token);
-      }
-    } catch {
-      // keep previous state on error
-    } finally {
-      setFavSaving(false);
-    }
-  };
-
+export default function ContentPost({ post, onHashtagClick }) {
   return (
     <div className="space-y-3">
-      {/* Nội dung bài viết (cảm nghĩ hoặc câu hỏi) */}
-      {post?.content && (
-        <p className="text-gray-800 text-sm md:text-base leading-relaxed font-normal">
-          {post.content}
-        </p>
-      )}
+      {/* Nội dung bài viết (hỗ trợ H1/H2, xuống dòng và #hashtag in đậm) */}
+      {post?.content && <FormattedPostContent content={post.content} onHashtagClick={onHashtagClick} />}
 
       {/* Badge/link địa điểm check-in và icon yêu thích */}
       {locationName && (

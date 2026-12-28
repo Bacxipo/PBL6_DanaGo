@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, ForbiddenException, Logger, NotFoundEx
 import { FeedRepository } from '../repositories/feed.repository';
 import { CreateFeedPostDto, CreateFeedCommentDto } from '../dto/create-feed-post.dto';
 import { FeedPostNotFoundException } from '../exceptions/feed-post-not-found.exception';
-import { ContentStatus, FeedPostType, NotificationType, UserRole } from '@prisma/client';
+import { ContentStatus, FeedPostType, FeedReactionType, NotificationType, UserRole } from '@prisma/client';
 import { UpdateFeedPostDto } from '../dto/update-feed-post.dto';
 import { UpdateFeedCommentDto } from '../dto/update-feed-comment.dto';
 import { DestinationService } from '../../destination/services/destination.service';
@@ -130,6 +130,10 @@ export class FeedService {
     status?: ContentStatus,
     currentUserId?: number,
     role?: UserRole,
+    limit?: number,
+    cursor?: number,
+    postType?: FeedPostType,
+    search?: string,
   ) {
     const canModerate =
       role === UserRole.ADMIN ||
@@ -155,6 +159,11 @@ export class FeedService {
     return this.feedRepository.findAllPosts(
       status ?? ContentStatus.APPROVED,
       currentUserId,
+      undefined,
+      limit,
+      cursor,
+      postType,
+      search,
     );
   }
 
@@ -203,21 +212,46 @@ export class FeedService {
     });
     return updated;
   }
-  async toggleLike(postId: number, userId: number) {
+  async acceptComment(postId: number, userId: number, commentId: number | null) {
+    const post = await this.getPostById(postId);
+    if (post.userId !== userId) {
+      throw new ForbiddenException('Chỉ tác giả bài viết mới có thể chọn câu trả lời hữu ích nhất.');
+    }
+    if (post.postType !== FeedPostType.QUESTION) {
+      throw new BadRequestException('Chỉ bài viết Hỏi đáp mới hỗ trợ đánh dấu câu trả lời.');
+    }
+    if (commentId !== null) {
+      const comment = await this.feedRepository.findCommentById(commentId);
+      if (!comment || comment.postId !== postId) {
+        throw new NotFoundException('Không tìm thấy bình luận thuộc bài viết này.');
+      }
+    }
+    return this.feedRepository.setAcceptedComment(postId, commentId);
+  }
+
+  async toggleLike(postId: number, userId: number, type?: FeedReactionType) {
     await this.getApprovedPost(postId);
-    const { liked, postUserId } = await this.feedRepository.toggleLike(postId, userId);
-    if (liked && postUserId && postUserId !== userId) {
+    const {
+      liked,
+      reactionType,
+      reactionCounts,
+      totalLikes,
+      postUserId,
+      isNewReaction,
+    } = await this.feedRepository.toggleLike(postId, userId, type);
+
+    if (isNewReaction && postUserId && postUserId !== userId) {
       const likerName = (await this.userService.findDisplayName(userId)) || 'Một người dùng';
       await this.notificationService.createNotification({
         userId: postUserId,
         type: NotificationType.COMMUNITY,
         title: 'Lượt thích mới',
-        content: `${likerName} đã thích bài viết của bạn.`,
+        content: `${likerName} đã bày tỏ cảm xúc về bài viết của bạn.`,
         referenceType: 'POST',
         referenceId: postId,
       });
     }
-    return { liked };
+    return { liked, myReaction: reactionType, reactionCounts, totalLikes };
   }
 
   async addComment(postId: number, userId: number, dto: CreateFeedCommentDto) {
