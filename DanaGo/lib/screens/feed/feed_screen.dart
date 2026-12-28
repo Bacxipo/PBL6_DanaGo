@@ -48,7 +48,7 @@ class _FeedScreenState extends State<FeedScreen> {
   void _onScroll() {
     if (!_scrollController.hasClients || _isLoadingMore || !_hasMore) return;
     if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 300) {
+        _scrollController.position.maxScrollExtent - 60) {
       _loadMore();
     }
   }
