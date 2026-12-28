@@ -3,6 +3,7 @@ import { NotificationType } from '@prisma/client';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { NotificationMapper } from '../mappers/notification.mapper';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
+import { BroadcastNotificationDto } from '../dto/broadcast-notification.dto';
 import { NotificationGateway } from '../gateways/notification.gateway';
 
 type Requester = { sub: number; role?: string };
@@ -77,6 +78,31 @@ export class NotificationService {
       return { count: result.length };
     }
     return result;
+  }
+
+  /** Gửi thông báo toàn hệ thống tới mọi tài khoản đang hoạt động theo từng batch. */
+  async broadcastToAllActiveUsers(
+    dto: BroadcastNotificationDto,
+  ): Promise<{ count: number }> {
+    const userIds = await this.notificationRepository.findActiveUserIds();
+    if (userIds.length === 0) return { count: 0 };
+
+    const title = dto.title.trim();
+    const content = dto.content.trim();
+    const type = dto.type ?? NotificationType.SYSTEM;
+
+    // Chia batch tránh vượt giới hạn parameter của PostgreSQL khi số lượng user tăng
+    const BATCH_SIZE = 500;
+    let totalCount = 0;
+    for (let i = 0; i < userIds.length; i += BATCH_SIZE) {
+      const batch = userIds.slice(i, i + BATCH_SIZE);
+      const res = await this.createManyNotifications(
+        batch.map((userId) => ({ userId, type, title, content })),
+      );
+      totalCount += res.count;
+    }
+
+    return { count: totalCount };
   }
 
   private async findOwned(id: number, user: Requester) {

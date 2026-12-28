@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, MapPin, Utensils, Hotel, ShieldCheck, Users, BarChart3, Calendar, Tags, LogOut, Compass, ExternalLink, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, MapPin, Utensils, Hotel, ShieldCheck, Users, BarChart3, Calendar, Tags, Bell, LogOut, Compass, ExternalLink, type LucideIcon } from 'lucide-react';
 import { useAuth, usePending } from '@/lib/context';
 import { ROLE_LABEL } from '@/lib/types';
 import Avatar from '@/components/Avatar';
@@ -33,6 +33,7 @@ export default function Sidebar() {
     { to: '/categories', label: 'Danh mục', icon: Tags },
     { to: '/moderation', label: 'Kiểm duyệt nội dung', icon: ShieldCheck, badge: moderation },
     { to: '/users', label: 'Quản lý tài khoản', icon: Users, adminOnly: true },
+    { to: '/notifications', label: 'Gửi thông báo', icon: Bell, adminOnly: true },
     { to: '/analytics', label: 'Thống kê & Báo cáo', icon: BarChart3 },
     { to: '/events', label: 'Sự kiện & Lễ hội', icon: Calendar, badge: counts.events }
   ];

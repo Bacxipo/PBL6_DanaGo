@@ -31,6 +31,7 @@ describe('NotificationService', () => {
       deleteNotification: jest.fn().mockResolvedValue({ deleted: true }),
       create: jest.fn(),
       createMany: jest.fn(),
+      findActiveUserIds: jest.fn(),
     };
     notificationGateway = { emitToUser: jest.fn() };
 
@@ -81,5 +82,30 @@ describe('NotificationService', () => {
     ]);
     expect(res).toEqual({ count: 2 });
     expect(notificationGateway.emitToUser).toHaveBeenCalledTimes(3);
+  });
+
+  it('broadcastToAllActiveUsers trả count: 0 khi không có user active và gửi hàng loạt khi có user', async () => {
+    notificationRepository.findActiveUserIds.mockResolvedValueOnce([]);
+    await expect(
+      service.broadcastToAllActiveUsers({ title: 'Bảo trì', content: 'Hệ thống bảo trì lúc 23h' }),
+    ).resolves.toEqual({ count: 0 });
+    expect(notificationRepository.createMany).not.toHaveBeenCalled();
+
+    notificationRepository.findActiveUserIds.mockResolvedValueOnce([10, 11]);
+    notificationRepository.createMany.mockResolvedValueOnce([
+      notif,
+      { ...notif, id: 2, userId: 11 },
+    ]);
+    const result = await service.broadcastToAllActiveUsers({
+      title: '  Thông báo chung  ',
+      content: '  Nội dung mới  ',
+      type: NotificationType.PROMOTION,
+    });
+    expect(result).toEqual({ count: 2 });
+    expect(notificationRepository.createMany).toHaveBeenCalledWith([
+      { userId: 10, type: NotificationType.PROMOTION, title: 'Thông báo chung', content: 'Nội dung mới' },
+      { userId: 11, type: NotificationType.PROMOTION, title: 'Thông báo chung', content: 'Nội dung mới' },
+    ]);
+    expect(notificationGateway.emitToUser).toHaveBeenCalledTimes(2);
   });
 });

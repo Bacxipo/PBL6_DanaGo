@@ -1,15 +1,21 @@
 import {
+  Body,
   Controller,
   Get,
   Patch,
+  Post,
   Delete,
   Param,
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { NotificationService } from '../services/notification.service';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
+import { BroadcastNotificationDto } from '../dto/broadcast-notification.dto';
 import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../shared/guards/roles.guard';
+import { Roles } from '../../../shared/decorators/roles.decorator';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 
 type Requester = { sub: number; role?: string };
@@ -19,6 +25,13 @@ type Requester = { sub: number; role?: string };
 @Controller('notifications')
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
+
+  @Post('broadcast')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async broadcastNotification(@Body() dto: BroadcastNotificationDto) {
+    return this.notificationService.broadcastToAllActiveUsers(dto);
+  }
 
   @Get('me')
   async getMyNotifications(

@@ -236,3 +236,8 @@ export const diningApi = {
   },
   deleteImage: (imageId: number) => api.delete<{ message: string }>(`/dinings/images/${imageId}`)
 };
+
+export const notificationApi = {
+  broadcast: (input: { title: string; content: string; type?: 'SYSTEM' | 'PROMOTION' | 'COMMUNITY' | 'ITINERARY_REMINDER' }) =>
+    api.post<{ count: number }>('/notifications/broadcast', input)
+};
