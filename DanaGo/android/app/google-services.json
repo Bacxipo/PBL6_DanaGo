@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "76327126172",
+    "project_id": "pbl6-55bac",
+    "storage_bucket": "pbl6-55bac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:76327126172:android:b36bc6363884b1a0641959",
+        "android_client_info": {
+          "package_name": "com.example.smarttrip"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGTD4IQ6JOEBXgHSNiOWS6CbAFD0tJQMA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -12,6 +12,7 @@ import 'package:smarttrip/screens/ai/suggest_itinerary_screen.dart';
 import 'package:smarttrip/services/api_client.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/services/notification_service.dart';
+import 'package:smarttrip/services/push_notification_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/home/custom_bottom_nav_bar.dart';
 
@@ -42,6 +43,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final authed = token != null && token.isNotEmpty;
     if (authed) {
       unawaited(NotificationService.instance.connectRealtime());
+      unawaited(PushNotificationService.instance.syncDeviceToken());
     } else {
       NotificationService.instance.disconnectRealtime();
     }

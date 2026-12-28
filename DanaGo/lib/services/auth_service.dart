@@ -7,6 +7,7 @@ import 'package:smarttrip/services/api_client.dart';
 import 'package:smarttrip/services/favorite_service.dart';
 import 'package:smarttrip/services/itinerary_service.dart';
 import 'package:smarttrip/services/notification_service.dart';
+import 'package:smarttrip/services/push_notification_service.dart';
 import 'package:smarttrip/services/review_service.dart';
 
 class AuthService extends ChangeNotifier {
@@ -209,6 +210,7 @@ class AuthService extends ChangeNotifier {
 
   // Đăng xuất
   Future<void> logout() async {
+    await PushNotificationService.instance.unregisterDeviceToken();
     _cachedProfile = null;
     _inflightProfile = null;
     await _storage.delete(key: 'accessToken');

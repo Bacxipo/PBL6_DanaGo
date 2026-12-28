@@ -1,8 +1,12 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:smarttrip/config/auth_config.dart';
+import 'package:smarttrip/firebase_options.dart';
 import 'package:smarttrip/screens/auth/splash_screen.dart';
+import 'package:smarttrip/services/push_notification_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/theme/app_styles.dart';
 import 'package:smarttrip/theme/theme_controller.dart';
@@ -11,6 +15,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AuthConfig.load();
   await ThemeController.loadTheme();
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    await PushNotificationService.instance.initialize();
+  } catch (e) {
+    debugPrint('Firebase init skipped: $e');
+  }
   runApp(const MyApp());
 }
 
@@ -218,6 +231,7 @@ class MyApp extends StatelessWidget {
       valueListenable: ThemeController.themeMode,
       builder: (context, currentMode, _) {
         return MaterialApp(
+          navigatorKey: PushNotificationService.instance.navigatorKey,
           title: 'DanaGo',
           debugShowCheckedModeBanner: false,
           scrollBehavior: MyCustomScrollBehavior(),

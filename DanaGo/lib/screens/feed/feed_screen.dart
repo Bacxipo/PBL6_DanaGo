@@ -91,7 +91,7 @@ class _FeedScreenState extends State<FeedScreen> {
     try {
       final next = await FeedService.instance.getPosts(
         limit: _pageSize,
-        cursor: _posts.last.id,
+        cursor: int.tryParse(_posts.last.id),
       );
       if (!mounted) return;
       final existingIds = _posts.map((p) => p.id).toSet();
