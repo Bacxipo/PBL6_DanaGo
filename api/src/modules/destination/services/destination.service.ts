@@ -53,7 +53,7 @@ export class DestinationService {
 
   async createDestination(dto: CreateDestinationDto, userId?: number): Promise<DestinationResponseDto> {
     await this.assertNotDuplicate({
-      name: dto.name,
+      name: dto.name ?? '',
       district: dto.district,
       latitude: dto.latitude,
       longitude: dto.longitude,
