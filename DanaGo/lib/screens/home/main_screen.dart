@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:smarttrip/models/notification_item.dart';
 import 'package:smarttrip/screens/home/home_screen.dart';
 import 'package:smarttrip/screens/explore/explore_map_screen.dart';
 import 'package:smarttrip/screens/itinerary/itinerary_screen.dart';
 import 'package:smarttrip/screens/feed/feed_screen.dart';
+import 'package:smarttrip/screens/feed/notifications_screen.dart';
 import 'package:smarttrip/screens/profile/profile_screen.dart';
 import 'package:smarttrip/screens/ai/ai_chat_screen.dart';
 import 'package:smarttrip/screens/ai/suggest_itinerary_screen.dart';
@@ -31,12 +33,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   late int _currentIndex;
   final List<Widget?> _pages = List<Widget?>.filled(6, null);
   Timer? _notifTimer;
+  StreamSubscription<NotificationItem>? _incomingNotifSub;
   bool _isLoggedIn = false;
 
   Future<void> _syncAuthState() async {
     final token = await ApiClient.instance.token;
     if (!mounted) return;
     final authed = token != null && token.isNotEmpty;
+    if (authed) {
+      unawaited(NotificationService.instance.connectRealtime());
+    } else {
+      NotificationService.instance.disconnectRealtime();
+    }
     if (_isLoggedIn != authed) {
       setState(() => _isLoggedIn = authed);
     }
@@ -88,6 +96,53 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _ensureTabBuilt(_currentIndex);
 
     NotificationService.instance.refreshUnreadCount();
+    _incomingNotifSub = NotificationService.instance.onNewNotification.listen((
+      item,
+    ) {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger == null) return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primary,
+          duration: const Duration(seconds: 4),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              if (item.body.isNotEmpty)
+                Text(
+                  item.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+            ],
+          ),
+          action: SnackBarAction(
+            label: 'Xem',
+            textColor: Colors.amberAccent,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+              );
+            },
+          ),
+        ),
+      );
+    });
     _notifTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       NotificationService.instance.refreshUnreadCount();
     });
@@ -96,6 +151,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _notifTimer?.cancel();
+    _incomingNotifSub?.cancel();
     AuthService.instance.removeListener(_syncAuthState);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -104,6 +160,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      NotificationService.instance.connectRealtime();
       NotificationService.instance.refreshUnreadCount();
     }
   }
