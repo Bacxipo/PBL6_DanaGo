@@ -9,6 +9,14 @@ export function getFeedCategories(): Promise<FeedCategory[]> {
     return apiRequest<FeedCategory[]>('/destinations/categories');
 }
 
+export type FeedReactionType =
+    | 'LIKE'
+    | 'LOVE'
+    | 'HAHA'
+    | 'WOW'
+    | 'SAD'
+    | 'ANGRY';
+
 export type FeedPostType =
     | 'NORMAL'
     | 'QUESTION'
@@ -51,6 +59,9 @@ export interface FeedPost {
         comments: number;
     };
     isLiked?: boolean;
+    myReaction?: FeedReactionType | null;
+    reactionCounts?: Partial<Record<FeedReactionType, number>>;
+    acceptedCommentId?: number | null;
 }
 
 export interface FeedComment {
@@ -112,8 +123,35 @@ export function deleteFeedPost(postId: number, token: string) {
 
 export function getFeedPosts(
     token?: string | null,
+    params?: {
+        limit?: number;
+        cursor?: number;
+        postType?: FeedPostType;
+        search?: string;
+    },
 ): Promise<FeedPost[]> {
-    return apiRequest<FeedPost[]>('/feed/posts', { token });
+    const query = new URLSearchParams();
+    if (params?.limit) query.set('limit', String(params.limit));
+    if (params?.cursor) query.set('cursor', String(params.cursor));
+    if (params?.postType) query.set('postType', params.postType);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    const qs = query.toString();
+    return apiRequest<FeedPost[]>(`/feed/posts${qs ? `?${qs}` : ''}`, { token });
+}
+
+export function acceptFeedComment(
+    postId: number,
+    commentId: number | null,
+    token: string,
+) {
+    return apiRequest<{ id: number; acceptedCommentId: number | null }>(
+        `/feed/posts/${postId}/accept-comment`,
+        {
+            method: 'PATCH',
+            body: { commentId },
+            token,
+        },
+    );
 }
 
 export function getMyFeedPosts(token: string): Promise<FeedPost[]> {
@@ -140,11 +178,17 @@ export function moderateFeedPost(
 }
 
 
-export function toggleFeedLike(postId: number, token: string) {
-    return apiRequest<{ liked: boolean }>(
+export function toggleFeedLike(postId: number, token: string, type?: FeedReactionType) {
+    return apiRequest<{
+        liked: boolean;
+        myReaction: FeedReactionType | null;
+        reactionCounts: Partial<Record<FeedReactionType, number>>;
+        totalLikes: number;
+    }>(
         `/feed/posts/${postId}/like`,
         {
             method: 'POST',
+            ...(type ? { body: { type } } : {}),
             token,
         },
     );

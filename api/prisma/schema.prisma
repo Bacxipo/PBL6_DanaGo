@@ -39,6 +39,17 @@ enum FeedPostType {
   @@map("feed_post_type")
 }
 
+enum FeedReactionType {
+  LIKE
+  LOVE
+  HAHA
+  WOW
+  SAD
+  ANGRY
+
+  @@map("feed_reaction_type")
+}
+
 enum ContactType {
   HOTEL
   RESTAURANT
@@ -295,9 +306,10 @@ model FeedPost {
   userId        Int           @map("user_id")
   destinationId Int?          @map("destination_id")
   content       String        @db.Text
-  postType      FeedPostType  @default(NORMAL) @map("post_type")
-  status        ContentStatus @default(PENDING)
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamp()
+  postType          FeedPostType  @default(NORMAL) @map("post_type")
+  status            ContentStatus @default(PENDING)
+  acceptedCommentId Int?          @map("accepted_comment_id")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamp()
   updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamp()
 
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -335,9 +347,10 @@ model FeedComment {
 }
 
 model FeedLike {
-  postId    Int      @map("post_id")
-  userId    Int      @map("user_id")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp()
+  postId       Int              @map("post_id")
+  userId       Int              @map("user_id")
+  reactionType FeedReactionType @default(LIKE) @map("reaction_type")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamp()
 
   post FeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
   user User     @relation(fields: [userId], references: [id], onDelete: Cascade)

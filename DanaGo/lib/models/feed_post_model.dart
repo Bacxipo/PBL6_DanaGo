@@ -83,6 +83,9 @@ class FeedPostModel {
   int likes;
   int commentsCount;
   bool isLiked;
+  String? myReaction;
+  Map<String, int> reactionCounts;
+  int? acceptedCommentId;
   bool isSaved;
   List<CommentItem> comments;
 
@@ -110,9 +113,13 @@ class FeedPostModel {
     this.likes = 0,
     this.commentsCount = 0,
     this.isLiked = false,
+    this.myReaction,
+    Map<String, int>? reactionCounts,
+    this.acceptedCommentId,
     this.isSaved = false,
     List<CommentItem>? comments,
-  }) : comments = comments ?? [];
+  }) : reactionCounts = reactionCounts ?? {},
+       comments = comments ?? [];
   factory FeedPostModel.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
     final rawAvatar = user?['avatarUrl'] as String? ?? '';
@@ -153,6 +160,12 @@ class FeedPostModel {
       likes: (count?['likes'] as num?)?.toInt() ?? 0,
       commentsCount: (count?['comments'] as num?)?.toInt() ?? 0,
       isLiked: json['isLiked'] as bool? ?? false,
+      myReaction: json['myReaction'] as String?,
+      reactionCounts: (json['reactionCounts'] as Map<String, dynamic>?)?.map(
+            (k, v) => MapEntry(k, (v as num).toInt()),
+          ) ??
+          {},
+      acceptedCommentId: (json['acceptedCommentId'] as num?)?.toInt(),
     );
   }
 }

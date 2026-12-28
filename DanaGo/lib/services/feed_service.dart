@@ -9,9 +9,15 @@ class FeedService {
   FeedService._();
   static final instance = FeedService._();
 
-  Future<List<FeedPostModel>> getPosts() async {
+  Future<List<FeedPostModel>> getPosts({int? limit, int? cursor}) async {
     try {
-      final res = await ApiClient.instance.get('/feed/posts');
+      final params = <String, String>{};
+      if (limit != null) params['limit'] = '$limit';
+      if (cursor != null) params['cursor'] = '$cursor';
+      final query = params.isEmpty
+          ? ''
+          : '?${Uri(queryParameters: params).query}';
+      final res = await ApiClient.instance.get('/feed/posts$query');
       if (res is List) {
         return res
             .whereType<Map<String, dynamic>>()
@@ -51,10 +57,13 @@ class FeedService {
     }
   }
 
-  Future<bool?> toggleLike(String postId) async {
+  Future<Map<String, dynamic>?> toggleLike(String postId, {String? type}) async {
     try {
-      final res = await ApiClient.instance.post('/feed/posts/$postId/like');
-      if (res is Map<String, dynamic>) return res['liked'] as bool?;
+      final res = await ApiClient.instance.post(
+        '/feed/posts/$postId/like',
+        body: type != null ? {'type': type} : null,
+      );
+      if (res is Map<String, dynamic>) return res;
       return null;
     } catch (_) {
       return null;

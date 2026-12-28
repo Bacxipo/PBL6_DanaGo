@@ -20,7 +20,10 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
+  static const int _pageSize = 5;
   List<FeedPostModel> _posts = [];
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
   String? _userAvatar;
   String _userName = "Bạn";
   final ScrollController _scrollController = ScrollController();
@@ -30,14 +33,24 @@ class _FeedScreenState extends State<FeedScreen> {
     super.initState();
     _loadUserProfile();
     AuthService.instance.addListener(_loadUserProfile);
+    _scrollController.addListener(_onScroll);
     _handleRefresh();
   }
 
   @override
   void dispose() {
     AuthService.instance.removeListener(_loadUserProfile);
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients || _isLoadingMore || !_hasMore) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      _loadMore();
+    }
   }
 
   Future<void> _loadUserProfile() async {
@@ -54,7 +67,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _handleRefresh() async {
     final results = await Future.wait<dynamic>([
-      FeedService.instance.getPosts(),
+      FeedService.instance.getPosts(limit: _pageSize),
       AuthService.instance.getProfile(),
       FavoriteService.instance.getFavorites(),
     ]);
@@ -64,7 +77,31 @@ class _FeedScreenState extends State<FeedScreen> {
     if (userId != null) {
       NotificationService.instance.refreshUnreadCount(userId: userId);
     }
-    if (mounted) setState(() => _posts = data);
+    if (mounted) {
+      setState(() {
+        _posts = data;
+        _hasMore = data.length >= _pageSize;
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore || _posts.isEmpty) return;
+    setState(() => _isLoadingMore = true);
+    try {
+      final next = await FeedService.instance.getPosts(
+        limit: _pageSize,
+        cursor: _posts.last.id,
+      );
+      if (!mounted) return;
+      final existingIds = _posts.map((p) => p.id).toSet();
+      setState(() {
+        _posts.addAll(next.where((p) => !existingIds.contains(p.id)));
+        _hasMore = next.length >= _pageSize;
+      });
+    } finally {
+      if (mounted) setState(() => _isLoadingMore = false);
+    }
   }
 
   Future<void> _openCreatePost() async {
@@ -323,8 +360,35 @@ class _FeedScreenState extends State<FeedScreen> {
                 }, childCount: _posts.length),
               ),
 
-              // Bottom padding for scroll clearance above floating Liquid Glass tab bar
-              const SliverToBoxAdapter(child: SizedBox(height: 150)),
+              // Bottom loading indicator & padding above floating Liquid Glass tab bar
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 150),
+                  child: _isLoadingMore
+                      ? const Center(
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        )
+                      : (!_hasMore && _posts.isNotEmpty)
+                          ? const Center(
+                              child: Text(
+                                'Bạn đã xem hết tất cả bài viết',
+                                style: TextStyle(
+                                  fontFamily: 'Be Vietnam Pro',
+                                  fontSize: 12,
+                                  color: AppColors.textHint,
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                ),
+              ),
             ],
           ),
         ),

@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Smile, CheckCircle2 } from 'lucide-react';
 import {
   getFeedComments,
   createFeedComment,
   updateFeedComment,
   deleteFeedComment,
+  acceptFeedComment,
 } from '@/lib/feed-api';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 import { getMyProfile } from '@/lib/identity-api';
@@ -26,7 +28,7 @@ function mapComment(comment) {
   };
 }
 
-export default function PostCommentSection({ post, onCommentAdded, onCommentRemoved }) {
+export default function PostCommentSection({ post, acceptedCommentId, onAcceptComment, onCommentAdded, onCommentRemoved }) {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
   useEffect(() => {
@@ -52,7 +54,30 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
     };
   }, []);
   const [commentText, setCommentText] = useState('');
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const inputRef = useRef(null);
   const [comments, setComments] = useState([]);
+
+  const COMMENT_EMOJIS = [
+    '😀', '😂', '😍', '🥰', '🤩', '😎', '😮', '😢',
+    '😡', '👍', '❤️', '🔥', '👏', '🙏', '🎉', '🌊',
+    '🏖️', '⛰️', '🍜', '☕', '✨', '💯',
+  ];
+
+  const insertEmoji = (emoji) => {
+    const el = inputRef.current;
+    const start = el?.selectionStart ?? commentText.length;
+    const end = el?.selectionEnd ?? commentText.length;
+    const next = `${commentText.slice(0, start)}${emoji}${commentText.slice(end)}`;
+    setCommentText(next);
+    setSendError('');
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const pos = start + emoji.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const [loading, setLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
@@ -206,10 +231,16 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
       )}
       {/* 1. Danh sách bình luận (Giới hạn độ cao max-h-60 có thanh cuộn) */}
       <div className="max-h-60 overflow-y-auto space-y-3 pr-1.5 scrollbar-thin">
-        {comments.map((cmt) => {
+        {[...comments].sort((a, b) => {
+          if (a.id === acceptedCommentId) return -1;
+          if (b.id === acceptedCommentId) return 1;
+          return 0;
+        }).map((cmt) => {
           const profileHref = Number.isSafeInteger(cmt.userId) && cmt.userId > 0
             ? `/personal/${cmt.userId}`
             : null;
+          const isAccepted = cmt.id === acceptedCommentId;
+          const isQuestionOwner = post?.postType === 'QUESTION' && profile?.id === post?.userId;
 
           return (
             <div key={cmt.id} className="flex items-start gap-2.5">
@@ -225,21 +256,51 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
               </div>
 
               {/* Khung nội dung bình luận */}
-              <div className="flex-1 bg-gray-50/80 hover:bg-gray-50 p-2.5 rounded-2xl border border-gray-100 transition">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-gray-900 text-xs">
-                    {profileHref ? (
-                      <Link href={profileHref} className="hover:text-[#006971] hover:underline">
-                        {cmt.user.name}
-                      </Link>
-                    ) : cmt.user.name}
-                  </span>
-                  {profile?.id === cmt.userId && (
-                    <div className="flex items-center gap-2 text-[10px]">
-                      <button type="button" onClick={() => startEditing(cmt)} className="text-[#006971] hover:underline">Sửa</button>
-                      <button type="button" onClick={() => removeComment(cmt.id)} disabled={isMutatingComment} className="text-red-600 hover:underline disabled:opacity-50">Xóa</button>
-                    </div>
-                  )}
+              <div className={`flex-1 p-2.5 rounded-2xl border transition ${isAccepted ? 'bg-emerald-50/70 border-emerald-200' : 'bg-gray-50/80 hover:bg-gray-50 border-gray-100'}`}>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-gray-900 text-xs">
+                      {profileHref ? (
+                        <Link href={profileHref} className="hover:text-[#006971] hover:underline">
+                          {cmt.user.name}
+                        </Link>
+                      ) : cmt.user.name}
+                    </span>
+                    {isAccepted && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                        <CheckCircle2 size={10} /> Hữu ích nhất
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 text-[10px]">
+                    {isQuestionOwner && (
+                      <button
+                        type="button"
+                        disabled={isMutatingComment}
+                        onClick={async () => {
+                          const token = localStorage.getItem('accessToken');
+                          if (!token) return;
+                          setIsMutatingComment(true);
+                          try {
+                            const nextId = isAccepted ? null : cmt.id;
+                            const res = await acceptFeedComment(post.id, nextId, token);
+                            onAcceptComment?.(res.acceptedCommentId);
+                          } finally {
+                            setIsMutatingComment(false);
+                          }
+                        }}
+                        className="font-semibold text-emerald-700 hover:underline disabled:opacity-50 cursor-pointer"
+                      >
+                        {isAccepted ? 'Bỏ chọn hay nhất' : 'Chọn hay nhất'}
+                      </button>
+                    )}
+                    {profile?.id === cmt.userId && (
+                      <>
+                        <button type="button" onClick={() => startEditing(cmt)} className="text-[#006971] hover:underline">Sửa</button>
+                        <button type="button" onClick={() => removeComment(cmt.id)} disabled={isMutatingComment} className="text-red-600 hover:underline disabled:opacity-50">Xóa</button>
+                      </>
+                    )}
+                  </div>
                 </div>
                 {editingCommentId === cmt.id ? (
                   <form onSubmit={(event) => saveEdit(event, cmt.id)} className="mt-2 space-y-2">
@@ -286,18 +347,48 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
           <UserAvatar user={profile} size={32} />
         </div>
 
-        {/* Ô input */}
-        <input
-          type="text"
-          value={commentText}
-          onChange={(e) => {
-            setCommentText(e.target.value);
-            setSendError('');
-          }}
-          disabled={isSending}
-          placeholder="Thêm bình luận..."
-          className="min-w-0 flex-1 px-4 py-2 text-xs rounded-full border border-gray-200 bg-gray-50/70 focus:bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#006971] transition"
-        />
+        {/* Ô input + nút chọn emoji */}
+        <div className="relative min-w-0 flex-1 flex items-center">
+          <input
+            ref={inputRef}
+            type="text"
+            value={commentText}
+            onChange={(e) => {
+              setCommentText(e.target.value);
+              setSendError('');
+            }}
+            disabled={isSending}
+            placeholder="Thêm bình luận..."
+            className="w-full pl-4 pr-9 py-2 text-xs rounded-full border border-gray-200 bg-gray-50/70 focus:bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#006971] transition"
+          />
+          <button
+            type="button"
+            onClick={() => setShowEmojiPicker((prev) => !prev)}
+            disabled={isSending}
+            aria-label="Chọn biểu tượng cảm xúc"
+            title="Chèn biểu tượng cảm xúc"
+            className="absolute right-2.5 text-gray-400 hover:text-[#006971] transition cursor-pointer disabled:opacity-50"
+          >
+            <Smile className="w-4 h-4" />
+          </button>
+
+          {showEmojiPicker && (
+            <div className="absolute bottom-full right-0 mb-2 z-30 w-60 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xl">
+              <div className="grid grid-cols-6 gap-1">
+                {COMMENT_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => insertEmoji(emoji)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Nút Đăng ở bên cạnh */}
         <button

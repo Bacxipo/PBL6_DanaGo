@@ -2,7 +2,7 @@ import { timeToMinutes } from '../../../shared/utils/time.utils';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { CreateFeedPostDto, CreateFeedCommentDto } from '../dto/create-feed-post.dto';
-import { ContentStatus, FeedPostType, Prisma } from '@prisma/client';
+import { ContentStatus, FeedPostType, FeedReactionType, Prisma } from '@prisma/client';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 
 const feedPostInclude = {
@@ -142,50 +142,154 @@ export class FeedRepository {
     });
   }
 
-  async findAllPosts(status?: ContentStatus, currentUserId?: number, authorId?: number) {
-    const posts = await this.prisma.feedPost.findMany({
-      where: {
-        status: authorId === undefined ? (status ?? ContentStatus.APPROVED) : status,
-        userId: authorId,
-      },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        ...feedPostInclude,
-        likes: currentUserId ? { where: { userId: currentUserId } } : false,
-      },
-    });
+  async findAllPosts(
+    status?: ContentStatus,
+    currentUserId?: number,
+    authorId?: number,
+    limit?: number,
+    cursor?: number,
+    postType?: FeedPostType,
+    search?: string,
+  ) {
+      const q = search?.trim();
+      const validType =
+        postType && Object.values(FeedPostType).includes(postType) ? postType : undefined;
 
-    return posts.map((post) => ({
-      ...post,
-      isLiked: currentUserId ? post.likes && post.likes.length > 0 : false,
-    }));
-  }
+      const posts = await this.prisma.feedPost.findMany({
+        where: {
+          status: authorId === undefined ? (status ?? ContentStatus.APPROVED) : status,
+          userId: authorId,
+          ...(validType ? { postType: validType } : {}),
+          ...(q
+            ? {
+                OR: [
+                  { content: { contains: q, mode: 'insensitive' } },
+                  { destination: { name: { contains: q, mode: 'insensitive' } } },
+                  { user: { fullName: { contains: q, mode: 'insensitive' } } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        ...(limit ? { take: limit } : {}),
+        include: {
+          ...feedPostInclude,
+          likes: { select: { userId: true, reactionType: true } },
+        },
+      });
+
+      return posts.map(({ likes, ...post }) => {
+        const reactionCounts: Partial<Record<FeedReactionType, number>> = {};
+        let myReaction: FeedReactionType | null = null;
+        for (const like of likes) {
+          reactionCounts[like.reactionType] = (reactionCounts[like.reactionType] ?? 0) + 1;
+          if (currentUserId && like.userId === currentUserId) {
+            myReaction = like.reactionType;
+          }
+        }
+        return {
+          ...post,
+          isLiked: myReaction !== null,
+          myReaction,
+          reactionCounts,
+        };
+      });
+    }
 
   async findPostById(id: number) {
-    return this.prisma.feedPost.findUnique({
-      where: { id },
-      include: feedPostInclude,
-    });
-  }
+      return this.prisma.feedPost.findUnique({
+        where: { id },
+        include: feedPostInclude,
+      });
+    }
 
-  async hasStorageReference(imageUrl: string): Promise<boolean> {
-    const postImageCount = await this.prisma.feedPostImage.count({ where: { imageUrl } });
-    return postImageCount > 0;
-  }
+  async hasStorageReference(imageUrl: string): Promise < boolean > {
+      const postImageCount = await this.prisma.feedPostImage.count({ where: { imageUrl } });
+      return postImageCount > 0;
+    }
 
-  async toggleLike(postId: number, userId: number) {
-    const existingLike = await this.prisma.feedLike.findUnique({
-      where: { postId_userId: { postId, userId } },
-    });
+  async setAcceptedComment(postId: number, commentId: number | null) {
+      return this.prisma.feedPost.update({
+        where: { id: postId },
+        data: { acceptedCommentId: commentId },
+        select: { id: true, acceptedCommentId: true },
+      });
+    }
 
-    if (existingLike) {
-      await this.prisma.feedLike.delete({
+  async toggleLike(postId: number, userId: number, type?: FeedReactionType) {
+      const existingLike = await this.prisma.feedLike.findUnique({
         where: { postId_userId: { postId, userId } },
       });
-      return { liked: false, postUserId: null as number | null };
-    } else {
-      await this.prisma.feedLike.create({
-        data: { postId, userId },
+
+      let liked = false;
+      let reactionType: FeedReactionType | null = null;
+      let isNewReaction = false;
+
+      if (existingLike) {
+        if (!type || existingLike.reactionType === type) {
+          await this.prisma.feedLike.delete({
+            where: { postId_userId: { postId, userId } },
+          });
+        } else {
+          await this.prisma.feedLike.update({
+            where: { postId_userId: { postId, userId } },
+            data: { reactionType: type },
+          });
+          liked = true;
+          reactionType = type;
+        }
+      } else {
+        const nextType = type ?? FeedReactionType.LIKE;
+        await this.prisma.feedLike.create({
+          data: { postId, userId, reactionType: nextType },
+        });
+        liked = true;
+        reactionType = nextType;
+        isNewReaction = true;
+      }
+
+      const [grouped, post] = await Promise.all([
+        this.prisma.feedLike.groupBy({
+          by: ['reactionType'],
+          where: { postId },
+          _count: { _all: true },
+        }),
+        isNewReaction
+          ? this.prisma.feedPost.findUnique({
+              where: { id: postId },
+              select: { userId: true },
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const reactionCounts: Partial<Record<FeedReactionType, number>> = {};
+      let totalLikes = 0;
+      for (const row of grouped) {
+        reactionCounts[row.reactionType] = row._count._all;
+        totalLikes += row._count._all;
+      }
+
+      return {
+        liked,
+        reactionType,
+        reactionCounts,
+        totalLikes,
+        postUserId: post?.userId ?? null,
+        isNewReaction,
+      };
+    }
+
+  async addComment(postId: number, userId: number, dto: CreateFeedCommentDto) {
+      const comment = await this.prisma.feedComment.create({
+        data: {
+          postId,
+          userId,
+          content: dto.content,
+        },
+        include: {
+          user: { select: { id: true, username: true, fullName: true, avatarUrl: true, supabaseId: true } },
+        },
       });
 
       const post = await this.prisma.feedPost.findUnique({
@@ -193,97 +297,76 @@ export class FeedRepository {
         select: { userId: true },
       });
 
-      return { liked: true, postUserId: post?.userId ?? null };
+      const { supabaseId, ...user } = comment.user;
+      return {
+        comment: { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } },
+        postUserId: post?.userId ?? null,
+      };
     }
-  }
-
-  async addComment(postId: number, userId: number, dto: CreateFeedCommentDto) {
-    const comment = await this.prisma.feedComment.create({
-      data: {
-        postId,
-        userId,
-        content: dto.content,
-      },
-      include: {
-        user: { select: { id: true, username: true, fullName: true, avatarUrl: true, supabaseId: true } },
-      },
-    });
-
-    const post = await this.prisma.feedPost.findUnique({
-      where: { id: postId },
-      select: { userId: true },
-    });
-
-    const { supabaseId, ...user } = comment.user;
-    return {
-      comment: { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } },
-      postUserId: post?.userId ?? null,
-    };
-  }
 
   async getCommentsByPostId(postId: number) {
-    const comments = await this.prisma.feedComment.findMany({
-      where: { postId },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        user: { select: { id: true, username: true, fullName: true, avatarUrl: true, supabaseId: true } },
-      },
-    });
-    return comments.map((comment) => {
-      const { supabaseId, ...user } = comment.user;
-      return { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } };
-    });
-  }
+      const comments = await this.prisma.feedComment.findMany({
+        where: { postId },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          user: { select: { id: true, username: true, fullName: true, avatarUrl: true, supabaseId: true } },
+        },
+      });
+      return comments.map((comment) => {
+        const { supabaseId, ...user } = comment.user;
+        return { ...comment, user: { ...user, authProvider: supabaseId ? 'google' : 'password' } };
+      });
+    }
 
   async findCommentById(id: number) {
-    return this.prisma.feedComment.findUnique({
-      where: { id },
-      select: { id: true, userId: true, postId: true },
-    });
-  }
+      return this.prisma.feedComment.findUnique({
+        where: { id },
+        select: { id: true, userId: true, postId: true },
+      });
+    }
 
   async updateComment(id: number, content: string) {
-    const comment = await this.prisma.feedComment.update({
-      where: { id },
-      data: { content },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            fullName: true,
-            avatarUrl: true,
-            supabaseId: true,
+      const comment = await this.prisma.feedComment.update({
+        where: { id },
+        data: { content },
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              fullName: true,
+              avatarUrl: true,
+              supabaseId: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    const { supabaseId, ...user } = comment.user;
-    return {
-      ...comment,
-      user: { ...user, authProvider: supabaseId ? 'google' : 'password' },
-    };
-  }
+      const { supabaseId, ...user } = comment.user;
+      return {
+        ...comment,
+        user: { ...user, authProvider: supabaseId ? 'google' : 'password' },
+      };
+    }
 
   async deleteComment(id: number) {
-    return this.prisma.feedComment.delete({ where: { id } });
-  }
+      return this.prisma.feedComment.delete({ where: { id } });
+    }
 
   async deletePost(id: number) {
-    return this.prisma.feedPost.delete({
-      where: { id },
-    });
-  }
+      return this.prisma.feedPost.delete({
+        where: { id },
+      });
+    }
 
   async updatePostContent(postId: number, content: string) {
-    await this.prisma.feedPost.update({
-      where: { id: postId },
-      data: {
-        content,
-        status: ContentStatus.PENDING,
-      },
-    });
-    return this.findPostById(postId);
+      await this.prisma.feedPost.update({
+        where: { id: postId },
+        data: {
+          content,
+          status: ContentStatus.PENDING,
+        },
+      });
+      return this.findPostById(postId);
+    }
   }
-}

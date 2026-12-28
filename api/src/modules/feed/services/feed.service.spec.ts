@@ -31,6 +31,7 @@ describe('FeedService', () => {
       deletePost: jest.fn(),
       hasStorageReference: jest.fn().mockResolvedValue(false),
       findCommentById: jest.fn(),
+      setAcceptedComment: jest.fn(),
       updateComment: jest.fn(),
       deleteComment: jest.fn(),
       updatePostContent: jest.fn(),
@@ -101,7 +102,26 @@ describe('FeedService', () => {
   it('getAllPosts chặn USER thường xem bài PENDING/REJECTED', async () => {
     await expect(service.getAllPosts(ContentStatus.PENDING, 1, UserRole.USER)).rejects.toThrow(ForbiddenException);
     await service.getAllPosts(ContentStatus.PENDING, 1, UserRole.ADMIN);
-    expect(feedRepository.findAllPosts).toHaveBeenCalledWith(ContentStatus.PENDING, 1);
+    expect(feedRepository.findAllPosts).toHaveBeenCalledWith(
+      ContentStatus.PENDING,
+      1,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    );
+
+    await service.getAllPosts(undefined, 1, UserRole.USER, 5, 20, FeedPostType.QUESTION, '#DaNang');
+    expect(feedRepository.findAllPosts).toHaveBeenLastCalledWith(
+      ContentStatus.APPROVED,
+      1,
+      undefined,
+      5,
+      20,
+      FeedPostType.QUESTION,
+      '#DaNang',
+    );
   });
 
   it('updatePostStatus gửi notification tương ứng cho chủ bài viết', async () => {
@@ -148,8 +168,20 @@ describe('FeedService', () => {
     await expect(service.toggleLike(1, 3)).rejects.toThrow(FeedPostNotFoundException);
 
     feedRepository.findPostById.mockResolvedValue({ id: 1, userId: 2, status: ContentStatus.APPROVED, images: [] });
-    feedRepository.toggleLike.mockResolvedValue({ liked: true, postUserId: 2 });
-    await expect(service.toggleLike(1, 3)).resolves.toEqual({ liked: true });
+    feedRepository.toggleLike.mockResolvedValue({
+      liked: true,
+      reactionType: 'LOVE',
+      reactionCounts: { LOVE: 1 },
+      totalLikes: 1,
+      postUserId: 2,
+      isNewReaction: true,
+    });
+    await expect(service.toggleLike(1, 3, 'LOVE' as any)).resolves.toEqual({
+      liked: true,
+      myReaction: 'LOVE',
+      reactionCounts: { LOVE: 1 },
+      totalLikes: 1,
+    });
     expect(notificationService.createNotification).toHaveBeenCalled();
 
     await expect(service.deletePost(1, 99, UserRole.USER)).rejects.toThrow(ForbiddenException);
@@ -160,5 +192,25 @@ describe('FeedService', () => {
 
     feedRepository.findCommentById.mockResolvedValueOnce(null);
     await expect(service.updateComment(1, 2, { content: 'x' })).rejects.toThrow(NotFoundException);
+
+    feedRepository.findPostById.mockResolvedValueOnce({
+      id: 1,
+      userId: 2,
+      postType: FeedPostType.QUESTION,
+      status: ContentStatus.APPROVED,
+      images: [],
+    });
+    await expect(service.acceptComment(1, 99, 10)).rejects.toThrow(ForbiddenException);
+
+    feedRepository.findPostById.mockResolvedValueOnce({
+      id: 1,
+      userId: 2,
+      postType: FeedPostType.QUESTION,
+      status: ContentStatus.APPROVED,
+      images: [],
+    });
+    feedRepository.findCommentById.mockResolvedValueOnce({ id: 10, postId: 1 });
+    feedRepository.setAcceptedComment.mockResolvedValueOnce({ id: 1, acceptedCommentId: 10 });
+    await expect(service.acceptComment(1, 2, 10)).resolves.toEqual({ id: 1, acceptedCommentId: 10 });
   });
 });

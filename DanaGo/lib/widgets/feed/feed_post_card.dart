@@ -28,13 +28,28 @@ class FeedPostCard extends StatefulWidget {
 }
 
 class _FeedPostCardState extends State<FeedPostCard> {
-  void _handleLike() async {
-    setState(() {
-      widget.post.isLiked = !widget.post.isLiked;
-      widget.post.likes += widget.post.isLiked ? 1 : -1;
-    });
-    await FeedService.instance.toggleLike(widget.post.id);
-    widget.onPostUpdated?.call();
+  void _handleLike({String? reactionType}) async {
+    final target = reactionType ?? widget.post.myReaction ?? 'LIKE';
+    final res = await FeedService.instance.toggleLike(
+      widget.post.id,
+      type: target,
+    );
+    if (res != null && mounted) {
+      setState(() {
+        widget.post.isLiked = res['liked'] as bool? ?? false;
+        widget.post.myReaction = res['myReaction'] as String?;
+        if (res['totalLikes'] is num) {
+          widget.post.likes = (res['totalLikes'] as num).toInt();
+        }
+        final counts = res['reactionCounts'];
+        if (counts is Map<String, dynamic>) {
+          widget.post.reactionCounts = counts.map(
+            (k, v) => MapEntry(k, (v as num).toInt()),
+          );
+        }
+      });
+      widget.onPostUpdated?.call();
+    }
   }
 
   void _handleBookmark() {
@@ -420,15 +435,20 @@ class _FeedPostCardState extends State<FeedPostCard> {
     final post = widget.post;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final isQuestion = post.type == PostType.question;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceGrouped(context),
+        color: isQuestion
+            ? (isDark ? const Color(0xFF2B2416) : const Color(0xFFFFFBEB))
+            : AppColors.surfaceGrouped(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.hairlineBorder(context),
-          width: 0.85,
+          color: isQuestion
+              ? const Color(0xFFFDE68A)
+              : AppColors.hairlineBorder(context),
+          width: isQuestion ? 1.1 : 0.85,
         ),
       ),
       child: Column(
@@ -504,8 +524,11 @@ class _FeedPostCardState extends State<FeedPostCard> {
             likesCount: post.likes,
             commentsCount: post.commentsCount,
             isLiked: post.isLiked,
+            myReaction: post.myReaction,
+            reactionCounts: post.reactionCounts,
             isBookmarked: post.isSaved,
-            onLikePressed: _handleLike,
+            onLikePressed: () => _handleLike(),
+            onReactionSelected: (type) => _handleLike(reactionType: type),
             onCommentPressed: _handleOpenComments,
             onBookmarkPressed: _handleBookmark,
           ),
@@ -515,30 +538,99 @@ class _FeedPostCardState extends State<FeedPostCard> {
   }
 
   Widget _buildRichContent(String content, bool isDark) {
-    // Highlight hashtags with primary teal
-    final words = content.split(' ');
-    final spans = <TextSpan>[];
+    final lines = content.replaceAll('\r\n', '\n').split('\n');
+    final widgets = <Widget>[];
+    final tokenRegex = RegExp(r'(\*\*[^*\n]+\*\*|#[\p{L}\p{N}_]+)', unicode: true);
 
-    for (var i = 0; i < words.length; i++) {
-      final word = words[i];
-      final isHashtag = word.startsWith('#');
-
-      spans.add(
-        TextSpan(
-          text: '$word ',
-          style: TextStyle(
-            fontFamily: 'Be Vietnam Pro',
-            fontSize: 14,
-            height: 1.45,
-            color: isHashtag
-                ? (isDark ? const Color(0xFF2DD4BF) : AppColors.primary)
-                : (isDark ? Colors.white70 : AppColors.textPrimary),
-            fontWeight: isHashtag ? FontWeight.w600 : FontWeight.w400,
-          ),
-        ),
-      );
+    List<InlineSpan> buildInlineSpans(String line, TextStyle baseStyle) {
+      final spans = <InlineSpan>[];
+      var last = 0;
+      for (final match in tokenRegex.allMatches(line)) {
+        if (match.start > last) {
+          spans.add(TextSpan(text: line.substring(last, match.start), style: baseStyle));
+        }
+        final token = match.group(0)!;
+        if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+          spans.add(
+            TextSpan(
+              text: token.substring(2, token.length - 2),
+              style: baseStyle.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : Colors.black,
+              ),
+            ),
+          );
+        } else {
+          spans.add(
+            TextSpan(
+              text: token,
+              style: baseStyle.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : Colors.black,
+              ),
+            ),
+          );
+        }
+        last = match.end;
+      }
+      if (last < line.length) {
+        spans.add(TextSpan(text: line.substring(last), style: baseStyle));
+      }
+      return spans;
     }
 
-    return RichText(text: TextSpan(children: spans));
+    for (final line in lines) {
+      if (line.trim().isEmpty) {
+        widgets.add(const SizedBox(height: 6));
+        continue;
+      }
+      if (line.startsWith('## ')) {
+        final style = TextStyle(
+          fontFamily: 'Be Vietnam Pro',
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          height: 1.35,
+          color: isDark ? Colors.white : Colors.black87,
+        );
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: RichText(text: TextSpan(children: buildInlineSpans(line.substring(3), style))),
+          ),
+        );
+      } else if (line.startsWith('# ')) {
+        final style = TextStyle(
+          fontFamily: 'Be Vietnam Pro',
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          height: 1.3,
+          color: isDark ? Colors.white : Colors.black,
+        );
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: RichText(text: TextSpan(children: buildInlineSpans(line.substring(2), style))),
+          ),
+        );
+      } else {
+        final style = TextStyle(
+          fontFamily: 'Be Vietnam Pro',
+          fontSize: 14,
+          height: 1.45,
+          color: isDark ? Colors.white70 : AppColors.textPrimary,
+        );
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: RichText(text: TextSpan(children: buildInlineSpans(line, style))),
+          ),
+        );
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
   }
 }

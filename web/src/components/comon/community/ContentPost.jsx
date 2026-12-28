@@ -3,16 +3,13 @@
 import React from 'react';
 import { MapPin } from 'lucide-react';
 import Image from 'next/image';
+import FormattedPostContent from './FormattedPostContent';
 
-export default function ContentPost({ post }) {
+export default function ContentPost({ post, onHashtagClick }) {
   return (
     <div className="space-y-3">
-      {/* Nội dung bài viết (cảm nghĩ hoặc câu hỏi) */}
-      {post?.content && (
-        <p className="text-gray-800 text-sm md:text-base leading-relaxed font-normal">
-          {post.content}
-        </p>
-      )}
+      {/* Nội dung bài viết (hỗ trợ H1/H2, xuống dòng và #hashtag in đậm) */}
+      {post?.content && <FormattedPostContent content={post.content} onHashtagClick={onHashtagClick} />}
 
       {/* Badge địa điểm check-in nếu có */}
       {post?.location && (
