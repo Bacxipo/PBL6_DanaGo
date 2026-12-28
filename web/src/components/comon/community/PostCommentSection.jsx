@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Reply, X } from 'lucide-react';
 import {
   getFeedComments,
   createFeedComment,
@@ -53,6 +54,8 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
   }, []);
   const [commentText, setCommentText] = useState('');
   const [comments, setComments] = useState([]);
+  const [replyTarget, setReplyTarget] = useState(null);
+  const inputRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
@@ -92,7 +95,8 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
       const savedComment = await createFeedComment(
         post.id,
         content,
-        token
+        token,
+        replyTarget?.userId,
       );
 
       setComments((previous) => [
@@ -101,6 +105,7 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
       ]);
 
       setCommentText('');
+      setReplyTarget(null);
       onCommentAdded?.();
     } catch (error) {
       setSendError(
@@ -111,6 +116,28 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
     } finally {
       setIsSending(false);
     }
+  };
+
+  const startReply = (comment) => {
+    const nextPrefix = `@${comment.user.name} `;
+    setCommentText((prev) => {
+      const prevPrefix = replyTarget ? `@${replyTarget.name} ` : '';
+      const stripped = prevPrefix && prev.startsWith(prevPrefix)
+        ? prev.slice(prevPrefix.length)
+        : prev;
+      return stripped.startsWith(nextPrefix) ? stripped : `${nextPrefix}${stripped}`;
+    });
+    setReplyTarget({ userId: comment.userId, name: comment.user.name });
+    setSendError('');
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const cancelReply = () => {
+    if (replyTarget) {
+      const prefix = `@${replyTarget.name} `;
+      setCommentText((prev) => (prev.startsWith(prefix) ? prev.slice(prefix.length) : prev));
+    }
+    setReplyTarget(null);
   };
 
   const startEditing = (comment) => {
@@ -261,9 +288,18 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
                     {cmt.text}
                   </p>
                 )}
-                <span className="mt-1 block text-[10px] text-gray-400 font-normal">
-                  {cmt.timeAgo || '1 ngày'}
-                </span>
+                <div className="mt-1 flex items-center gap-3 text-[10px]">
+                  <span className="text-gray-400 font-normal">
+                    {cmt.timeAgo || '1 ngày'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => startReply(cmt)}
+                    className="font-semibold text-gray-500 hover:text-[#006971] cursor-pointer"
+                  >
+                    Trả lời
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -276,7 +312,25 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
         )}
       </div>
 
-      {/* 2. Ô nhập bình luận & Nút Đăng ở bên cạnh */}
+      {/* 2. Thanh thông báo đang trả lời bình luận */}
+      {replyTarget && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-1.5 text-xs text-[#006971]">
+          <span className="inline-flex items-center gap-1.5 font-semibold truncate">
+            <Reply size={14} className="shrink-0" />
+            <span className="truncate">Đang trả lời {replyTarget.name}</span>
+          </span>
+          <button
+            type="button"
+            onClick={cancelReply}
+            aria-label="Hủy trả lời"
+            className="rounded-full p-0.5 text-slate-500 hover:bg-teal-100 hover:text-slate-700 cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* 3. Ô nhập bình luận & Nút Đăng ở bên cạnh */}
       <form
         onSubmit={handleSendComment}
         className="flex items-center gap-2 pt-2 border-t border-gray-50"
@@ -288,6 +342,7 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
 
         {/* Ô input */}
         <input
+          ref={inputRef}
           type="text"
           value={commentText}
           onChange={(e) => {
@@ -295,7 +350,7 @@ export default function PostCommentSection({ post, onCommentAdded, onCommentRemo
             setSendError('');
           }}
           disabled={isSending}
-          placeholder="Thêm bình luận..."
+          placeholder={replyTarget ? `Trả lời ${replyTarget.name}...` : 'Thêm bình luận...'}
           className="min-w-0 flex-1 px-4 py-2 text-xs rounded-full border border-gray-200 bg-gray-50/70 focus:bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#006971] transition"
         />
 

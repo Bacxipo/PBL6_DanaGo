@@ -48,4 +48,47 @@ class DiningService {
       return [];
     }
   }
+
+  Future<DiningItem?> createProposal({
+    required String name,
+    required String type,
+    required String district,
+    String? address,
+    String? dishes,
+    double? priceMin,
+    double? priceMax,
+    String? openTime,
+    String? closeTime,
+    String? description,
+    String? addressUrl,
+    List<String> imagePaths = const [],
+  }) async {
+    final body = <String, dynamic>{
+      'name': name.trim(),
+      'type': type,
+      'district': district.trim(),
+      if (address != null && address.trim().isNotEmpty)
+        'address': address.trim(),
+      if (dishes != null && dishes.trim().isNotEmpty) 'dishes': dishes.trim(),
+      'priceMin': ?priceMin,
+      'priceMax': ?priceMax,
+      if (openTime != null && openTime.trim().isNotEmpty)
+        'openTime': openTime.trim(),
+      if (closeTime != null && closeTime.trim().isNotEmpty)
+        'closeTime': closeTime.trim(),
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
+      if (addressUrl != null && addressUrl.trim().isNotEmpty)
+        'addressUrl': addressUrl.trim(),
+    };
+    final created = await _api.post('/dinings', body: body);
+    if (created is Map<String, dynamic>) {
+      final id = created['id'];
+      if (id != null && imagePaths.isNotEmpty) {
+        await _api.uploadFiles('/dinings/$id/images', imagePaths);
+      }
+      return DiningItem.fromJson(created);
+    }
+    return null;
+  }
 }

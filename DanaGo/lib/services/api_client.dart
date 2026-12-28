@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:smarttrip/config/auth_config.dart';
 
 /// Lớp xử lý lỗi khi gọi API
@@ -173,6 +174,40 @@ class ApiClient {
       final response = await _client
           .delete(uri, headers: headers)
           .timeout(const Duration(seconds: 15));
+      return _processResponse(response);
+    });
+  }
+
+  // 5. Upload nhiều ảnh multipart (dùng cho đề xuất dining / lodging)
+  Future<dynamic> uploadFiles(
+    String endpoint,
+    List<String> filePaths, {
+    String fieldName = 'images',
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    return _send(() async {
+      final path = endpoint.startsWith('/') ? endpoint : '/$endpoint';
+      final uri = Uri.parse('$baseUrl$path');
+      final req = http.MultipartRequest('POST', uri);
+      final currentToken = await token;
+      if (currentToken != null && currentToken.isNotEmpty) {
+        req.headers['Authorization'] = 'Bearer $currentToken';
+      }
+      for (final filePath in filePaths) {
+        final ext = filePath.split('.').last.toLowerCase();
+        final subType = ext == 'png'
+            ? 'png'
+            : (ext == 'webp' ? 'webp' : 'jpeg');
+        req.files.add(
+          await http.MultipartFile.fromPath(
+            fieldName,
+            filePath,
+            contentType: MediaType('image', subType),
+          ),
+        );
+      }
+      final streamed = await req.send().timeout(timeout);
+      final response = await http.Response.fromStream(streamed);
       return _processResponse(response);
     });
   }

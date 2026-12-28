@@ -1,40 +1,27 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:smarttrip/theme/app_colors.dart';
+import 'package:smarttrip/widgets/feed/feed_destination_picker.dart';
 
-class FeedCreateQuestionView extends StatefulWidget {
-  final TextEditingController titleController;
+class FeedCreateQuestionView extends StatelessWidget {
   final TextEditingController contentController;
-  final Function(String category)? onCategorySelected;
   final List<String> selectedImages;
   final VoidCallback? onAddImage;
+  final int? selectedDestinationId;
+  final String selectedDestinationName;
+  final void Function(int? id, String name)? onDestinationSelected;
   final Function(int index)? onRemoveImage;
 
   const FeedCreateQuestionView({
     super.key,
-    required this.titleController,
     required this.contentController,
-    this.onCategorySelected,
     this.selectedImages = const [],
     this.onAddImage,
+    this.selectedDestinationId,
+    this.selectedDestinationName = '',
+    this.onDestinationSelected,
     this.onRemoveImage,
   });
-
-  @override
-  State<FeedCreateQuestionView> createState() => _FeedCreateQuestionViewState();
-}
-
-class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
-  int _selectedCategoryIndex = 0;
-
-  final List<Map<String, String>> _categories = const [
-    {'emoji': '🍽️', 'title': 'Ăn uống & Quán ngon'},
-    {'emoji': '🛵', 'title': 'Đi lại & Thuê xe'},
-    {'emoji': '☀️', 'title': 'Thời tiết & Biển'},
-    {'emoji': '💰', 'title': 'Chi phí & Budget'},
-    {'emoji': '📸', 'title': 'Điểm chụp ảnh đẹp'},
-    {'emoji': '👥', 'title': 'Tìm bạn đồng hành'},
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -43,113 +30,11 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       children: [
-        // Header: Category label
-        const Row(
-          children: [
-            Icon(
-              Icons.help_outline_rounded,
-              size: 18,
-              color: AppColors.primary,
-            ),
-            SizedBox(width: 6),
-            Text(
-              'CHỦ ĐỀ CÂU HỎI',
-              style: TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-                letterSpacing: 0.5,
-              ),
-            ),
-            Spacer(),
-            Text(
-              'Chọn 1 chủ đề',
-              style: TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                fontSize: 11,
-                color: AppColors.neutral,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // Horizontal Categories Carousel
-        SizedBox(
-          height: 38,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _categories.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final item = _categories[index];
-              final isSelected = _selectedCategoryIndex == index;
-
-              return GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedCategoryIndex = index;
-                  });
-                  widget.onCategorySelected?.call(
-                    '${item['emoji']} ${item['title']}',
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.primary
-                        : (isDark
-                              ? const Color(0xFF1E293B)
-                              : const Color(0xFFEFF5F5)),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.primary.withValues(alpha: 0.15),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        item['emoji']!,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        item['title']!,
-                        style: TextStyle(
-                          fontFamily: 'Be Vietnam Pro',
-                          fontSize: 12,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? Colors.white
-                              : (isDark
-                                    ? Colors.white70
-                                    : AppColors.textPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Question Title Field
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'TIÊU ĐỀ THẮC MẮC',
+              'NỘI DUNG CÂU HỎI',
               style: TextStyle(
                 fontFamily: 'Be Vietnam Pro',
                 fontSize: 12,
@@ -157,69 +42,7 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
                 color: isDark ? Colors.white70 : AppColors.textPrimary,
               ),
             ),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: widget.titleController,
-              builder: (context, value, _) {
-                return Text(
-                  '${value.text.length}/90',
-                  style: const TextStyle(
-                    fontFamily: 'Be Vietnam Pro',
-                    fontSize: 11,
-                    color: AppColors.neutral,
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark ? Colors.white10 : AppColors.borderLight,
-            ),
-          ),
-          child: TextField(
-            controller: widget.titleController,
-            maxLength: 90,
-            decoration: const InputDecoration(
-              hintText:
-                  'VD: Quán hải sản tươi ngon giá hợp lý gần biển Mỹ Khê?',
-              hintStyle: TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                fontSize: 13,
-                color: AppColors.textHint,
-              ),
-              border: InputBorder.none,
-              counterText: '',
-            ),
-            style: TextStyle(
-              fontFamily: 'Be Vietnam Pro',
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white : AppColors.textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Question Details Textarea
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'CHI TIẾT CÂU HỎI',
-              style: TextStyle(
-                fontFamily: 'Be Vietnam Pro',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white70 : AppColors.textPrimary,
-              ),
-            ),
-            Text(
+            const Text(
               'Càng rõ càng tốt',
               style: TextStyle(
                 fontFamily: 'Be Vietnam Pro',
@@ -240,11 +63,10 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
             ),
           ),
           child: TextField(
-            controller: widget.contentController,
-            maxLines: 5,
-            decoration: InputDecoration(
-              hintText:
-                  'Mô tả chi tiết thắc mắc của bạn (thời gian đi, số lượng người, sở thích cụ thể để cộng đồng thổ địa Đà Nẵng tư vấn chuẩn xác nhất)...',
+            controller: contentController,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              hintText: 'Bạn muốn đặt câu hỏi gì về du lịch Đà Nẵng nào ?',
               hintStyle: TextStyle(
                 fontFamily: 'Be Vietnam Pro',
                 fontSize: 13,
@@ -261,9 +83,15 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
             ),
           ),
         ),
+        const SizedBox(height: 14),
+
+        FeedDestinationPicker(
+          selectedDestinationId: selectedDestinationId,
+          selectedDestinationName: selectedDestinationName,
+          onChanged: (id, name) => onDestinationSelected?.call(id, name),
+        ),
         const SizedBox(height: 16),
 
-        // Attach images (Max 3)
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -277,7 +105,7 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
               ),
             ),
             Text(
-              '${widget.selectedImages.length}/3 ảnh',
+              '${selectedImages.length}/5 ảnh',
               style: TextStyle(
                 fontFamily: 'Be Vietnam Pro',
                 fontSize: 11,
@@ -291,29 +119,44 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
           height: 80,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: widget.selectedImages.length < 3
-                ? widget.selectedImages.length + 1
-                : widget.selectedImages.length,
+            itemCount: selectedImages.length < 5
+                ? selectedImages.length + 1
+                : selectedImages.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
-              if (index == widget.selectedImages.length) {
+              if (index == selectedImages.length) {
                 return InkWell(
-                  onTap: widget.onAddImage,
+                  onTap: onAddImage,
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.add_photo_alternate_outlined, size: 24, color: AppColors.primary),
+                        Icon(
+                          Icons.add_photo_alternate_outlined,
+                          size: 24,
+                          color: AppColors.primary,
+                        ),
                         SizedBox(height: 4),
-                        Text('Thêm ảnh', style: TextStyle(fontFamily: 'Be Vietnam Pro', fontSize: 11, color: AppColors.primary)),
+                        Text(
+                          'Thêm ảnh',
+                          style: TextStyle(
+                            fontFamily: 'Be Vietnam Pro',
+                            fontSize: 11,
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -324,7 +167,7 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Image.file(
-                      File(widget.selectedImages[index]),
+                      File(selectedImages[index]),
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -334,14 +177,18 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
                     top: 3,
                     right: 3,
                     child: GestureDetector(
-                      onTap: () => widget.onRemoveImage?.call(index),
+                      onTap: () => onRemoveImage?.call(index),
                       child: Container(
                         padding: const EdgeInsets.all(2),
                         decoration: const BoxDecoration(
                           color: Colors.black54,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.close, size: 14, color: Colors.white),
+                        child: const Icon(
+                          Icons.close,
+                          size: 14,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -352,7 +199,6 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
         ),
         const SizedBox(height: 16),
 
-        // Community Q&A Guidelines
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -371,14 +217,14 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
             children: [
               Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.lightbulb_outline_rounded,
                     size: 18,
                     color: Color(0xFF16A34A),
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   Text(
-                    'Văn hóa hỏi đáp Smart Trip Đà Nẵng',
+                    'Văn hóa hỏi đáp DanaGO',
                     style: TextStyle(
                       fontFamily: 'Be Vietnam Pro',
                       fontSize: 13,
@@ -392,13 +238,16 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
               ),
               const SizedBox(height: 8),
               _buildGuidelineItem(
+                context,
                 'Tôn trọng người chia sẻ & người dân bản địa Đà Nẵng.',
               ),
               _buildGuidelineItem(
-                'Ghi rõ khoảng ngân sách ước tính để nhận gợi ý quán phù hợp.',
+                context,
+                'Ghi rõ khoảng ngân sách ước tính để nhận gợi ý phù hợp.',
               ),
               _buildGuidelineItem(
-                'Thả tim hoặc bấm "Hữu ích" cho câu trả lời bạn tâm đắc nhất nhé!',
+                context,
+                'Thả tim hoặc bấm bình luận cảm ơn cho câu trả lời hữu ích!',
               ),
             ],
           ),
@@ -408,7 +257,7 @@ class _FeedCreateQuestionViewState extends State<FeedCreateQuestionView> {
     );
   }
 
-  Widget _buildGuidelineItem(String text) {
+  Widget _buildGuidelineItem(BuildContext context, String text) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

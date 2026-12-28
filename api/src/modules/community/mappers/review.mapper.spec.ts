@@ -13,6 +13,12 @@ describe('ReviewMapper', () => {
       createdAt: new Date('2026-02-01T10:00:00.000Z'),
       user: { fullName: 'Minh', avatarUrl: 'https://img/a.png' },
       images: [{ id: 1, imageUrl: 'https://img/1.png' }],
+      destination: {
+        id: 5,
+        name: 'Bà Nà Hills',
+        district: 'Hòa Vang',
+        images: [{ imageUrl: 'https://img/dest.png' }],
+      },
     });
 
     expect(dto).toEqual({
@@ -25,6 +31,12 @@ describe('ReviewMapper', () => {
       createdAt: '2026-02-01T10:00:00.000Z',
       user: { fullName: 'Minh', avatarUrl: 'https://img/a.png' },
       images: [{ id: 1, imageUrl: 'https://img/1.png' }],
+      destination: {
+        id: 5,
+        name: 'Bà Nà Hills',
+        district: 'Hòa Vang',
+        imageUrl: 'https://img/dest.png',
+      },
     });
   });
 

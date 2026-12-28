@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:smarttrip/services/dining_service.dart';
+import 'package:smarttrip/services/feed_service.dart';
+import 'package:smarttrip/services/lodging_service.dart';
 import 'package:smarttrip/theme/app_colors.dart';
 import 'package:smarttrip/widgets/feed/feed_create_experience_view.dart';
 import 'package:smarttrip/widgets/feed/feed_create_place_view.dart';
 import 'package:smarttrip/widgets/feed/feed_create_question_view.dart';
 import 'package:smarttrip/widgets/feed/feed_create_tab_bar.dart';
-import 'package:smarttrip/services/feed_service.dart';
-import 'package:image_picker/image_picker.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -16,11 +18,15 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   int _currentTabIndex = 0;
+  bool _isSubmitting = false;
 
-  // Controllers for Tab 0: Trải nghiệm
-  final TextEditingController _expTitleController = TextEditingController();
   final TextEditingController _expContentController = TextEditingController();
+  final TextEditingController _qContentController = TextEditingController();
+  final TextEditingController _placeNameController = TextEditingController();
+  final TextEditingController _placeDescController = TextEditingController();
+
   int? _selectedDestinationId;
+  String _selectedDestinationName = '';
   final List<String> _selectedImagePaths = [];
   Map<String, dynamic> _placeData = {};
   bool _isPickerActive = false;
@@ -52,20 +58,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  // Controllers for Tab 1: Hỏi đáp
-  final TextEditingController _qTitleController = TextEditingController();
-  final TextEditingController _qContentController = TextEditingController();
-  String _qCategory = '🍽️ Ăn uống & Quán ngon';
-
-  // Controllers for Tab 2: Địa điểm mới
-  final TextEditingController _placeNameController = TextEditingController();
-  final TextEditingController _placeDescController = TextEditingController();
-
   @override
   void dispose() {
-    _expTitleController.dispose();
     _expContentController.dispose();
-    _qTitleController.dispose();
     _qContentController.dispose();
     _placeNameController.dispose();
     _placeDescController.dispose();
@@ -75,111 +70,211 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   void _clearTabData(int tabIndex) {
     switch (tabIndex) {
       case 0:
-        _expTitleController.clear();
         _expContentController.clear();
         _selectedDestinationId = null;
+        _selectedDestinationName = '';
         _selectedImagePaths.clear();
         break;
       case 1:
-        _qTitleController.clear();
         _qContentController.clear();
-        _qCategory = '🍽️ Ăn uống & Quán ngon';
+        _selectedDestinationId = null;
+        _selectedDestinationName = '';
+        _selectedImagePaths.clear();
         break;
       case 2:
         _placeNameController.clear();
         _placeDescController.clear();
+        _selectedImagePaths.clear();
+        _placeData = {};
         break;
     }
   }
 
   void _handleTabChanged(int newIndex) {
-    if (_currentTabIndex == newIndex) return;
-    // Xóa toàn bộ dữ liệu ở tab hiện tại trước khi chuyển sang tab mới
+    if (_currentTabIndex == newIndex || _isSubmitting) return;
     _clearTabData(_currentTabIndex);
-    setState(() {
-      _currentTabIndex = newIndex;
-    });
+    setState(() => _currentTabIndex = newIndex);
   }
 
-  void _submitPost() async {
-    String content = '';
-    if (_currentTabIndex == 0) {
-      content = _expContentController.text.trim();
+  double? _parsePrice(dynamic raw) {
+    final digits = (raw?.toString() ?? '').replaceAll(RegExp(r'[^\d]'), '');
+    return digits.isEmpty ? null : double.tryParse(digits);
+  }
+
+  Future<void> _submitPost() async {
+    if (_isSubmitting) return;
+
+    if (_currentTabIndex == 0 || _currentTabIndex == 1) {
+      final isQuestion = _currentTabIndex == 1;
+      final content = (isQuestion
+              ? _qContentController.text
+              : _expContentController.text)
+          .trim();
       if (content.isEmpty) {
-        _showErrorSnackBar('Vui lòng nhập nội dung chia sẻ trải nghiệm!');
-        return;
-      }
-    } else if (_currentTabIndex == 1) {
-      final title = _qTitleController.text.trim();
-      final body = _qContentController.text.trim();
-      if (title.isEmpty) {
-        _showErrorSnackBar('Vui lòng nhập tiêu đề câu hỏi thắc mắc!');
-        return;
-      }
-      final header = '❓ [Hỏi đáp] $_qCategory';
-      content = body.isEmpty ? '$header\n$title' : '$header\n$title\n\n$body';
-    } else {
-      final name = _placeNameController.text.trim();
-      final desc = _placeDescController.text.trim();
-      if (name.isEmpty) {
-        _showErrorSnackBar('Vui lòng nhập tên địa điểm mới!');
-        return;
-      }
-      if (_selectedImagePaths.isEmpty) {
         _showErrorSnackBar(
-          'Địa điểm mới bắt buộc phải có ít nhất 1 ảnh thực tế!',
+          isQuestion
+              ? 'Vui lòng nhập nội dung câu hỏi!'
+              : 'Vui lòng nhập nội dung bài viết!',
         );
         return;
       }
-      content = desc.isEmpty ? 'Đề xuất địa điểm mới: $name' : '$name - $desc';
-      final proposal = {
+
+      setState(() => _isSubmitting = true);
+      try {
+        final created = await FeedService.instance.createPost(
+          content: content,
+          postType: isQuestion ? 'QUESTION' : 'NORMAL',
+          destinationId: _selectedDestinationId,
+          imagePaths: _selectedImagePaths,
+        );
+        if (!mounted) return;
+        if (created != null) {
+          _showSuccessSnackBar('Đã gửi bài viết (chờ Admin duyệt)!');
+          Navigator.pop(context, created);
+        } else {
+          _showErrorSnackBar('Không thể đăng bài viết, vui lòng thử lại!');
+        }
+      } finally {
+        if (mounted) setState(() => _isSubmitting = false);
+      }
+      return;
+    }
+
+    // Tab 2: Đề xuất địa điểm / ẩm thực / lưu trú mới (đồng bộ với Web)
+    final name = _placeNameController.text.trim();
+    final desc = _placeDescController.text.trim();
+    final district = (_placeData['district'] ?? '').toString().trim();
+    final addressUrl = (_placeData['addressUrl'] ?? '').toString().trim();
+
+    if (name.isEmpty) {
+      _showErrorSnackBar('Vui lòng nhập tên địa điểm!');
+      return;
+    }
+    if (district.isEmpty) {
+      _showErrorSnackBar('Vui lòng chọn quận/huyện!');
+      return;
+    }
+    if (desc.isEmpty) {
+      _showErrorSnackBar('Vui lòng nhập mô tả địa điểm!');
+      return;
+    }
+    if (_selectedImagePaths.isEmpty) {
+      _showErrorSnackBar('Vui lòng chọn ít nhất một ảnh thực tế!');
+      return;
+    }
+    if (addressUrl.isNotEmpty) {
+      final parsed = Uri.tryParse(addressUrl);
+      if (parsed == null ||
+          !parsed.hasScheme ||
+          (parsed.scheme != 'http' && parsed.scheme != 'https')) {
+        _showErrorSnackBar('Đường dẫn bản đồ phải bắt đầu bằng http:// hoặc https://');
+        return;
+      }
+    }
+
+    final placeKind = (_placeData['placeKind'] ?? 'destination').toString();
+    setState(() => _isSubmitting = true);
+
+    try {
+      if (placeKind == 'dining') {
+        final isFree = _placeData['isFree'] == true;
+        final created = await DiningService.instance.createProposal(
+          name: name,
+          type: (_placeData['diningType'] ?? 'quan_an').toString(),
+          district: district,
+          address: _placeData['address']?.toString(),
+          dishes: _placeData['dishes']?.toString(),
+          priceMin: isFree ? 0 : _parsePrice(_placeData['priceFrom']),
+          priceMax: isFree ? 0 : _parsePrice(_placeData['priceTo']),
+          openTime: _placeData['openTime']?.toString(),
+          closeTime: _placeData['closeTime']?.toString(),
+          description: desc,
+          addressUrl: addressUrl.isNotEmpty ? addressUrl : null,
+          imagePaths: _selectedImagePaths,
+        );
+        if (!mounted) return;
+        if (created != null) {
+          _showSuccessSnackBar(
+            'Đã gửi đề xuất quán ăn/ẩm thực! Quản trị viên sẽ duyệt trước khi hiển thị.',
+          );
+          Navigator.pop(context);
+        } else {
+          _showErrorSnackBar('Không thể gửi đề xuất ẩm thực, vui lòng thử lại!');
+        }
+        return;
+      }
+
+      if (placeKind == 'lodging') {
+        final pricePerNight =
+            _parsePrice(_placeData['pricePerNight']) ?? 500000;
+        final maxGuests =
+            int.tryParse((_placeData['maxGuests'] ?? '2').toString()) ?? 2;
+        final created = await LodgingService.instance.createProposal(
+          name: name,
+          type: (_placeData['lodgingType'] ?? 'Khách sạn').toString(),
+          district: district,
+          pricePerNight: pricePerNight,
+          maxGuests: maxGuests.clamp(1, 50),
+          checkin: _placeData['openTime']?.toString(),
+          checkout: _placeData['closeTime']?.toString(),
+          description: desc,
+          addressUrl: addressUrl.isNotEmpty ? addressUrl : null,
+          imagePaths: _selectedImagePaths,
+        );
+        if (!mounted) return;
+        if (created != null) {
+          _showSuccessSnackBar(
+            'Đã gửi đề xuất nơi lưu trú! Quản trị viên sẽ duyệt trước khi hiển thị.',
+          );
+          Navigator.pop(context);
+        } else {
+          _showErrorSnackBar('Không thể gửi đề xuất lưu trú, vui lòng thử lại!');
+        }
+        return;
+      }
+
+      final categoryId = _placeData['categoryId'];
+      final proposal = <String, dynamic>{
         'name': name,
-        'district': _placeData['district'] ?? 'Quận Hải Châu',
+        'district': district,
         'description': desc,
-        'ticketPrice': _placeData['ticketPrice'] ?? 'Miễn phí',
-        'openHours': _placeData['openHours'] ?? '07:00 - 22:30',
+        if (categoryId is int && categoryId > 0) 'categoryId': categoryId,
+        if (addressUrl.isNotEmpty) 'addressUrl': addressUrl,
+        'ticketPrice': (_placeData['ticketPrice'] ?? 'Miễn phí').toString(),
+        'openHours': (_placeData['openHours'] ?? '07:00 - 22:30').toString(),
       };
+
       final created = await FeedService.instance.createPost(
-        content: content,
+        content: desc,
         postType: 'NEW_DESTINATION',
         proposal: proposal,
         imagePaths: _selectedImagePaths,
       );
       if (!mounted) return;
       if (created != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Đã gửi đề xuất địa điểm (chờ Admin duyệt)!'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
+        _showSuccessSnackBar('Đã gửi đề xuất địa điểm (chờ Admin duyệt)!');
         Navigator.pop(context, created);
       } else {
         _showErrorSnackBar('Không thể gửi đề xuất địa điểm, vui lòng thử lại!');
       }
-      return;
+    } catch (e) {
+      if (mounted) {
+        _showErrorSnackBar(e.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
-    final created = await FeedService.instance.createPost(
-      content: content,
-      destinationId: _selectedDestinationId,
-      imagePaths: _selectedImagePaths,
+  }
+
+  void _showSuccessSnackBar(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
     );
-    if (!mounted) return;
-    if (created != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Đã gửi bài viết (chờ Admin duyệt)!'),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
-      Navigator.pop(context, created);
-    } else {
-      _showErrorSnackBar('Không thể đăng bài viết, vui lòng thử lại!');
-    }
   }
 
   void _showErrorSnackBar(String msg) {
@@ -201,10 +296,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       case 0:
         return FeedCreateExperienceView(
           key: const ValueKey('tab_experience'),
-          titleController: _expTitleController,
           contentController: _expContentController,
-          onRatingChanged: (_) {},
-          onDestinationSelected: (id) => _selectedDestinationId = id,
+          selectedDestinationId: _selectedDestinationId,
+          selectedDestinationName: _selectedDestinationName,
+          onDestinationSelected: (id, name) => setState(() {
+            _selectedDestinationId = id;
+            _selectedDestinationName = name;
+          }),
           selectedImages: _selectedImagePaths,
           onAddImage: _pickImages,
           onRemoveImage: (index) =>
@@ -213,9 +311,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       case 1:
         return FeedCreateQuestionView(
           key: const ValueKey('tab_question'),
-          titleController: _qTitleController,
           contentController: _qContentController,
-          onCategorySelected: (cat) => _qCategory = cat,
+          selectedDestinationId: _selectedDestinationId,
+          selectedDestinationName: _selectedDestinationName,
+          onDestinationSelected: (id, name) => setState(() {
+            _selectedDestinationId = id;
+            _selectedDestinationName = name;
+          }),
           selectedImages: _selectedImagePaths,
           onAddImage: _pickImages,
           onRemoveImage: (index) =>
@@ -248,7 +350,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         elevation: 0,
         centerTitle: true,
         leading: TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
           child: Text(
             'Hủy',
             style: TextStyle(
@@ -271,7 +373,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
             child: ElevatedButton(
-              onPressed: _submitPost,
+              onPressed: _isSubmitting ? null : _submitPost,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -281,9 +383,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
-              child: const Text(
-                'Đăng bài',
-                style: TextStyle(
+              child: Text(
+                _isSubmitting ? 'Đang đăng...' : 'Đăng bài',
+                style: const TextStyle(
                   fontFamily: 'Be Vietnam Pro',
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -296,13 +398,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Segmented 3-mode Tab Bar
             FeedCreateTabBar(
               selectedIndex: _currentTabIndex,
               onTabSelected: _handleTabChanged,
             ),
-
-            // Tab Content Body (Only builds active tab)
             Expanded(child: _buildCurrentTab()),
           ],
         ),
