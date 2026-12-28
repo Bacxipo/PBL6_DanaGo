@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { MoreVertical, Heart, MessageCircle, Store, HelpCircle, CheckCircle2 } from 'lucide-react';
+import { MoreVertical, Heart, MessageCircle, Store, HelpCircle, CheckCircle2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -11,7 +11,7 @@ import PostCommentSection from './PostCommentSection';
 import EditPostForm from './EditPostForm';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
 
-import { toggleFeedLike, deleteFeedPost, updateFeedPost, } from '@/lib/feed-api';
+import { toggleFeedLike, deleteFeedPost, updateFeedPost, getFeedPostReactions, } from '@/lib/feed-api';
 
 const REACTIONS = [
   { type: 'LIKE', emoji: '👍', label: 'Thích', color: 'text-[#006971]' },
@@ -35,6 +35,11 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
   const [likesCount, setLikesCount] = useState(post?.likes || 0);
   const [showReactions, setShowReactions] = useState(false);
   const hoverTimerRef = React.useRef(null);
+  const [reactionsModalOpen, setReactionsModalOpen] = useState(false);
+  const [reactionUsers, setReactionUsers] = useState([]);
+  const [reactionTab, setReactionTab] = useState('ALL');
+  const [reactionsLoading, setReactionsLoading] = useState(false);
+  const [reactionsError, setReactionsError] = useState('');
 
   const [isLiking, setIsLiking] = useState(false);
   const [likeError, setLikeError] = useState('');
@@ -119,6 +124,25 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
       );
     } finally {
       setIsLiking(false);
+    }
+  };
+
+  const openReactionsModal = async () => {
+    if (!canInteract || likesCount <= 0) return;
+    setReactionsModalOpen(true);
+    setReactionTab('ALL');
+    setReactionsLoading(true);
+    setReactionsError('');
+    try {
+      const token = localStorage.getItem('accessToken');
+      const list = await getFeedPostReactions(post.id, token);
+      setReactionUsers(list);
+    } catch (error) {
+      setReactionsError(
+        error instanceof Error ? error.message : 'Không thể tải danh sách cảm xúc.',
+      );
+    } finally {
+      setReactionsLoading(false);
     }
   };
 
@@ -346,7 +370,12 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
 
       {/* ================= 3. THỐNG KÊ (YÊU THÍCH - BÌNH LUẬN) ================= */}
       <div className="flex items-center justify-between text-xs text-gray-500 font-medium px-1 pt-1">
-        <span className="inline-flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={openReactionsModal}
+          disabled={!canInteract || likesCount <= 0}
+          className="inline-flex items-center gap-1.5 hover:underline hover:text-[#006971] disabled:hover:no-underline disabled:hover:text-gray-500 disabled:cursor-default cursor-pointer"
+        >
           {topReactionEmojis.length > 0 && (
             <span className="inline-flex items-center -space-x-1">
               {topReactionEmojis.map((r) => (
@@ -357,7 +386,7 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
             </span>
           )}
           <span>{likesCount} cảm xúc</span>
-        </span>
+        </button>
         <button
           type="button"
           onClick={toggleComments}
@@ -451,6 +480,97 @@ export default function StandardPostCard({ post, currentUserId, onDeleted, onUpd
               setCommentsCount((previous) => Math.max(0, previous - 1))
             }
         />
+      )}
+
+      {reactionsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setReactionsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h3 className="text-sm font-bold text-slate-900">Người đã bày tỏ cảm xúc</h3>
+              <button
+                type="button"
+                onClick={() => setReactionsModalOpen(false)}
+                aria-label="Đóng"
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-100 px-4 py-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setReactionTab('ALL')}
+                className={`rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                  reactionTab === 'ALL'
+                    ? 'bg-[#006971] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Tất cả ({reactionUsers.length})
+              </button>
+              {REACTIONS.filter((r) => reactionUsers.some((u) => u.reactionType === r.type)).map((r) => {
+                const cnt = reactionUsers.filter((u) => u.reactionType === r.type).length;
+                return (
+                  <button
+                    key={r.type}
+                    type="button"
+                    onClick={() => setReactionTab(r.type)}
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold cursor-pointer ${
+                      reactionTab === r.type
+                        ? 'bg-[#006971] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{r.emoji}</span>
+                    <span>{cnt}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="max-h-80 overflow-y-auto p-3 space-y-2">
+              {reactionsLoading ? (
+                <p className="py-6 text-center text-xs text-slate-400">Đang tải danh sách...</p>
+              ) : reactionsError ? (
+                <p className="py-6 text-center text-xs text-red-600">{reactionsError}</p>
+              ) : (
+                reactionUsers
+                  .filter((item) => reactionTab === 'ALL' || item.reactionType === reactionTab)
+                  .map((item) => {
+                    const meta = REACTION_MAP[item.reactionType] ?? REACTION_MAP.LIKE;
+                    const displayName = item.user?.fullName || item.user?.username || 'Người dùng';
+                    return (
+                      <div
+                        key={item.userId}
+                        className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-slate-50"
+                      >
+                        <Link
+                          href={`/personal/${item.userId}`}
+                          onClick={() => setReactionsModalOpen(false)}
+                          className="flex items-center gap-2.5 min-w-0"
+                        >
+                          <UserAvatar user={item.user} size={34} />
+                          <span className="truncate text-sm font-semibold text-slate-800 hover:text-[#006971]">
+                            {displayName}
+                          </span>
+                        </Link>
+                        <span className="text-lg shrink-0" title={meta.label}>
+                          {meta.emoji}
+                        </span>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

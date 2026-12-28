@@ -229,6 +229,11 @@ export class FeedService {
     return this.feedRepository.setAcceptedComment(postId, commentId);
   }
 
+  async getPostReactions(postId: number, currentUserId?: number, role?: UserRole) {
+    await this.getVisiblePostById(postId, currentUserId, role);
+    return this.feedRepository.getReactionsByPostId(postId);
+  }
+
   async toggleLike(postId: number, userId: number, type?: FeedReactionType) {
     await this.getApprovedPost(postId);
     const {

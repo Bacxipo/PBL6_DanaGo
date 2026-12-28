@@ -57,6 +57,18 @@ class FeedService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getPostReactions(String postId) async {
+    try {
+      final res = await ApiClient.instance.get('/feed/posts/$postId/reactions');
+      if (res is List) {
+        return res.whereType<Map<String, dynamic>>().toList();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<Map<String, dynamic>?> toggleLike(String postId, {String? type}) async {
     try {
       final res = await ApiClient.instance.post(

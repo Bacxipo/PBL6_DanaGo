@@ -178,6 +178,27 @@ export function moderateFeedPost(
 }
 
 
+export interface FeedReactionItem {
+    userId: number;
+    reactionType: FeedReactionType;
+    createdAt: string;
+    user: {
+        id: number;
+        username: string;
+        fullName: string | null;
+        avatarUrl: string | null;
+    };
+}
+
+export function getFeedPostReactions(
+    postId: number,
+    token?: string | null,
+): Promise<FeedReactionItem[]> {
+    return apiRequest<FeedReactionItem[]>(`/feed/posts/${postId}/reactions`, {
+        token,
+    });
+}
+
 export function toggleFeedLike(postId: number, token: string, type?: FeedReactionType) {
     return apiRequest<{
         liked: boolean;

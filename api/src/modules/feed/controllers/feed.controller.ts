@@ -171,6 +171,16 @@ export class FeedController {
     return this.feedService.acceptComment(postId, userId, parsed);
   }
 
+  @Get('posts/:id/reactions')
+  @UseGuards(OptionalJwtAuthGuard)
+  async getReactions(
+    @Param('id', ParseIntPipe) postId: number,
+    @CurrentUser('sub') currentUserId?: number,
+    @CurrentUser('role') role?: UserRole,
+  ) {
+    return this.feedService.getPostReactions(postId, currentUserId, role);
+  }
+
   @Post('posts/:id/like')
   @UseGuards(JwtAuthGuard)
   async toggleLike(

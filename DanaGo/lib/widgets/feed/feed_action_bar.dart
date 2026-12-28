@@ -19,6 +19,7 @@ class FeedActionBar extends StatelessWidget {
   final bool isBookmarked;
   final VoidCallback? onLikePressed;
   final void Function(String type)? onReactionSelected;
+  final VoidCallback? onReactionsCountPressed;
   final VoidCallback? onCommentPressed;
 
   const FeedActionBar({
@@ -31,6 +32,7 @@ class FeedActionBar extends StatelessWidget {
     this.isBookmarked = false,
     this.onLikePressed,
     this.onReactionSelected,
+    this.onReactionsCountPressed,
     this.onCommentPressed,
   });
 
@@ -129,17 +131,20 @@ class FeedActionBar extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(width: 6),
-                  Text(
-                    activeMeta != null
-                        ? '${activeMeta['label']} · $likesCount'
-                        : '$likesCount',
-                    style: TextStyle(
-                      fontFamily: 'Be Vietnam Pro',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: activeMeta != null
-                          ? (activeMeta['color'] as Color)
-                          : iconColor,
+                  GestureDetector(
+                    onTap: likesCount > 0 ? onReactionsCountPressed : null,
+                    child: Text(
+                      activeMeta != null
+                          ? '${activeMeta['label']} · $likesCount'
+                          : '$likesCount',
+                      style: TextStyle(
+                        fontFamily: 'Be Vietnam Pro',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: activeMeta != null
+                            ? (activeMeta['color'] as Color)
+                            : iconColor,
+                      ),
                     ),
                   ),
                 ],

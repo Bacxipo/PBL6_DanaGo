@@ -52,6 +52,87 @@ class _FeedPostCardState extends State<FeedPostCard> {
     }
   }
 
+  Future<void> _showReactionsSheet() async {
+    if (widget.post.likes <= 0) return;
+    final list = await FeedService.instance.getPostReactions(widget.post.id);
+    if (!mounted) return;
+    const emojiMap = {
+      'LIKE': '👍',
+      'LOVE': '❤️',
+      'HAHA': '😆',
+      'WOW': '😮',
+      'SAD': '😢',
+      'ANGRY': '😡',
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Người đã bày tỏ cảm xúc',
+                style: TextStyle(
+                  fontFamily: 'Be Vietnam Pro',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (list.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: Text('Chưa có lượt cảm xúc nào')),
+                )
+              else
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: list.length,
+                    itemBuilder: (_, i) {
+                      final item = list[i];
+                      final user = item['user'] as Map<String, dynamic>?;
+                      final name =
+                          (user?['fullName'] as String?) ??
+                          (user?['username'] as String?) ??
+                          'Người dùng';
+                      final type = item['reactionType'] as String? ?? 'LIKE';
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: AppColors.primaryLight,
+                          child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?'),
+                        ),
+                        title: Text(
+                          name,
+                          style: const TextStyle(
+                            fontFamily: 'Be Vietnam Pro',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        trailing: Text(
+                          emojiMap[type] ?? '👍',
+                          style: const TextStyle(fontSize: 20),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _handleOpenComments() {
     FeedCommentSheet.show(
       context,
@@ -507,6 +588,7 @@ class _FeedPostCardState extends State<FeedPostCard> {
             isBookmarked: post.isSaved,
             onLikePressed: () => _handleLike(),
             onReactionSelected: (type) => _handleLike(reactionType: type),
+            onReactionsCountPressed: _showReactionsSheet,
             onCommentPressed: _handleOpenComments,
           ),
         ],

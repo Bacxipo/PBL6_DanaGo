@@ -31,6 +31,7 @@ describe('FeedService', () => {
       deletePost: jest.fn(),
       hasStorageReference: jest.fn().mockResolvedValue(false),
       findCommentById: jest.fn(),
+      getReactionsByPostId: jest.fn(),
       setAcceptedComment: jest.fn(),
       updateComment: jest.fn(),
       deleteComment: jest.fn(),
@@ -212,5 +213,16 @@ describe('FeedService', () => {
     feedRepository.findCommentById.mockResolvedValueOnce({ id: 10, postId: 1 });
     feedRepository.setAcceptedComment.mockResolvedValueOnce({ id: 1, acceptedCommentId: 10 });
     await expect(service.acceptComment(1, 2, 10)).resolves.toEqual({ id: 1, acceptedCommentId: 10 });
+
+    feedRepository.findPostById.mockResolvedValueOnce({
+      id: 1,
+      userId: 2,
+      status: ContentStatus.APPROVED,
+      images: [],
+    });
+    feedRepository.getReactionsByPostId.mockResolvedValueOnce([
+      { userId: 3, reactionType: 'LOVE', user: { id: 3, username: 'u3', fullName: 'User 3', avatarUrl: null } },
+    ]);
+    await expect(service.getPostReactions(1, 3, UserRole.USER)).resolves.toHaveLength(1);
   });
 });

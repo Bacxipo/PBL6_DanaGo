@@ -217,6 +217,21 @@ export class FeedRepository {
       });
     }
 
+  async getReactionsByPostId(postId: number) {
+      return this.prisma.feedLike.findMany({
+        where: { postId },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          userId: true,
+          reactionType: true,
+          createdAt: true,
+          user: {
+            select: { id: true, username: true, fullName: true, avatarUrl: true },
+          },
+        },
+      });
+    }
+
   async toggleLike(postId: number, userId: number, type?: FeedReactionType) {
       const existingLike = await this.prisma.feedLike.findUnique({
         where: { postId_userId: { postId, userId } },
