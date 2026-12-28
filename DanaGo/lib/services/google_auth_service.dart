@@ -6,6 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:smarttrip/config/auth_config.dart';
+import 'package:smarttrip/services/auth_service.dart';
+import 'package:smarttrip/services/push_notification_service.dart';
 
 enum GoogleLoginStatus { idle, opening, exchanging, authenticated, failed }
 
@@ -74,13 +76,16 @@ class GoogleAuthService extends ChangeNotifier {
         _fail('Server trả về dữ liệu không hợp lệ.');
         return;
       }
-      if (response.statusCode != 200) {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        debugPrint(
+          'GoogleAuthService backend error ${response.statusCode}: ${response.body}',
+        );
         final message = body['message'];
         _fail(message is String
             ? message
             : message is List
                 ? message.join('\n')
-                : 'Đăng nhập DanaGo thất bại.');
+                : 'Đăng nhập DanaGo thất bại (${response.statusCode}).');
         return;
       }
       final token = body['accessToken'];
@@ -89,6 +94,8 @@ class GoogleAuthService extends ChangeNotifier {
         return;
       }
       await _storage.write(key: 'accessToken', value: token);
+      AuthService.instance.invalidateProfileCache();
+      unawaited(PushNotificationService.instance.syncDeviceToken());
 
       // Kiểm tra xem người dùng đã thiết lập sở thích chưa
       hasPreferences = false;
@@ -115,21 +122,28 @@ class GoogleAuthService extends ChangeNotifier {
 
       status = GoogleLoginStatus.authenticated;
     } on GoogleSignInException catch (error) {
+      debugPrint(
+        'GoogleSignInException: code=${error.code}, description=${error.description}',
+      );
       if (error.code == GoogleSignInExceptionCode.canceled) {
         status = GoogleLoginStatus.idle;
       } else if (error.code == GoogleSignInExceptionCode.clientConfigurationError ||
           error.code == GoogleSignInExceptionCode.providerConfigurationError) {
         _fail('Cấu hình Google chưa đúng. Kiểm tra package Android, SHA-1 và Web Client ID.');
       } else {
-        _fail('Không thể xác thực Google. Vui lòng thử lại.');
+        _fail('Không thể xác thực Google (${error.code.name}). Vui lòng thử lại.');
       }
     } on TimeoutException {
+      debugPrint('GoogleAuthService TimeoutException');
       _fail('Server phản hồi quá lâu. Kiểm tra kết nối mạng.');
-    } on http.ClientException {
-      _fail('Không kết nối được API. Kiểm tra API_URL cổng 5000 và kết nối điện thoại.');
-    } on FormatException {
-      _fail('Phản hồi không hợp lệ. API_URL phải trỏ đến API NestJS.');
-    } catch (_) {
+    } on http.ClientException catch (e) {
+      debugPrint('GoogleAuthService ClientException: $e');
+      _fail('Không kết nối được API. Kiểm tra kết nối mạng và thử lại.');
+    } on FormatException catch (e) {
+      debugPrint('GoogleAuthService FormatException: $e');
+      _fail('Phản hồi không hợp lệ từ máy chủ.');
+    } catch (e) {
+      debugPrint('GoogleAuthService unexpected error: $e');
       _fail('Không thể hoàn tất hoặc lưu phiên đăng nhập. Vui lòng thử lại.');
     } finally {
       client.close();
@@ -165,6 +179,7 @@ class GoogleAuthService extends ChangeNotifier {
 
   Future<void> signOut() async {
     _busy = false;
+    await PushNotificationService.instance.unregisterDeviceToken();
     await _storage.delete(key: 'accessToken');
     await _storage.delete(key: 'has_chosen_preferences');
     hasPreferences = false;
