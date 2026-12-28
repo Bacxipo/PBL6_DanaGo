@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:smarttrip/services/auth_service.dart';
 import 'package:smarttrip/screens/profile/edit_profile_screen.dart';
 import 'package:smarttrip/models/feed_post_model.dart';
@@ -42,6 +43,7 @@ class _UserProfilePostsScreenState extends State<UserProfilePostsScreen>
   String _authorPhone = '';
   String _authorBio = 'Yêu du lịch, thích khám phá văn hóa & ẩm thực Đà Nẵng';
   String _joinDate = 'Tham gia từ 2026';
+  int? _resolvedUserId;
   int _followersCount = 0;
   int _followingCount = 0;
   bool _isFollowing = false;
@@ -50,6 +52,7 @@ class _UserProfilePostsScreenState extends State<UserProfilePostsScreen>
   @override
   void initState() {
     super.initState();
+    _resolvedUserId = widget.authorId;
     _authorName = widget.authorName;
     _authorAvatar = widget.authorAvatar;
     _tabController = TabController(length: 3, vsync: this);
@@ -58,9 +61,10 @@ class _UserProfilePostsScreenState extends State<UserProfilePostsScreen>
 
   Future<void> _loadUserPosts() async {
     if (widget.isCurrentUser) {
-      final profile = await AuthService.instance.getProfile();
+      final profile = await AuthService.instance.getProfile(forceRefresh: true);
       if (profile != null && mounted) {
         setState(() {
+          _resolvedUserId = (profile['id'] as num?)?.toInt() ?? _resolvedUserId;
           _authorName = profile['fullName'] ?? widget.authorName;
           _authorAvatar = profile['avatarUrl'] ?? widget.authorAvatar;
           _authorEmail = profile['email'] as String? ?? '';
@@ -116,6 +120,30 @@ class _UserProfilePostsScreenState extends State<UserProfilePostsScreen>
         _followersCount =
             (res['followersCount'] as num?)?.toInt() ?? _followersCount;
       });
+    }
+  }
+
+  Future<void> _openFollowListSheet({required int initialTab}) async {
+    int? targetId = _resolvedUserId ?? widget.authorId;
+    if (targetId == null && widget.isCurrentUser) {
+      final profile = await AuthService.instance.getProfile();
+      targetId = (profile?['id'] as num?)?.toInt();
+    }
+    if (targetId == null || !mounted) return;
+
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _FollowListSheet(
+        targetUserId: targetId!,
+        initialTab: initialTab,
+        currentUserId: AuthService.instance.cachedUserId,
+      ),
+    );
+
+    if (changed == true && mounted) {
+      _loadUserPosts();
     }
   }
 
@@ -222,6 +250,8 @@ class _UserProfilePostsScreenState extends State<UserProfilePostsScreen>
                 isCurrentUser: widget.isCurrentUser,
                 isFollowing: _isFollowing,
                 onFollowToggle: _toggleFollow,
+                onFollowersTap: () => _openFollowListSheet(initialTab: 0),
+                onFollowingTap: () => _openFollowListSheet(initialTab: 1),
                 onEditProfile: _navigateToEditProfile,
               ),
             ),
@@ -424,5 +454,323 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_TabBarDelegate oldDelegate) => false;
+  bool shouldRebuild(_TabBarDelegate oldDelegate) => true;
+}
+
+class _FollowListSheet extends StatefulWidget {
+  final int targetUserId;
+  final int initialTab;
+  final int? currentUserId;
+
+  const _FollowListSheet({
+    required this.targetUserId,
+    required this.initialTab,
+    required this.currentUserId,
+  });
+
+  @override
+  State<_FollowListSheet> createState() => _FollowListSheetState();
+}
+
+class _FollowListSheetState extends State<_FollowListSheet>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  List<Map<String, dynamic>> _followers = [];
+  List<Map<String, dynamic>> _following = [];
+  bool _isLoading = true;
+  bool _hasChanged = false;
+  final Set<int> _togglingIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 1),
+    );
+    _loadLists();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadLists() async {
+    setState(() => _isLoading = true);
+    final results = await Future.wait([
+      AuthService.instance.getFollowers(widget.targetUserId),
+      AuthService.instance.getFollowing(widget.targetUserId),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _followers = results[0].map((e) => Map<String, dynamic>.from(e)).toList();
+      _following = results[1].map((e) => Map<String, dynamic>.from(e)).toList();
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _toggleFollowUser(Map<String, dynamic> user) async {
+    final userId = (user['id'] as num?)?.toInt();
+    if (userId == null || _togglingIds.contains(userId)) return;
+    setState(() => _togglingIds.add(userId));
+    try {
+      final res = await AuthService.instance.toggleFollow(userId);
+      if (res != null && mounted) {
+        final newFollowing =
+            res['isFollowing'] as bool? ?? !(user['isFollowing'] == true);
+        setState(() {
+          _hasChanged = true;
+          for (final item in _followers) {
+            if ((item['id'] as num?)?.toInt() == userId) {
+              item['isFollowing'] = newFollowing;
+            }
+          }
+          for (final item in _following) {
+            if ((item['id'] as num?)?.toInt() == userId) {
+              item['isFollowing'] = newFollowing;
+            }
+          }
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _togglingIds.remove(userId));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? const Color(0xFF0F172A) : Colors.white;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          Navigator.of(context).pop(_hasChanged);
+        }
+      },
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.72,
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white24 : Colors.black12,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TabBar(
+              controller: _tabController,
+              labelColor: AppColors.primary,
+              unselectedLabelColor: AppColors.textTertiary,
+              indicatorColor: AppColors.primary,
+              indicatorWeight: 2.5,
+              labelStyle: const TextStyle(
+                fontFamily: 'Be Vietnam Pro',
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+              tabs: [
+                Tab(text: 'Người theo dõi (${_followers.length})'),
+                Tab(text: 'Đang theo dõi (${_following.length})'),
+              ],
+            ),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white12 : AppColors.divider,
+            ),
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildUserList(
+                          _followers,
+                          emptyText: 'Chưa có người theo dõi nào.',
+                          isDark: isDark,
+                          bottomInset: bottomInset,
+                        ),
+                        _buildUserList(
+                          _following,
+                          emptyText: 'Chưa theo dõi tài khoản nào.',
+                          isDark: isDark,
+                          bottomInset: bottomInset,
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUserList(
+    List<Map<String, dynamic>> users, {
+    required String emptyText,
+    required bool isDark,
+    required double bottomInset,
+  }) {
+    if (users.isEmpty) {
+      return Center(
+        child: Text(
+          emptyText,
+          style: const TextStyle(
+            fontFamily: 'Be Vietnam Pro',
+            fontSize: 14,
+            color: AppColors.textTertiary,
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 20 + bottomInset),
+      itemCount: users.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final user = users[index];
+        final userId = (user['id'] as num?)?.toInt();
+        final fullName = (user['fullName'] as String?)?.trim();
+        final username = (user['username'] as String?)?.trim() ?? '';
+        final displayName = (fullName != null && fullName.isNotEmpty)
+            ? fullName
+            : (username.isNotEmpty ? username : 'Người dùng DanaGo');
+        final avatarUrl = (user['avatarUrl'] as String?) ?? '';
+        final isFollowing = user['isFollowing'] == true;
+        final isMe =
+            widget.currentUserId != null && userId == widget.currentUserId;
+        final isBusy = userId != null && _togglingIds.contains(userId);
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            if (userId == null) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => UserProfilePostsScreen(
+                  authorId: userId,
+                  authorName: displayName,
+                  authorAvatar: avatarUrl.isNotEmpty
+                      ? avatarUrl
+                      : 'assets/images/default-avatar.svg',
+                  isVerified: true,
+                  isCurrentUser: isMe,
+                ),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                ClipOval(
+                  child: avatarUrl.startsWith('http')
+                      ? AppCachedImage(
+                          imageUrl: avatarUrl,
+                          width: 46,
+                          height: 46,
+                          memCacheWidth: 120,
+                          fit: BoxFit.cover,
+                          errorWidget: SvgPicture.asset(
+                            'assets/images/default-avatar.svg',
+                            width: 46,
+                            height: 46,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : SvgPicture.asset(
+                          'assets/images/default-avatar.svg',
+                          width: 46,
+                          height: 46,
+                          fit: BoxFit.cover,
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Be Vietnam Pro',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : AppColors.textPrimary,
+                        ),
+                      ),
+                      if (username.isNotEmpty)
+                        Text(
+                          '@$username',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Be Vietnam Pro',
+                            fontSize: 12,
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!isMe && widget.currentUserId != null)
+                  SizedBox(
+                    height: 34,
+                    child: ElevatedButton(
+                      onPressed: isBusy ? null : () => _toggleFollowUser(user),
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: isFollowing
+                            ? (isDark
+                                  ? const Color(0xFF1E293B)
+                                  : AppColors.bgSecondary)
+                            : AppColors.primary,
+                        foregroundColor: isFollowing
+                            ? (isDark ? Colors.white : AppColors.textPrimary)
+                            : Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        isFollowing ? 'Đang theo dõi' : 'Theo dõi',
+                        style: const TextStyle(
+                          fontFamily: 'Be Vietnam Pro',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

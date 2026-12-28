@@ -268,6 +268,36 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  // Lấy danh sách người theo dõi của một người dùng
+  Future<List<Map<String, dynamic>>> getFollowers(int userId) async {
+    try {
+      final res = await ApiClient.instance.get(
+        '/identity/users/$userId/followers',
+      );
+      if (res is List) {
+        return res.whereType<Map<String, dynamic>>().toList();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // Lấy danh sách đang theo dõi của một người dùng
+  Future<List<Map<String, dynamic>>> getFollowing(int userId) async {
+    try {
+      final res = await ApiClient.instance.get(
+        '/identity/users/$userId/following',
+      );
+      if (res is List) {
+        return res.whereType<Map<String, dynamic>>().toList();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   // Lấy danh sách sở thích (categoryIds)
   Future<List<int>> getPreferences() async {
     try {

@@ -16,6 +16,8 @@ class UserProfileHeader extends StatefulWidget {
   final bool isCurrentUser;
   final VoidCallback? onEditProfile;
   final VoidCallback? onFollowToggle;
+  final VoidCallback? onFollowersTap;
+  final VoidCallback? onFollowingTap;
   final bool isFollowing;
 
   const UserProfileHeader({
@@ -32,6 +34,8 @@ class UserProfileHeader extends StatefulWidget {
     this.isCurrentUser = false,
     this.onEditProfile,
     this.onFollowToggle,
+    this.onFollowersTap,
+    this.onFollowingTap,
     this.isFollowing = false,
   });
 
@@ -375,11 +379,16 @@ class _UserProfileHeaderState extends State<UserProfileHeader> {
               children: [
                 _buildStatItem('Bài viết', widget.postsCount.toString()),
                 _buildDivider(),
-                _buildStatItem('Theo dõi', widget.followersCount.toString()),
+                _buildStatItem(
+                  'Theo dõi',
+                  widget.followersCount.toString(),
+                  onTap: widget.onFollowersTap,
+                ),
                 _buildDivider(),
                 _buildStatItem(
                   'Đang theo dõi',
                   widget.followingCount.toString(),
+                  onTap: widget.onFollowingTap,
                 ),
                 _buildDivider(),
                 _buildStatItem('Lượt thích', widget.likesCount.toString()),
@@ -391,9 +400,10 @@ class _UserProfileHeaderState extends State<UserProfileHeader> {
     );
   }
 
-  Widget _buildStatItem(String label, String value) {
+  Widget _buildStatItem(String label, String value, {VoidCallback? onTap}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -419,6 +429,15 @@ class _UserProfileHeaderState extends State<UserProfileHeader> {
           ),
         ],
       ),
+    );
+    return Expanded(
+      child: onTap != null
+          ? InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(10),
+              child: content,
+            )
+          : content,
     );
   }
 
