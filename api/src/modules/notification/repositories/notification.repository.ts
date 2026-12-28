@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { NotificationEntity } from '../entities/notification.entity';
-import { NotificationType } from '@prisma/client';
+import { NotificationType, UserStatus } from '@prisma/client';
 
 @Injectable()
 export class NotificationRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async findByUserId(userId: number): Promise<NotificationEntity[]> {
     return this.prisma.notification.findMany({
@@ -63,5 +63,13 @@ export class NotificationRepository {
   ): Promise<NotificationEntity[]> {
     if (data.length === 0) return [];
     return this.prisma.notification.createManyAndReturn({ data });
+  }
+
+  async findActiveUserIds(): Promise<number[]> {
+    const users = await this.prisma.user.findMany({
+      where: { status: UserStatus.ACTIVE },
+      select: { id: true },
+    });
+    return users.map((u) => u.id);
   }
 }
