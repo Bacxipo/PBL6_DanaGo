@@ -101,7 +101,8 @@ model User {
   createdDinings       Dining[]           @relation("CreatedDinings")
   createdLodgings      Lodging[]          @relation("CreatedLodgings")
   following            UserFollow[]       @relation("UserFollowing")
-  followers            UserFollow[]       @relation("UserFollowers")     
+  followers            UserFollow[]       @relation("UserFollowers")
+  devices              UserDevice[]
   @@map("user")
 }
 
@@ -541,4 +542,17 @@ model UserFollow {
   following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
   @@id([followerId, followingId])
   @@map("user_follow")
+}
+
+model UserDevice {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  fcmToken  String   @unique @map("fcm_token") @db.VarChar(255)
+  platform  String   @default("android") @db.VarChar(20)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_user_device_user_id")
+  @@map("user_device")
 }

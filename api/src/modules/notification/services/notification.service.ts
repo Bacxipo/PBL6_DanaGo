@@ -5,6 +5,7 @@ import { NotificationMapper } from '../mappers/notification.mapper';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
 import { BroadcastNotificationDto } from '../dto/broadcast-notification.dto';
 import { NotificationGateway } from '../gateways/notification.gateway';
+import { FcmService } from './fcm.service';
 
 type Requester = { sub: number; role?: string };
 
@@ -13,6 +14,7 @@ export class NotificationService {
   constructor(
     private readonly notificationRepository: NotificationRepository,
     @Optional() private readonly notificationGateway?: NotificationGateway,
+    @Optional() private readonly fcmService?: FcmService,
   ) {}
 
   assertSelfOrAdmin(userId: number, user: Requester) {
@@ -41,6 +43,20 @@ export class NotificationService {
     return this.notificationRepository.deleteNotification(id);
   }
 
+  async registerDeviceToken(userId: number, fcmToken: string, platform?: string) {
+    await this.notificationRepository.upsertDeviceToken(
+      userId,
+      fcmToken.trim(),
+      (platform || 'android').trim().toLowerCase(),
+    );
+    return { message: 'Đã đăng ký thiết bị nhận thông báo.' };
+  }
+
+  async removeDeviceToken(userId: number, fcmToken: string) {
+    await this.notificationRepository.deleteDeviceToken(userId, fcmToken.trim());
+    return { message: 'Đã hủy đăng ký thiết bị nhận thông báo.' };
+  }
+
   async createNotification(data: {
     userId: number;
     type: NotificationType;
@@ -54,6 +70,14 @@ export class NotificationService {
       created.userId,
       NotificationMapper.toResponseDto(created),
     );
+    void this.fcmService?.sendToUser(created.userId, {
+      title: created.title || 'DanaGo',
+      body: created.content || 'Bạn có thông báo mới.',
+      type: created.type,
+      referenceType: created.referenceType,
+      referenceId: created.referenceId,
+      notificationId: created.id,
+    });
     return created;
   }
 
@@ -68,16 +92,28 @@ export class NotificationService {
     }>,
   ) {
     const result = await this.notificationRepository.createMany(data);
-    if (Array.isArray(result)) {
+    if (Array.isArray(result) && result.length > 0) {
       for (const item of result) {
         this.notificationGateway?.emitToUser(
           item.userId,
           NotificationMapper.toResponseDto(item),
         );
       }
+      const first = result[0];
+      void this.fcmService?.sendToUsers(
+        result.map((item) => item.userId),
+        {
+          title: first.title || 'DanaGo',
+          body: first.content || 'Bạn có thông báo mới.',
+          type: first.type,
+          referenceType: first.referenceType,
+          referenceId: first.referenceId,
+          notificationId: first.id,
+        },
+      );
       return { count: result.length };
     }
-    return result;
+    return { count: 0 };
   }
 
   /** Gửi thông báo toàn hệ thống tới mọi tài khoản đang hoạt động theo từng batch. */

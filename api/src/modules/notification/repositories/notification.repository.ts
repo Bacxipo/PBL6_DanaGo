@@ -72,4 +72,34 @@ export class NotificationRepository {
     });
     return users.map((u) => u.id);
   }
+
+  async upsertDeviceToken(userId: number, fcmToken: string, platform = 'android') {
+    return this.prisma.userDevice.upsert({
+      where: { fcmToken },
+      update: { userId, platform, updatedAt: new Date() },
+      create: { userId, fcmToken, platform },
+    });
+  }
+
+  async deleteDeviceToken(userId: number, fcmToken: string) {
+    return this.prisma.userDevice.deleteMany({
+      where: { userId, fcmToken },
+    });
+  }
+
+  async findDeviceTokensByUserIds(userIds: number[]): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.prisma.userDevice.findMany({
+      where: { userId: { in: userIds } },
+      select: { fcmToken: true },
+    });
+    return rows.map((r) => r.fcmToken).filter(Boolean);
+  }
+
+  async deleteDeviceTokens(tokens: string[]) {
+    if (tokens.length === 0) return;
+    await this.prisma.userDevice.deleteMany({
+      where: { fcmToken: { in: tokens } },
+    });
+  }
 }

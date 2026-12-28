@@ -2,8 +2,8 @@ import {
   Body,
   Controller,
   Get,
-  Patch,
   Post,
+  Patch,
   Delete,
   Param,
   ParseIntPipe,
@@ -13,6 +13,7 @@ import { UserRole } from '@prisma/client';
 import { NotificationService } from '../services/notification.service';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
 import { BroadcastNotificationDto } from '../dto/broadcast-notification.dto';
+import { RegisterDeviceTokenDto, RemoveDeviceTokenDto } from '../dto/device-token.dto';
 import { JwtAuthGuard } from '../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../shared/guards/roles.guard';
 import { Roles } from '../../../shared/decorators/roles.decorator';
@@ -69,6 +70,34 @@ export class NotificationController {
     @CurrentUser() user: Requester,
   ): Promise<NotificationResponseDto> {
     return this.notificationService.markAsRead(id, user);
+  }
+
+  @Post('device-token')
+  async registerDeviceToken(
+    @CurrentUser('sub') userId: number,
+    @Body() dto: RegisterDeviceTokenDto,
+  ) {
+    return this.notificationService.registerDeviceToken(
+      userId,
+      dto.fcmToken,
+      dto.platform,
+    );
+  }
+
+  @Delete('device-token')
+  async removeDeviceToken(
+    @CurrentUser('sub') userId: number,
+    @Body() dto: RemoveDeviceTokenDto,
+  ) {
+    return this.notificationService.removeDeviceToken(userId, dto.fcmToken);
+  }
+
+  @Post('device-token/remove')
+  async removeDeviceTokenPost(
+    @CurrentUser('sub') userId: number,
+    @Body() dto: RemoveDeviceTokenDto,
+  ) {
+    return this.notificationService.removeDeviceToken(userId, dto.fcmToken);
   }
 
   @Delete(':id')
