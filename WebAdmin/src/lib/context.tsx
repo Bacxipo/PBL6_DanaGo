@@ -190,7 +190,7 @@ export function PendingProvider({ children }: { children: React.ReactNode }) {
       countPending('/feed/posts'),
       countPending('/events'),
       countPending('/dinings', { proposals: 'true' }), // chỉ quán người dùng đề xuất
-      countPending('/lodgings')
+      countPending('/lodgings', { proposals: 'true' }) // chỉ nơi lưu trú người dùng đề xuất
     ]);
     // Review giờ luôn APPROVED ngay khi tạo/sửa -> không còn hàng chờ duyệt, không cần gọi API đếm
     return { reviews: 0, destinations, feedPosts, events, dinings, lodgings };

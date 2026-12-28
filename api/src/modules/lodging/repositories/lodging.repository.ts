@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../../shared/database/prisma.service';
 import { LodgingEntity, LodgingImageEntity, AmenityEntity } from '../entities/lodging.entity';
 import { CreateLodgingDto } from '../dto/create-lodging.dto';
@@ -81,6 +82,7 @@ export class LodgingRepository {
       avgRating: row.avgRating !== null && row.avgRating !== undefined ? Number(row.avgRating) : 4.5,
       description: row.description ?? undefined,
       status: row.status || 'APPROVED',
+      createdBy: row.createdBy ?? undefined,
       createdAt: row.createdAt,
       addressUrl: row.addressUrl ?? undefined,
       website: row.website ?? undefined,
@@ -117,8 +119,13 @@ export class LodgingRepository {
     region?: string;
     guests?: number;
     amenities?: string[];
+    proposalsOnly?: boolean;
   }): Promise<LodgingEntity[]> {
     const where: any = {};
+
+    if (params.proposalsOnly) {
+      where.creator = { role: UserRole.USER };
+    }
 
     if (params.status && params.status !== 'ALL') {
       where.status = params.status;
@@ -219,7 +226,7 @@ export class LodgingRepository {
     return Array.from(idSet);
   }
 
-  async create(dto: CreateLodgingDto): Promise<LodgingEntity> {
+  async create(dto: CreateLodgingDto, createdBy?: number): Promise<LodgingEntity> {
     const resolvedAmenityIds = await this.resolveAmenityIds(dto.amenityIds, dto.amenities);
     const created = await this.prisma.lodging.create({
       data: {
@@ -237,6 +244,7 @@ export class LodgingRepository {
         addressUrl: dto.addressUrl,
         website: dto.website,
         status: dto.status || 'APPROVED',
+        ...(createdBy !== undefined && { createdBy }),
         ...(resolvedAmenityIds.length > 0 && {
           lodgingAmenities: {
             create: resolvedAmenityIds.map((amenityId) => ({ amenityId })),

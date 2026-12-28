@@ -32,6 +32,7 @@ export class LodgingService {
     region?: string;
     guests?: number;
     amenities?: string[];
+    proposalsOnly?: boolean;
   }): Promise<LodgingResponseDto[]> {
     const list = await this.lodgingRepository.findAll(params);
     return list.map((item) => LodgingMapper.toResponseDto(item));
@@ -69,7 +70,11 @@ export class LodgingService {
     })();
   }
 
-  async createLodging(dto: CreateLodgingDto, role?: UserRole): Promise<LodgingResponseDto> {
+  async createLodging(
+    dto: CreateLodgingDto,
+    userId?: number,
+    role?: UserRole,
+  ): Promise<LodgingResponseDto> {
     const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
     const coords = dto.addressUrl ? extractCoordinates(dto.addressUrl) : null;
     const latitude = dto.latitude ?? coords?.latitude;
@@ -79,12 +84,15 @@ export class LodgingService {
       await this.lodgingRepository.findAll({ status: 'ALL' }),
       'Nơi lưu trú',
     );
-    const created = await this.lodgingRepository.create({
-      ...dto,
-      latitude,
-      longitude,
-      status: isModerator ? dto.status : 'PENDING',
-    });
+    const created = await this.lodgingRepository.create(
+      {
+        ...dto,
+        latitude,
+        longitude,
+        status: isModerator ? dto.status : 'PENDING',
+      },
+      userId,
+    );
     this.notifyAiServiceReload();
     return LodgingMapper.toResponseDto(created);
   }
@@ -113,12 +121,13 @@ export class LodgingService {
   async uploadImages(
     lodgingId: number,
     files: Express.Multer.File[],
+    userId?: number,
     role?: UserRole,
   ): Promise<LodgingImageDto[]> {
     const lodging = await this.getLodgingById(lodgingId);
     const isModerator = role === UserRole.ADMIN || role === UserRole.STAFF;
-    if (!isModerator && lodging.status !== 'PENDING') {
-      throw new ForbiddenException('Chỉ có thể tải ảnh lên nơi lưu trú đang chờ duyệt.');
+    if (!isModerator && (lodging.createdBy !== userId || lodging.status !== 'PENDING')) {
+      throw new ForbiddenException('Bạn chỉ có thể tải ảnh lên nơi lưu trú đang chờ duyệt do chính bạn tạo.');
     }
 
     const uploadedResults: LodgingImageDto[] = [];

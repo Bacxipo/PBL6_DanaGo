@@ -81,7 +81,6 @@ export default function ModerationPage() {
   const handleTabChange = (nextTab: Tab) => {
     setTab(nextTab);
     setPage(1);
-    if (nextTab === 'lodgings' && status === 'APPROVED') setStatus('PENDING');
   };
 
   const handleStatusChange = (nextStatus: ContentStatus) => {
@@ -94,7 +93,7 @@ export default function ModerationPage() {
   const reviews = useApi(reviewApi.listApproved, [], tab === 'reviews');
   const pois = useApi(() => destinationApi.listProposals(status), [status], tab === 'pois');
   const dinings = useApi(() => diningApi.listProposals(status), [status], tab === 'dinings');
-  const lodgings = useApi(() => lodgingApi.listByStatus(status), [status], tab === 'lodgings');
+  const lodgings = useApi(() => lodgingApi.listProposals(status), [status], tab === 'lodgings');
   const posts = useApi(() => feedApi.listByStatus(status), [status], tab === 'posts');
 
   // Đổi trạng thái xong thì bỏ mục khỏi danh sách đang lọc
@@ -150,12 +149,12 @@ export default function ModerationPage() {
           ))}
         </div>
 
-        {/* Review không còn trạng thái chờ duyệt; Nơi lưu trú chưa có createdBy nên chỉ lọc Chờ duyệt / Từ chối */}
+        {/* Review không còn trạng thái chờ duyệt */}
         {tab !== 'reviews' && (
           <StatusFilter
             value={status}
             onChange={handleStatusChange}
-            statuses={tab === 'lodgings' ? ['PENDING', 'REJECTED'] : CONTENT_STATUSES}
+            statuses={CONTENT_STATUSES}
           />
         )}
 
@@ -329,7 +328,7 @@ export default function ModerationPage() {
                         <div><dt className="text-gray-400 text-[10px] uppercase font-semibold">Số khách tối đa</dt><dd className="text-gray-800">{l.maxGuests ?? '—'}</dd></div>
                       </dl>
                       <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-gray-500">{timeAgo(l.createdAt)}</span>
+                        <span className="text-[11px] text-gray-500">Người gửi: <b className="text-gray-700">{userName(l.createdBy)}</b> · {timeAgo(l.createdAt)}</span>
                         <ReviewButtons status={l.status} busy={busy} onSet={(s) => moderate('lodgings', l.id, s)} />
                       </div>
                     </div>

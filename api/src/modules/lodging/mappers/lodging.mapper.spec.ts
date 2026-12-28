@@ -46,6 +46,7 @@ describe('LodgingMapper', () => {
       avgRating: 5,
       description: null,
       status: ContentStatus.PENDING,
+      createdBy: 7,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       addressUrl: null,
       website: null,

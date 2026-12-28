@@ -204,6 +204,8 @@ export const feedApi = {
 export const lodgingApi = {
   listAll: () => api.get<Lodging[]>('/lodgings', { status: 'ALL' }),
   listByStatus: (status: ContentStatus) => api.get<Lodging[]>('/lodgings', { status }),
+  listProposals: (status: ContentStatus) =>
+    api.get<Lodging[]>('/lodgings', { status, proposals: 'true' }),
   getById: (id: number) => api.get<Lodging>(`/lodgings/${id}`),
   getAmenities: () => api.get<AmenityItem[]>('/lodgings/amenities'),
   create: (input: LodgingInput) => api.post<Lodging>('/lodgings', input),

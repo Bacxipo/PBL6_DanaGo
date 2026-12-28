@@ -27,6 +27,7 @@ describe('LodgingService', () => {
     avgRating: 4.5,
     description: null,
     status: ContentStatus.APPROVED,
+    createdBy: 1,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     addressUrl: null,
     website: null,
@@ -79,16 +80,22 @@ describe('LodgingService', () => {
     });
 
     lodgingRepository.findById.mockResolvedValue({ ...baseEntity, status: 'APPROVED' });
-    await expect(service.uploadImages(1, [{ originalname: 'l.jpg' } as any], UserRole.USER)).rejects.toThrow(
+    await expect(service.uploadImages(1, [{ originalname: 'l.jpg' } as any], 1, UserRole.USER)).rejects.toThrow(
       ForbiddenException,
     );
 
-    lodgingRepository.findById.mockResolvedValue({ ...baseEntity, status: 'PENDING' });
-    const imgs = await service.uploadImages(1, [{ originalname: 'l.jpg' } as any], UserRole.USER);
+    lodgingRepository.findById.mockResolvedValue({ ...baseEntity, status: 'PENDING', createdBy: 1 });
+    await expect(service.uploadImages(1, [{ originalname: 'l.jpg' } as any], 2, UserRole.USER)).rejects.toThrow(
+      ForbiddenException,
+    );
+    const imgs = await service.uploadImages(1, [{ originalname: 'l.jpg' } as any], 1, UserRole.USER);
     expect(imgs).toEqual([{ id: 3, imageUrl: 'https://cdn/l.jpg' }]);
 
-    await service.createLodging({ name: 'Hotel B', status: 'APPROVED' } as any, UserRole.USER);
-    expect(lodgingRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'PENDING' }));
+    await service.createLodging({ name: 'Hotel B', status: 'APPROVED' } as any, 5, UserRole.USER);
+    expect(lodgingRepository.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 'PENDING' }),
+      5,
+    );
 
     lodgingRepository.findImageById.mockResolvedValueOnce(null);
     await expect(service.deleteImage(8)).rejects.toThrow(NotFoundException);

@@ -92,6 +92,7 @@ export interface Lodging {
   avgRating: number;
   description?: string;
   status: ContentStatus;
+  createdBy?: number;
   createdAt: string;
   addressUrl?: string;
   website?: string;
@@ -265,6 +266,7 @@ export interface Review {
   rating: number;
   comment?: string | null;
   status: ContentStatus;
+  createdBy?: number;
   createdAt: string;
   user?: { id: number; fullName: string; avatarUrl?: string };
   destination?: { id: number; name: string };
@@ -278,6 +280,7 @@ export interface FeedPost {
   destinationId: number | null;
   content: string;
   status: ContentStatus;
+  createdBy?: number;
   createdAt: string;
   images: (string | { id: number; imageUrl: string })[];
   user: { id: number; username: string; fullName: string; avatarUrl: string | null };

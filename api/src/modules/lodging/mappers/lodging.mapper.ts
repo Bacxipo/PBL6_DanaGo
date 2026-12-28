@@ -19,6 +19,7 @@ export class LodgingMapper {
       avgRating: entity.avgRating,
       description: entity.description,
       status: entity.status,
+      createdBy: entity.createdBy,
       createdAt: entity.createdAt,
       addressUrl: entity.addressUrl,
       website: entity.website,

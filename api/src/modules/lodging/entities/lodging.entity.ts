@@ -28,6 +28,7 @@ export class LodgingEntity {
   avgRating: number;
   description?: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
+  createdBy?: number;
   createdAt: Date;
   addressUrl?: string;
   website?: string;
