@@ -3,6 +3,7 @@ import 'package:smarttrip/models/review_item.dart';
 import 'package:smarttrip/services/api_client.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 class ReviewService extends ChangeNotifier {
   ReviewService._();
@@ -10,6 +11,32 @@ class ReviewService extends ChangeNotifier {
 
   int _myReviewsCount = 0;
   int get myReviewsCount => _myReviewsCount;
+
+  String? _lastError;
+  String? get lastError => _lastError;
+
+  MediaType _imageContentType(String path) {
+    final ext = path.split('.').last.toLowerCase();
+    final subType = switch (ext) {
+      'png' => 'png',
+      'webp' => 'webp',
+      'gif' => 'gif',
+      _ => 'jpeg',
+    };
+    return MediaType('image', subType);
+  }
+
+  String _extractErrorMessage(String body, int statusCode) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic> && decoded['message'] != null) {
+        final msg = decoded['message'];
+        if (msg is List) return msg.join(', ');
+        return msg.toString();
+      }
+    } catch (_) {}
+    return 'Lỗi máy chủ ($statusCode).';
+  }
 
   void clear() {
     _myReviewsCount = 0;
@@ -40,6 +67,7 @@ class ReviewService extends ChangeNotifier {
     required String comment,
     List<String> imagePaths = const [],
   }) async {
+    _lastError = null;
     try {
       final token = await ApiClient.instance.token;
       final uri = Uri.parse('${ApiClient.instance.baseUrl}/community/reviews');
@@ -49,7 +77,13 @@ class ReviewService extends ChangeNotifier {
       req.fields['rating'] = rating.toString();
       req.fields['comment'] = comment;
       for (final path in imagePaths) {
-        req.files.add(await http.MultipartFile.fromPath('images', path));
+        req.files.add(
+          await http.MultipartFile.fromPath(
+            'images',
+            path,
+            contentType: _imageContentType(path),
+          ),
+        );
       }
       final streamed = await req.send();
       final resBody = await streamed.stream.bytesToString();
@@ -58,8 +92,12 @@ class ReviewService extends ChangeNotifier {
         notifyListeners();
         return ReviewItemModel.fromJson(jsonDecode(resBody));
       }
+      _lastError = _extractErrorMessage(resBody, streamed.statusCode);
+      debugPrint('LỖI TẠO ĐÁNH GIÁ: ${streamed.statusCode} - $resBody');
       return null;
-    } catch (_) {
+    } catch (e) {
+      _lastError = 'Không thể kết nối máy chủ.';
+      debugPrint('LỖI TẠO ĐÁNH GIÁ: $e');
       return null;
     }
   }
@@ -86,6 +124,7 @@ class ReviewService extends ChangeNotifier {
     required List<String> keptImageUrls,
     List<String> newImagePaths = const [],
   }) async {
+    _lastError = null;
     try {
       final token = await ApiClient.instance.token;
       final uri = Uri.parse(
@@ -100,12 +139,26 @@ class ReviewService extends ChangeNotifier {
         req.fields['images[$i]'] = keptImageUrls[i];
       }
       for (final path in newImagePaths) {
-        req.files.add(await http.MultipartFile.fromPath('images', path));
+        req.files.add(
+          await http.MultipartFile.fromPath(
+            'images',
+            path,
+            contentType: _imageContentType(path),
+          ),
+        );
       }
 
       final streamed = await req.send();
-      return streamed.statusCode >= 200 && streamed.statusCode < 300;
-    } catch (_) {
+      final resBody = await streamed.stream.bytesToString();
+      if (streamed.statusCode >= 200 && streamed.statusCode < 300) {
+        return true;
+      }
+      _lastError = _extractErrorMessage(resBody, streamed.statusCode);
+      debugPrint('LỖI CẬP NHẬT ĐÁNH GIÁ: ${streamed.statusCode} - $resBody');
+      return false;
+    } catch (e) {
+      _lastError = 'Không thể kết nối máy chủ.';
+      debugPrint('LỖI CẬP NHẬT ĐÁNH GIÁ: $e');
       return false;
     }
   }

@@ -21,6 +21,7 @@ export interface Review{
         id: number;
         name: string;
         district: string;
+        imageUrl?: string | null;
     }; 
 }
 export interface CreateReviewPayload{

@@ -20,8 +20,6 @@ class FeedActionBar extends StatelessWidget {
   final VoidCallback? onLikePressed;
   final void Function(String type)? onReactionSelected;
   final VoidCallback? onCommentPressed;
-  final VoidCallback? onSharePressed;
-  final VoidCallback? onBookmarkPressed;
 
   const FeedActionBar({
     super.key,
@@ -34,8 +32,6 @@ class FeedActionBar extends StatelessWidget {
     this.onLikePressed,
     this.onReactionSelected,
     this.onCommentPressed,
-    this.onSharePressed,
-    this.onBookmarkPressed,
   });
 
   void _showReactionPicker(BuildContext context) {
@@ -177,33 +173,6 @@ class FeedActionBar extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          const Spacer(),
-          // Share Button
-          IconButton(
-            icon: Icon(Icons.share_outlined, size: 20, color: iconColor),
-            onPressed: onSharePressed ??
-                () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đã sao chép liên kết bài viết'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
-                },
-            visualDensity: VisualDensity.compact,
-            splashRadius: 20,
-          ),
-          // Bookmark Button
-          IconButton(
-            icon: Icon(
-              isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              size: 20,
-              color: isBookmarked ? AppColors.primary : iconColor,
-            ),
-            onPressed: onBookmarkPressed,
-            visualDensity: VisualDensity.compact,
-            splashRadius: 20,
           ),
         ],
       ),

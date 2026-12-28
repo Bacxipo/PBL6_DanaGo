@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:smarttrip/models/notification_item.dart';
 import 'package:smarttrip/screens/home/event_detail_screen.dart';
@@ -25,6 +26,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _isLoading = true;
   int? _userId;
   String _selectedFilter = 'Tất cả';
+  StreamSubscription<NotificationItem>? _incomingSub;
 
   final List<String> _filters = [
     'Tất cả',
@@ -38,6 +40,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _loadNotifications();
+    _incomingSub = NotificationService.instance.onNewNotification.listen((
+      item,
+    ) {
+      if (!mounted) return;
+      if (_notifications.any((n) => n.id == item.id)) return;
+      setState(() {
+        _notifications = [item, ..._notifications];
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _incomingSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadNotifications() async {

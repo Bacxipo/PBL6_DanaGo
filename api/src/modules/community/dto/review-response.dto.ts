@@ -6,6 +6,12 @@ export class ReviewImageDto{
   id: number;
   imageUrl: string;
 }
+export class ReviewDestinationDto {
+  id: number;
+  name: string;
+  district?: string;
+  imageUrl?: string | null;
+}
 export class ReviewResponseDto{
   id: number;
   userId: number;
@@ -17,4 +23,5 @@ export class ReviewResponseDto{
 
   user?: ReviewUserDto;
   images?: ReviewImageDto[];
+  destination?: ReviewDestinationDto;
 }

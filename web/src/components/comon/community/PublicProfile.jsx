@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { UserCheck, UserPlus } from 'lucide-react';
 import { getUserFeedPosts } from '@/lib/feed-api';
 import { getFollowStats, getMyProfile, getPublicProfile, toggleFollow } from '@/lib/identity-api';
-import { mapFeedPost } from '@/lib/feed-utils';
+import { mapFeedPost, updatePostInList } from '@/lib/feed-utils';
 import UserAvatar from '@/components/comon/ui/UserAvatar';
-import StandardPostCard from './StandardPostCard';
+import ProfilePostsTabs from './ProfilePostsTabs';
 import FollowListModal from '../account/FollowListModal';
 
 export default function PublicProfile({ userId }) {
@@ -17,6 +17,7 @@ export default function PublicProfile({ userId }) {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [followStats, setFollowStats] = useState({ followersCount: 0, followingCount: 0, isFollowing: false });
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [isOwnProfile, setIsOwnProfile] = useState(false);
   const [isFollowSubmitting, setIsFollowSubmitting] = useState(false);
   const [followError, setFollowError] = useState('');
@@ -48,8 +49,10 @@ export default function PublicProfile({ userId }) {
           ]);
           if (!active) return;
           if (stats) setFollowStats(stats);
+          setCurrentUserId(currentUser?.id ?? null);
           setIsOwnProfile(Number(currentUser?.id) === Number(userId));
         } else {
+          setCurrentUserId(null);
           setIsOwnProfile(false);
         }
       } catch (cause) {
@@ -125,7 +128,19 @@ export default function PublicProfile({ userId }) {
             )}
           </div>
           {followError && <p role="alert" className="text-sm text-red-600">{followError}</p>}
-          {posts.length === 0 ? <p className="py-12 text-center text-gray-500">Tài khoản này chưa có bài viết công khai.</p> : posts.map((post) => <StandardPostCard key={post.id} post={post} />)}
+          <div className="rounded-2xl border border-gray-100 bg-white p-4 sm:p-6">
+            <ProfilePostsTabs
+              posts={posts}
+              currentUserId={currentUserId}
+              isCurrentUser={isOwnProfile}
+              onDeleted={(postId) => {
+                setPosts((previous) => previous.filter((item) => item.id !== postId));
+              }}
+              onUpdated={(updatedPost) => {
+                setPosts((previous) => updatePostInList(previous, updatedPost));
+              }}
+            />
+          </div>
         </>
       )}
 

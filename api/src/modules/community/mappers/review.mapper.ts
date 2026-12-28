@@ -22,6 +22,19 @@ export class ReviewMapper {
           imageUrl: image.imageUrl,
       }))
       : undefined,
+      ...(entity.destination
+        ? {
+            destination: {
+              id: entity.destination.id,
+              name: entity.destination.name,
+              district: entity.destination.district,
+              imageUrl:
+                entity.destination.images?.[0]?.imageUrl ??
+                entity.destination.imageUrl ??
+                null,
+            },
+          }
+        : {}),
     };
   }
 }

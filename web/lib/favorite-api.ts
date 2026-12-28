@@ -40,3 +40,41 @@ export function addFavorite(destinationId: number, token: string): Promise<Favor
 export function removeFavorite(destinationId: number, token: string): Promise<FavoriteStatus> {
   return favoriteRequest(`/${destinationId}`, token, 'DELETE');
 }
+
+let cachedToken: string | null = null;
+let cachedIds: Set<number> | null = null;
+let inflightIds: Promise<Set<number>> | null = null;
+
+export async function getFavoriteIdsCached(token: string): Promise<Set<number>> {
+  if (cachedToken !== token) {
+    cachedToken = token;
+    cachedIds = null;
+    inflightIds = null;
+  }
+  if (cachedIds) return new Set(cachedIds);
+  if (!inflightIds) {
+    inflightIds = getMyFavorites(token)
+      .then((list) => {
+        const next = new Set(list.map((item) => Number(item.destinationId)));
+        if (cachedToken === token) cachedIds = next;
+        return new Set(next);
+      })
+      .finally(() => {
+        inflightIds = null;
+      });
+  }
+  return inflightIds;
+}
+
+export function updateFavoriteIdsCache(destinationId: number, isFavorited: boolean, token: string) {
+  if (cachedToken !== token) {
+    cachedToken = token;
+    cachedIds = new Set();
+  }
+  if (!cachedIds) cachedIds = new Set();
+  if (isFavorited) cachedIds.add(destinationId);
+  else cachedIds.delete(destinationId);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('favorites-changed', { detail: { destinationId, isFavorited } }));
+  }
+}

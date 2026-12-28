@@ -67,4 +67,42 @@ class LodgingService {
       return [];
     }
   }
+
+  Future<LodgingItem?> createProposal({
+    required String name,
+    required String type,
+    required String district,
+    required double pricePerNight,
+    int maxGuests = 2,
+    String? checkin,
+    String? checkout,
+    String? description,
+    String? addressUrl,
+    List<String> imagePaths = const [],
+  }) async {
+    final body = <String, dynamic>{
+      'name': name.trim(),
+      'type': type,
+      'district': district.trim(),
+      'pricePerNight': pricePerNight,
+      'maxGuests': maxGuests,
+      if (checkin != null && checkin.trim().isNotEmpty)
+        'checkin': checkin.trim(),
+      if (checkout != null && checkout.trim().isNotEmpty)
+        'checkout': checkout.trim(),
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
+      if (addressUrl != null && addressUrl.trim().isNotEmpty)
+        'addressUrl': addressUrl.trim(),
+    };
+    final created = await _api.post('/lodgings', body: body);
+    if (created is Map<String, dynamic>) {
+      final id = created['id'];
+      if (id != null && imagePaths.isNotEmpty) {
+        await _api.uploadFiles('/lodgings/$id/images', imagePaths);
+      }
+      return LodgingItem.fromJson(created);
+    }
+    return null;
+  }
 }

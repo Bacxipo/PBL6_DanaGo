@@ -84,6 +84,13 @@ export class ReviewRepository {
             id: true,
             name: true,
             district: true,
+            images: {
+              orderBy: { id: 'asc' },
+              take: 1,
+              select: {
+                imageUrl: true,
+              },
+            },
           },
         },
         images: {
@@ -209,6 +216,13 @@ export class ReviewRepository {
             id: true,
             name: true,
             district: true,
+            images: {
+              orderBy: { id: 'asc' },
+              take: 1,
+              select: {
+                imageUrl: true,
+              },
+            },
           },
         },
         images: {
@@ -244,6 +258,13 @@ export class ReviewRepository {
             id: true,
             name: true,
             district: true,
+            images: {
+              orderBy: { id: 'asc' },
+              take: 1,
+              select: {
+                imageUrl: true,
+              },
+            },
           },
         },
         images: {

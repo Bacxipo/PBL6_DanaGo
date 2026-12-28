@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Artillery Load Test Report - DanaGO API</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#f8fafc; color:#0f172a; margin:0; padding:32px; }
+  .wrap { max-width:980px; margin:0 auto; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:28px; box-shadow:0 4px 20px rgba(15,23,42,.05); }
+  h1 { margin:0 0 6px; font-size:22px; color:#006971; }
+  .sub { color:#64748b; font-size:13px; margin-bottom:22px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+  .card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; }
+  .card .k { font-size:12px; color:#64748b; font-weight:600; }
+  .card .v { font-size:22px; font-weight:800; margin-top:4px; color:#0f172a; }
+  .ok { color:#059669 !important; }
+  .warn { color:#d97706 !important; }
+  h2 { font-size:15px; margin:22px 0 10px; color:#1e293b; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #e2e8f0; }
+  th { background:#f1f5f9; color:#334155; font-weight:700; }
+  .bar-bg { background:#fee2e2; height:10px; border-radius:99px; overflow:hidden; width:140px; display:inline-block; vertical-align:middle; }
+  .bar-ok { background:#10b981; height:100%; }
+  .rt-bar { background:#0ea5e9; height:8px; border-radius:99px; display:inline-block; vertical-align:middle; margin-left:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Báo cáo Kiểm thử Chịu tải API (Artillery)</h1>
+  <div class="sub">Target: <strong>https://pbl6-danago.onrender.com</strong> &bull; Pha 1: 5 req/s (10s) &bull; Pha 2: 15 req/s (20s) &bull; Rate trung bình: 17 req/s</div>
+  <div class="grid">
+    <div class="card"><div class="k">Tổng Virtual Users</div><div class="v">350</div></div>
+    <div class="card"><div class="k">Tổng Requests</div><div class="v">664</div></div>
+    <div class="card"><div class="k">Phản hồi 200 OK</div><div class="v ok">342 (51.5%)</div></div>
+    <div class="card"><div class="k">Timeout (ERR_SOCKET_TIMEOUT)</div><div class="v warn">322</div></div>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="k">Độ trễ Min</div><div class="v">187 ms</div></div>
+    <div class="card"><div class="k">Độ trễ Trung vị (p50)</div><div class="v">5711.5 ms</div></div>
+    <div class="card"><div class="k">Độ trễ p95</div><div class="v">7865.6 ms</div></div>
+    <div class="card"><div class="k">Độ trễ Max</div><div class="v">8001 ms</div></div>
+  </div>
+  <h2>Chi tiết theo từng Endpoint</h2>
+  <table>
+    <thead><tr><th>Endpoint</th><th>200 OK / Timeout</th><th>Tỷ lệ OK</th><th>Min (ms)</th><th>Median (ms)</th><th>p95 (ms)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>/destinations/featured</strong></td><td>135 / 215</td><td><span class="bar-bg"><span class="bar-ok" style="width:38.6%"></span></span> 38.6%</td><td>190</td><td>6312.2</td><td>7865.6 <span class="rt-bar" style="width:111px"></span></td></tr><tr><td><strong>/destinations</strong></td><td>78 / 57</td><td><span class="bar-bg"><span class="bar-ok" style="width:57.8%"></span></span> 57.8%</td><td>187</td><td>3072.4</td><td>6439.7 <span class="rt-bar" style="width:91px"></span></td></tr><tr><td><strong>/dinings</strong></td><td>64 / 14</td><td><span class="bar-bg"><span class="bar-ok" style="width:82.1%"></span></span> 82.1%</td><td>704</td><td>5944.6</td><td>6838 <span class="rt-bar" style="width:97px"></span></td></tr><tr><td><strong>/lodgings</strong></td><td>37 / 27</td><td><span class="bar-bg"><span class="bar-ok" style="width:57.8%"></span></span> 57.8%</td><td>1031</td><td>6838</td><td>8024.5 <span class="rt-bar" style="width:113px"></span></td></tr><tr><td><strong>/events</strong></td><td>28 / 9</td><td><span class="bar-bg"><span class="bar-ok" style="width:75.7%"></span></span> 75.7%</td><td>1640</td><td>5944.6</td><td>7865.6 <span class="rt-bar" style="width:111px"></span></td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

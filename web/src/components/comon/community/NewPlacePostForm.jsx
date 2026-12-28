@@ -10,6 +10,21 @@ const PLACE_KINDS = [
   { id: 'lodging', label: 'Lưu trú', icon: BedDouble },
 ];
 
+const DISTRICTS = [
+  'Hải Châu',
+  'Sơn Trà',
+  'Ngũ Hành Sơn',
+  'Thanh Khê',
+  'Liên Chiểu',
+  'Cẩm Lệ',
+  'Hòa Vang',
+  'Hội An',
+  'Điện Bàn',
+  'Duy Xuyên',
+  'Tam Kỳ',
+  'Núi Thành',
+];
+
 export default function NewPlacePostForm({ placeData, onChangeField, categories = [], files = [], onRemoveImage, isSubmitting = false }) {
   const {
     placeKind = 'destination',
@@ -269,19 +284,28 @@ export default function NewPlacePostForm({ placeData, onChangeField, categories 
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1">
-          Quận/Huyện *
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-800 mb-1.5">
+          <MapPin className="w-4 h-4 text-[#006971]" />
+          <span>Quận/Huyện</span>
+          <span className="text-red-500">*</span>
         </label>
 
-        <input
-          type="text"
-          value={placeData.district}
-          onChange={(e) =>
-            onChangeField('district', e.target.value)
-          }
-          placeholder="VD: Hải Châu"
-          className="w-full rounded-xl border p-3"
-        />
+        <div className="relative">
+          <select
+            value={placeData.district ?? ''}
+            onChange={(e) => onChangeField('district', e.target.value)}
+            disabled={isSubmitting}
+            className="w-full appearance-none px-3.5 py-2.5 text-xs rounded-xl bg-gray-50 border border-gray-200 text-gray-800 focus:outline-none focus:border-[#006971] focus:bg-white transition cursor-pointer"
+          >
+            <option value="">Chọn quận/huyện</option>
+            {DISTRICTS.map((district) => (
+              <option key={district} value={district}>
+                {district}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-3 pointer-events-none" />
+        </div>
       </div>
 
       <div>

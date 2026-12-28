@@ -157,7 +157,7 @@ export default function CreatePostModal({ isOpen, onClose, onAddPost }) {
       }
 
       if (!placeData.district.trim()) {
-        setError('Vui lòng nhập quận/huyện.');
+        setError('Vui lòng chọn quận/huyện.');
         return;
       }
 

@@ -165,12 +165,104 @@ class DetailReviewsSection extends StatelessWidget {
                       height: 1.4,
                     ),
                   ),
+                  if (review.images.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 76,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: review.images.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, imgIndex) {
+                          return GestureDetector(
+                            onTap: () => _openImagePreview(
+                              context,
+                              review.images,
+                              imgIndex,
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: AppCachedImage(
+                                imageUrl: review.images[imgIndex],
+                                width: 76,
+                                height: 76,
+                                memCacheWidth: 220,
+                                fit: BoxFit.cover,
+                                errorWidget: Container(
+                                  width: 76,
+                                  height: 76,
+                                  color: AppColors.bgSecondary,
+                                  child: const Icon(
+                                    Icons.image_not_supported_outlined,
+                                    color: AppColors.textHint,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ],
               ),
             );
           },
         ),
       ],
+    );
+  }
+
+  void _openImagePreview(
+    BuildContext context,
+    List<String> images,
+    int initialIndex,
+  ) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogCtx) {
+        final controller = PageController(initialPage: initialIndex);
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: controller,
+                itemCount: images.length,
+                itemBuilder: (_, idx) => InteractiveViewer(
+                  minScale: 0.8,
+                  maxScale: 4.0,
+                  child: Center(
+                    child: AppCachedImage(
+                      imageUrl: images[idx],
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 16,
+                right: 16,
+                child: IconButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black54,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

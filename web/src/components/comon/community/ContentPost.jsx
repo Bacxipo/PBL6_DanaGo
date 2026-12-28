@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { MapPin } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Heart, MapPin } from 'lucide-react';
 import Image from 'next/image';
 import FormattedPostContent from './FormattedPostContent';
 
@@ -11,11 +11,41 @@ export default function ContentPost({ post, onHashtagClick }) {
       {/* Nội dung bài viết (hỗ trợ H1/H2, xuống dòng và #hashtag in đậm) */}
       {post?.content && <FormattedPostContent content={post.content} onHashtagClick={onHashtagClick} />}
 
-      {/* Badge địa điểm check-in nếu có */}
-      {post?.location && (
-        <div className="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-100 text-[#006971] px-3 py-1 rounded-full text-xs font-semibold">
-          <MapPin className="w-3.5 h-3.5 text-[#006971]" />
-          <span>{post.location}</span>
+      {/* Badge/link địa điểm check-in và icon yêu thích */}
+      {locationName && (
+        <div className="flex flex-wrap items-center gap-2">
+          {hasDestinationId ? (
+            <Link
+              href={`/explore/place/${destinationId}`}
+              className="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-100 text-[#006971] px-3 py-1 rounded-full text-xs font-semibold hover:bg-teal-100/70 transition"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#006971]" />
+              <span>{locationName}</span>
+            </Link>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-100 text-[#006971] px-3 py-1 rounded-full text-xs font-semibold">
+              <MapPin className="w-3.5 h-3.5 text-[#006971]" />
+              <span>{locationName}</span>
+            </div>
+          )}
+
+          {hasDestinationId && (
+            <button
+              type="button"
+              onClick={handleToggleFavorite}
+              disabled={favSaving}
+              aria-label={isFavorited ? 'Bỏ khỏi địa điểm yêu thích' : 'Thêm vào địa điểm yêu thích'}
+              aria-pressed={isFavorited}
+              title={isFavorited ? 'Đã lưu vào địa điểm yêu thích' : 'Thêm vào địa điểm yêu thích'}
+              className={`inline-flex items-center justify-center rounded-full border p-1.5 transition cursor-pointer disabled:opacity-50 ${
+                isFavorited
+                  ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100/70'
+                  : 'border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${isFavorited ? 'fill-rose-500 text-rose-500' : ''}`} />
+            </button>
+          )}
         </div>
       )}
 
