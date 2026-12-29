@@ -148,6 +148,51 @@ def compact_plan_for_llm(plan: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def format_plan_reply(plan: Dict[str, Any]) -> str:
+    """Tạo câu trả lời lịch trình đầy đủ số ngày trực tiếp từ plan để không bị LLM cắt bớt/nhầm ngày."""
+    num_days = int(plan.get("num_days") or len(plan.get("days") or []))
+    total = fmt_vnd(plan.get("total_cost_pp", 0))
+    budget = fmt_vnd(plan.get("budget_pp", 0))
+    lines = [
+        f"Dạ, mình đã lập lịch trình **{num_days} ngày** tại Đà Nẵng - Quảng Nam "
+        f"(ước tính **{total}/người** trong ngân sách {budget}/người):"
+    ]
+    for d in plan.get("days", []):
+        region = f" — {d['region']}" if d.get("region") else ""
+        cost = fmt_vnd(d.get("cost_pp", 0))
+        lines.append("")
+        lines.append(f"**Ngày {d['day']}{region}** (~{cost}/người)")
+        items = d.get("items") or []
+        if not items:
+            lines.append("- Chưa xếp được điểm phù hợp với ngân sách/tiêu chí ngày này.")
+        for it in items:
+            raw_label = str(it.get("label") or it.get("type") or "").strip("() ")
+            label_part = f" ({raw_label})" if raw_label else ""
+            lines.append(f"- {it.get('start', '')}–{it.get('end', '')}: **{it.get('name', '')}**{label_part}")
+        if d.get("night"):
+            lines.append(f"- Nghỉ đêm: **{d['night']['name']}**")
+    for w in plan.get("warnings") or []:
+        lines.append("")
+        lines.append(f"*Lưu ý:* {w}")
+    lines.append("")
+    lines.append("Bạn có thể bấm **Lưu lịch trình** bên dưới để lưu và chỉnh sửa chi tiết nhé!")
+    return "\n".join(lines)
+
+
+def _plan_reply_is_consistent(reply: str, plan: Dict[str, Any]) -> bool:
+    if not reply or not reply.strip():
+        return False
+    num_days = int(plan.get("num_days") or len(plan.get("days") or []))
+    for d in plan.get("days") or []:
+        if not re.search(rf"\bngày\s*{int(d['day'])}\b", reply, re.IGNORECASE):
+            return False
+    intro = reply[:250]
+    m = re.search(r"\b(?:lịch\s*trình|chuyến\s*đi|kế\s*hoạch)\s*(\d+)\s*ngày\b", intro, re.IGNORECASE)
+    if m and int(m.group(1)) != num_days:
+        return False
+    return True
+
+
 def call_modal_qwen(
     modal_url: str,
     messages: List[Dict[str, Any]],
@@ -520,7 +565,7 @@ def run_chat_turn(
 
     for _ in range(max_steps):
         try:
-            llm_out = call_modal_qwen(modal_url, messages, tools, max_new_tokens=1024, temperature=0.0)
+            llm_out = call_modal_qwen(modal_url, messages, tools, max_new_tokens=1536, temperature=0.0)
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Modal HTTP {e.code}: {err_body[:300]}")
@@ -604,15 +649,12 @@ def run_chat_turn(
                 }
             )
 
+    if state.get("plan") and not _plan_reply_is_consistent(final_reply, state["plan"]):
+        final_reply = format_plan_reply(state["plan"])
+
     if not final_reply:
         # Phòng hờ nếu đạt max_steps mà model chưa kịp viết câu chốt
-        if state.get("plan"):
-            p = state["plan"]
-            final_reply = (
-                f"Dạ, mình đã tạo lịch trình {p['num_days']} ngày với tổng chi phí ước tính "
-                f"khoảng {fmt_vnd(p['total_cost_pp'])}/người. Bạn có thể xem chi tiết và bấm lưu lịch trình bên dưới ạ!"
-            )
-        elif collected_cards:
+        if collected_cards:
             top_names = ", ".join(c["name"] for c in collected_cards[:4])
             final_reply = f"Dạ, mình tìm thấy các gợi ý phù hợp cho bạn: {top_names}. Mời bạn xem chi tiết ở các thẻ bên dưới nhé!"
         else:
